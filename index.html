@@ -151,6 +151,7 @@ textarea{resize:vertical;min-height:60px}
 .btn.ghost{background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
 .btn.danger{background:var(--bad-soft);color:var(--bad)}
 .linkbtn{background:none;border:0;color:var(--accent);font-weight:700;padding:4px 0;font-size:.88rem}
+.docgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.docgrid button{padding:0;border:0;background:none;text-align:left;color:var(--muted);font-size:.75rem}.docgrid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block;border:1px solid var(--line,#ddd)}.docbig{width:100%;border-radius:8px;display:block;margin:8px 0}
 
 .empty{text-align:center;color:var(--muted);padding:28px 16px;border:1px dashed var(--line);border-radius:16px;display:flex;flex-direction:column;gap:10px;align-items:center}
 .empty b{color:var(--ink);font-family:var(--f-display);font-size:1.1rem}
@@ -949,7 +950,7 @@ function visitCard({id,sid,excSids,s,p,fix}){
         ${fixe?`<a class="act" href="tel:${esc(fixe)}" data-act="call" data-tel="${esc(p.fixe)}">${ICON.call}Fixe <span class="tel">${esc(p.fixe)}</span></a>`:''}
         ${!tel&&!fixe&&S.canWrite?`<button class="act" data-act="addtel" data-pid="${esc(s.patientId)}">${ICON.call}Ajouter un numéro</button>`:''}
       </div>
-      <div style="display:flex;gap:16px;flex-wrap:wrap">${S.canWrite?`<button class="linkbtn" data-act="quicknote" data-pid="${esc(s.patientId)}">📝 Note rapide</button>`:''}${S.canWrite?`<button class="linkbtn" data-act="quickexc" data-pid="${esc(s.patientId)}" data-c="${esc(s.creneau||'Matin')}">＋ Soin exceptionnel aujourd'hui</button>`:''}<button class="linkbtn" data-act="openpatient" data-id="${esc(s.patientId)}">Voir la fiche complète</button>${(excSids||[]).length&&S.canWrite?`<button class="linkbtn" style="color:var(--bad)" data-act="delexc" data-id="${esc(excSids.join(','))}">${s.exceptionnel?'Retirer ce passage exceptionnel':'Retirer le soin exceptionnel ajouté'}</button>`:''}</div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap">${S.canWrite?`<button class="linkbtn" data-act="quicknote" data-pid="${esc(s.patientId)}">📝 Note rapide</button>`:''}${docBtns(s.patientId)}${S.canWrite?`<button class="linkbtn" data-act="quickexc" data-pid="${esc(s.patientId)}" data-c="${esc(s.creneau||'Matin')}">＋ Soin exceptionnel aujourd'hui</button>`:''}<button class="linkbtn" data-act="openpatient" data-id="${esc(s.patientId)}">Voir la fiche complète</button>${(excSids||[]).length&&S.canWrite?`<button class="linkbtn" style="color:var(--bad)" data-act="delexc" data-id="${esc(excSids.join(','))}">${s.exceptionnel?'Retirer ce passage exceptionnel':'Retirer le soin exceptionnel ajouté'}</button>`:''}</div>
     </div>`:''}</article>`;
 }
 function vTaches(){
@@ -1023,6 +1024,31 @@ function vPatients0(){
   return h;
 }
 
+/* ---------- documents photographiés : IndexedDB, car les photos sont trop lourdes pour localStorage ---------- */
+const DOCS={db:null,
+  open(){return this.db||(this.db=new Promise((ok,ko)=>{const r=indexedDB.open('tournee-docs',1);r.onupgradeneeded=()=>r.result.createObjectStore('docs',{keyPath:'id'}).createIndex('pid','pid');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}))},
+  async tx(mode,fn){const db=await this.open();return new Promise((ok,ko)=>{const t=db.transaction('docs',mode),r=fn(t.objectStore('docs'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>ko(t.error)})},
+  list(pid){return this.tx('readonly',s=>s.index('pid').getAll(pid))},
+  add(d){return this.tx('readwrite',s=>s.put(d))},
+  del(id){return this.tx('readwrite',s=>s.delete(id))},
+  async delAll(pid){for(const d of await this.list(pid)) await this.del(d.id)}};
+/* réduit la photo (2000 px max, JPEG) : une ordonnance reste lisible et pèse ~300 Ko au lieu de 3-5 Mo */
+function shrink(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),i=new Image();
+  i.onload=()=>{const k=Math.min(1,2000/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);
+    c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(new Error('toBlob')),'image/jpeg',.8)};
+  i.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('image'))};i.src=u})}
+const docBtns=(pid,noFolder)=>(S.canWrite?`<label class="linkbtn" style="cursor:pointer">📷 Photo<input type="file" accept="image/*" capture="environment" data-photo="${esc(pid)}" hidden></label>`:'')+(noFolder?'':`<button class="linkbtn" data-act="docs" data-pid="${esc(pid)}">📁 Documents</button>`);
+let DOCURLS=[];
+async function fillDocs(){const box=document.getElementById('docgrid');if(!box||!M||M.mode!=='docs')return;
+  let ds;try{ds=(await DOCS.list(M.dpid)).sort((a,b)=>b.date.localeCompare(a.date))}catch(e){box.textContent='Impossible d\'ouvrir le dossier sur ce téléphone.';return}
+  DOCURLS.forEach(URL.revokeObjectURL);DOCURLS=[];
+  const url=d=>{const u=URL.createObjectURL(d.blob);DOCURLS.push(u);return u},quand=d=>new Date(d.date).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const v=M.vid&&ds.find(d=>d.id===M.vid);
+  if(v){box.innerHTML=`<button class="linkbtn" data-act="docback">‹ Tous les documents</button><img class="docbig" src="${url(v)}" alt="Document du ${quand(v)}"><div style="color:var(--muted);font-size:.85rem">Photographié le ${quand(v)}</div>`
+    +(S.canWrite?(M.dconf?`<div class="confirm"><b>Supprimer ce document ?</b><div class="formbtns"><button class="btn ghost" data-act="docdelno">Annuler</button><button class="btn danger" data-act="docdelyes">Supprimer</button></div></div>`:`<button class="linkbtn" style="color:var(--bad)" data-act="docdel">Supprimer ce document</button>`):'');return}
+  box.innerHTML=ds.length?`<div class="docgrid">${ds.map(d=>`<button data-act="docview" data-id="${esc(d.id)}"><img src="${url(d)}" alt="Document du ${quand(d)}">${quand(d)}</button>`).join('')}</div>`
+    :'<span style="color:var(--muted)">Aucun document. Touchez « 📷 Photo » pour photographier un papier.</span>';}
+
 /* ---------- fiche patient (feuille modale) ---------- */
 let M=null; // {pid, mode:'view'|'editp'|'soin'|'bilan', sid, confirm}
 function openModal(m){M=m;drawModal()}
@@ -1041,12 +1067,13 @@ function drawModal(){
     <small class="gpshint">La note est ajoutée à la fin des remarques du patient, avec la date du jour.</small>
     <div class="err" id="ferr" hidden></div>
     <div class="formbtns"><button type="button" class="btn ghost" data-act="close">Annuler</button><button class="btn">Ajouter la note</button></div></form>`}
+  else if(M.mode==='docs'){title='Documents · '+fullName(S.patients[M.dpid]||{});body=`<div id="docgrid">Chargement…</div><div class="formbtns" style="justify-content:space-between;align-items:center"><button type="button" class="btn ghost" data-act="${M.pid?'backview':'close'}">${M.pid?'Retour à la fiche':'Fermer'}</button>${M.vid?'':docBtns(M.dpid,true)}</div>`;setTimeout(fillDocs)}
   else if(M.mode==='exc'){title=M.quick?'Soin exceptionnel':'Passage exceptionnel';body=formExc(M.date,M.draft||{})}
   else {if(!p){closeModal();return} title=fullName(p);body=viewPatient(M.pid,p)}
   document.getElementById('modal').innerHTML=`<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="head"><h2>${esc(title)}</h2><button class="iconbtn" data-act="close" aria-label="Fermer">${ICON.close}</button></div>${body}</div></div>`;
   const f=document.querySelector(M.mode==='exc'?'#f_xpat':'#modal input, #modal select');
-  if(M.mode!=='view'&&M.mode!=='export'&&f) f.focus(); else document.querySelector('#modal [data-act=close]').focus();
+  if(M.mode!=='view'&&M.mode!=='export'&&M.mode!=='docs'&&f) f.focus(); else document.querySelector('#modal [data-act=close]').focus();
 }
 function viewPatient(id,p){
   const ex=Object.entries(S.soins).filter(([,s])=>s.patientId===id&&s.exceptionnel).sort((a,b)=>String(b[1].date).localeCompare(a[1].date));
@@ -1064,7 +1091,7 @@ function viewPatient(id,p){
     <dt>Médecin</dt><dd>${esc(p.medecin)||'—'}</dd>
     <dt>Remarques</dt><dd>${esc(p.remarques)||'—'}</dd>
   </dl>`;
-  if(S.canWrite) h+=`<div class="formbtns" style="justify-content:flex-start"><button class="btn ghost" data-act="editp">Modifier la fiche</button></div>`;
+  h+=`<div class="formbtns" style="justify-content:flex-start;align-items:center;gap:16px">${S.canWrite?'<button class="btn ghost" data-act="editp">Modifier la fiche</button>':''}${docBtns(id)}</div>`;
   h+=`<div class="card"><h2>Soins ${S.canWrite?'<button class="linkbtn" data-act="newsoin">+ Ajouter un soin</button>':''}</h2>`;
   h+=ss.length?ss.map(([sid,s])=>{const o=ordo(s);return `<div class="soinitem">
     <div class="row"><b>${esc((s.soins||[]).filter(Boolean).join(' + ')||'Soin')}</b>${S.canWrite?`<button class="linkbtn" data-act="editsoin" data-id="${sid}">Modifier</button>`:''}</div>
@@ -1456,7 +1483,7 @@ async function delPatient(){
   const id=M.pid, sids=Object.keys(S.soins).filter(k=>S.soins[k].patientId===id);
   const bids=Object.keys(S.bilans).filter(k=>S.bilans[k].patientId===id);
   const ok=await w(sids.map(s=>({t:'del',path:'soins/'+s})).concat(bids.map(b=>({t:'del',path:'bilans/'+b})),[{t:'del',path:'patients/'+id}]));
-  if(ok){closeModal();toast('Patient supprimé')}
+  if(ok){DOCS.delAll(id).catch(()=>{});closeModal();toast('Patient supprimé')}
 }
 async function resetAll(){
   S.confirmReset=false;
@@ -1539,11 +1566,20 @@ document.addEventListener('click',e=>{
     case 'delp': M.confirm=true;drawModal();break;
     case 'delno': M.confirm=false;drawModal();break;
     case 'delyes': delPatient();break;
+    case 'docs': openModal({pid:M&&M.mode==='view'?M.pid:null,mode:'docs',dpid:el.dataset.pid});break;
+    case 'docview': M.vid=el.dataset.id;M.dconf=false;drawModal();break;
+    case 'docback': M.vid=null;drawModal();break;
+    case 'docdel': M.dconf=true;fillDocs();break;
+    case 'docdelno': M.dconf=false;fillDocs();break;
+    case 'docdelyes': DOCS.del(M.vid).then(()=>{toast('Document supprimé');M.vid=null;M.dconf=false;drawModal()},()=>toast('Suppression impossible. Réessayez.'));break;
   }
 });
 document.addEventListener('change',e=>{
   const el=e.target;
   if(el.id==='datepick'&&el.value){setDate(el.value);return}
+  if(el.dataset.photo&&el.files&&el.files[0]){const pid=el.dataset.photo,f=el.files[0];el.value='';
+    shrink(f).then(b=>DOCS.add({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),pid,date:new Date().toISOString(),blob:b}))
+      .then(()=>{toast('Document rangé dans le dossier du patient');if(M&&M.mode==='docs'&&M.dpid===pid){M.vid=null;drawModal()}},()=>toast('Photo non enregistrée. Réessayez.'));return}
   if(el.id==='f_cad'){const sem=el.value==='sem';document.getElementById('f_joursbox').hidden=!sem;document.getElementById('f_depbox').hidden=sem;return}
   if(el.id==='f_xcreneau'){const box=document.getElementById('f_xheures');if(box){const hs={};CRENEAUX.forEach(c=>{const i=document.getElementById('f_xh_'+c);if(i)hs[c]=i.value});box.innerHTML=xheuresFields(el.value.split('+'),hs)}return}
   if(el.id&&el.id.startsWith('f_jcon_')){const b=document.getElementById('f_jcd_'+el.id.slice(7));if(b)b.hidden=!el.checked;return}

@@ -1057,9 +1057,9 @@ async function fillDocs(){const box=document.getElementById('docgrid');if(!box||
     :'<span style="color:var(--muted)">Aucun document. Touchez « 📷 Photo » pour photographier un papier.</span>';
   box.innerHTML=h;}
 /* appui long sur une vignette → menu */
-let DLP=null,DDLPdone=0;
+let DLP=null,DLPdone=0;
 document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.docgrid [data-act=docview]');if(!b||!M||!S.canWrite)return;
-  clearTimeout(DLP&&DLP.t);DLP={x:e.clientX,y:e.clientY,t:setTimeout(()=>{DLP=null;DDLPdone=performance.now();M.menu={id:b.dataset.id,step:'menu'};fillDocs();try{navigator.vibrate&&navigator.vibrate(20)}catch(_){}},550)}});
+  clearTimeout(DLP&&DLP.t);DLP={x:e.clientX,y:e.clientY,t:setTimeout(()=>{DLP=null;DLPdone=performance.now();M.menu={id:b.dataset.id,step:'menu'};fillDocs();try{navigator.vibrate&&navigator.vibrate(20)}catch(_){}},550)}});
 document.addEventListener('pointermove',e=>{if(DLP&&Math.hypot(e.clientX-DLP.x,e.clientY-DLP.y)>10){clearTimeout(DLP.t);DLP=null}});
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{if(DLP){clearTimeout(DLP.t);DLP=null}}));
 document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.docgrid'))e.preventDefault()});

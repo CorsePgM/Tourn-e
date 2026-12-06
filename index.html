@@ -151,7 +151,7 @@ textarea{resize:vertical;min-height:60px}
 .btn.ghost{background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
 .btn.danger{background:var(--bad-soft);color:var(--bad)}
 .linkbtn{background:none;border:0;color:var(--accent);font-weight:700;padding:4px 0;font-size:.88rem}
-.docgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.docgrid button{padding:0;border:0;background:none;text-align:left;color:var(--muted);font-size:.75rem}.docgrid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block;border:1px solid var(--line,#ddd)}.docbig{width:100%;border-radius:8px;display:block;margin:8px 0}
+.docgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.docgrid button{padding:0;border:0;background:none;text-align:left;color:var(--muted);font-size:.75rem}.docgrid button,.docgrid img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.docgrid .dl{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:.75rem}.docmv{display:flex;gap:4px;margin-top:4px}.docmv .btn{flex:1;padding:4px;min-height:0}.docmenu{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;margin:8px 0}.docgrid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block;border:1px solid var(--line)}.docbig{width:100%;border-radius:8px;display:block;margin:8px 0}
 
 .empty{text-align:center;color:var(--muted);padding:28px 16px;border:1px dashed var(--line);border-radius:16px;display:flex;flex-direction:column;gap:10px;align-items:center}
 .empty b{color:var(--ink);font-family:var(--f-display);font-size:1.1rem}
@@ -1033,16 +1033,37 @@ const DOCS={db:null,
   del(id){return this.tx('readwrite',s=>s.delete(id))},
   async delAll(pid){for(const d of await this.list(pid)) await this.del(d.id)}};
 const docBtns=(pid,noFolder)=>(S.canWrite?`<label class="linkbtn" style="cursor:pointer">📷 Photo<input type="file" accept="image/*" capture="environment" data-photo="${esc(pid)}" hidden></label>`:'')+(noFolder?'':`<button class="linkbtn" data-act="docs" data-pid="${esc(pid)}">📁 Documents</button>`);
-let DOCURLS=[];
+let DOCURLS=[],DOCLIST=[];
+/* ordre : « ord » une fois réorganisé, sinon par date (les plus récents d'abord ; une nouvelle photo arrive donc en tête) */
+const docKey=d=>d.ord!=null?d.ord:-Date.parse(d.date);
 async function fillDocs(){const box=document.getElementById('docgrid');if(!box||!M||M.mode!=='docs')return;
-  let ds;try{ds=(await DOCS.list(M.dpid)).sort((a,b)=>b.date.localeCompare(a.date))}catch(e){box.textContent='Impossible d\'ouvrir le dossier sur ce téléphone.';return}
-  DOCURLS.forEach(URL.revokeObjectURL);DOCURLS=[];
+  let ds;try{ds=(await DOCS.list(M.dpid)).sort((a,b)=>docKey(a)-docKey(b))}catch(e){box.textContent='Impossible d\'ouvrir le dossier sur ce téléphone.';return}
+  DOCLIST=ds;DOCURLS.forEach(URL.revokeObjectURL);DOCURLS=[];
   const url=d=>{const u=URL.createObjectURL(d.blob);DOCURLS.push(u);return u},quand=d=>new Date(d.date).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'});
   const v=M.vid&&ds.find(d=>d.id===M.vid);
-  if(v){box.innerHTML=`<button class="linkbtn" data-act="docback">‹ Tous les documents</button><img class="docbig" src="${url(v)}" alt="Document du ${quand(v)}"><div style="color:var(--muted);font-size:.85rem">Photographié le ${quand(v)}</div>`
+  if(v){box.innerHTML=`<button class="linkbtn" data-act="docback">‹ Tous les documents</button>${v.nom?`<div style="font-weight:700;margin-top:6px">${esc(v.nom)}</div>`:''}<img class="docbig" src="${url(v)}" alt="${esc(v.nom||'Document du '+quand(v))}"><div style="color:var(--muted);font-size:.85rem">Photographié le ${quand(v)}</div>`
     +(S.canWrite?(M.dconf?`<div class="confirm"><b>Supprimer ce document ?</b><div class="formbtns"><button class="btn ghost" data-act="docdelno">Annuler</button><button class="btn danger" data-act="docdelyes">Supprimer</button></div></div>`:`<button class="linkbtn" style="color:var(--bad)" data-act="docdel">Supprimer ce document</button>`):'');return}
-  box.innerHTML=ds.length?`<div class="docgrid">${ds.map(d=>`<button data-act="docview" data-id="${esc(d.id)}"><img src="${url(d)}" alt="Document du ${quand(d)}">${quand(d)}</button>`).join('')}</div>`
-    :'<span style="color:var(--muted)">Aucun document. Touchez « 📷 Photo » pour photographier un papier.</span>';}
+  const mn=M.menu&&ds.find(d=>d.id===M.menu.id);let h='';
+  if(mn){const st=M.menu.step;h+=`<div class="docmenu"><b>${esc(mn.nom||'Document du '+quand(mn))}</b>`+(
+    st==='nom'?`<label class="field"><span>Nom du document</span><input type="text" id="f_docnom" value="${esc(mn.nom||'')}" placeholder="Ex. Ordonnance, Carte Vitale…" autocomplete="off"></label><div class="formbtns"><button class="btn ghost" data-act="docmenuno">Annuler</button><button class="btn" data-act="docnomok">Enregistrer</button></div>`
+    :st==='move'?`<label class="field"><span>Déplacer vers</span><select id="f_docpat">${Object.entries(S.patients).filter(([k])=>k!==M.dpid).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1]),'fr')).map(([k,p])=>`<option value="${esc(k)}">${esc(fullName(p))}</option>`).join('')}</select></label><div class="formbtns"><button class="btn ghost" data-act="docmenuno">Annuler</button><button class="btn" data-act="docmoveok">Déplacer</button></div>`
+    :`<div class="formbtns" style="flex-wrap:wrap;justify-content:flex-start"><button class="btn ghost" data-act="docstep" data-s="nom">✏️ Renommer</button><button class="btn ghost" data-act="docstep" data-s="move">↪ Déplacer vers un autre patient</button><button class="btn ghost" data-act="docorder">⇄ Changer l'ordre</button><button class="btn ghost" data-act="docmenuno">Annuler</button></div>`)+'</div>'}
+  if(M.order) h+=`<div class="docmenu"><span>Touchez ◀ ou ▶ pour avancer ou reculer un document.</span><div class="formbtns"><button class="btn" data-act="docorderok">Terminé</button></div></div>`;
+  const lbl=d=>`<span class="dl">${esc(d.nom||quand(d))}</span>`;
+  h+=ds.length?`<div class="docgrid">${ds.map((d,i)=>M.order
+      ?`<div><img src="${url(d)}" alt="">${lbl(d)}<div class="docmv"><button class="btn ghost" data-act="docmv" data-id="${esc(d.id)}" data-n="-1" ${i?'':'disabled'} aria-label="Avancer">◀</button><button class="btn ghost" data-act="docmv" data-id="${esc(d.id)}" data-n="1" ${i<ds.length-1?'':'disabled'} aria-label="Reculer">▶</button></div></div>`
+      :`<button data-act="docview" data-id="${esc(d.id)}"><img src="${url(d)}" alt="${esc(d.nom||'Document du '+quand(d))}">${lbl(d)}</button>`).join('')}</div>`
+      +(S.canWrite&&!M.order&&!mn?'<small class="gpshint">Restez appuyé sur un document pour le renommer, le déplacer ou changer l\'ordre.</small>':'')
+    :'<span style="color:var(--muted)">Aucun document. Touchez « 📷 Photo » pour photographier un papier.</span>';
+  box.innerHTML=h;}
+/* appui long sur une vignette → menu */
+let DLP=null,DDLPdone=0;
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.docgrid [data-act=docview]');if(!b||!M||!S.canWrite)return;
+  clearTimeout(DLP&&DLP.t);DLP={x:e.clientX,y:e.clientY,t:setTimeout(()=>{DLP=null;DDLPdone=performance.now();M.menu={id:b.dataset.id,step:'menu'};fillDocs();try{navigator.vibrate&&navigator.vibrate(20)}catch(_){}},550)}});
+document.addEventListener('pointermove',e=>{if(DLP&&Math.hypot(e.clientX-DLP.x,e.clientY-DLP.y)>10){clearTimeout(DLP.t);DLP=null}});
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{if(DLP){clearTimeout(DLP.t);DLP=null}}));
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.docgrid'))e.preventDefault()});
+function docSave(d,msg){return DOCS.add(d).then(()=>{M.menu=null;if(msg)toast(msg);fillDocs()},()=>toast('Enregistrement impossible. Réessayez.'))}
 
 /* ---------- fiche patient (feuille modale) ---------- */
 let M=null; // {pid, mode:'view'|'editp'|'soin'|'bilan', sid, confirm}
@@ -1562,8 +1583,16 @@ document.addEventListener('click',e=>{
     case 'delno': M.confirm=false;drawModal();break;
     case 'delyes': delPatient();break;
     case 'docs': openModal({pid:M&&M.mode==='view'?M.pid:null,mode:'docs',dpid:el.dataset.pid});break;
-    case 'docview': M.vid=el.dataset.id;M.dconf=false;drawModal();break;
+    case 'docview': if(performance.now()-DLPdone<800)break;M.vid=el.dataset.id;M.dconf=false;drawModal();break;
     case 'docback': M.vid=null;drawModal();break;
+    case 'docmenuno': M.menu=null;fillDocs();break;
+    case 'docstep': M.menu.step=el.dataset.s;fillDocs().then(()=>{const i=document.getElementById('f_docnom');if(i)i.focus()});break;
+    case 'docnomok': {const d=DOCLIST.find(x=>x.id===M.menu.id);if(d)docSave(Object.assign({},d,{nom:val('f_docnom').trim()}),'Document renommé');break;}
+    case 'docmoveok': {const d=DOCLIST.find(x=>x.id===M.menu.id),to=val('f_docpat');if(!d||!to)break;const c=Object.assign({},d,{pid:to});delete c.ord;docSave(c,'Document déplacé vers '+fullName(S.patients[to]));break;}
+    case 'docorder': M.menu=null;M.order=true;fillDocs();break;
+    case 'docorderok': M.order=false;fillDocs();break;
+    case 'docmv': {const a=DOCLIST.slice(),i=a.findIndex(x=>x.id===el.dataset.id),j=i+(+el.dataset.n);if(i<0||j<0||j>=a.length)break;[a[i],a[j]]=[a[j],a[i]];
+      Promise.all(a.map((d,k)=>d.ord===k?0:DOCS.add(Object.assign({},d,{ord:k})))).then(fillDocs,()=>toast('Enregistrement impossible. Réessayez.'));break;}
     case 'docdel': M.dconf=true;fillDocs();break;
     case 'docdelno': M.dconf=false;fillDocs();break;
     case 'docdelyes': DOCS.del(M.vid).then(()=>{toast('Document supprimé');M.vid=null;M.dconf=false;drawModal()},()=>toast('Suppression impossible. Réessayez.'));break;

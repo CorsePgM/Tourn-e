@@ -1032,11 +1032,6 @@ const DOCS={db:null,
   add(d){return this.tx('readwrite',s=>s.put(d))},
   del(id){return this.tx('readwrite',s=>s.delete(id))},
   async delAll(pid){for(const d of await this.list(pid)) await this.del(d.id)}};
-/* réduit la photo (2000 px max, JPEG) : une ordonnance reste lisible et pèse ~300 Ko au lieu de 3-5 Mo */
-function shrink(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),i=new Image();
-  i.onload=()=>{const k=Math.min(1,2000/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);
-    c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(new Error('toBlob')),'image/jpeg',.8)};
-  i.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('image'))};i.src=u})}
 const docBtns=(pid,noFolder)=>(S.canWrite?`<label class="linkbtn" style="cursor:pointer">📷 Photo<input type="file" accept="image/*" capture="environment" data-photo="${esc(pid)}" hidden></label>`:'')+(noFolder?'':`<button class="linkbtn" data-act="docs" data-pid="${esc(pid)}">📁 Documents</button>`);
 let DOCURLS=[];
 async function fillDocs(){const box=document.getElementById('docgrid');if(!box||!M||M.mode!=='docs')return;
@@ -1578,7 +1573,7 @@ document.addEventListener('change',e=>{
   const el=e.target;
   if(el.id==='datepick'&&el.value){setDate(el.value);return}
   if(el.dataset.photo&&el.files&&el.files[0]){const pid=el.dataset.photo,f=el.files[0];el.value='';
-    shrink(f).then(b=>DOCS.add({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),pid,date:new Date().toISOString(),blob:b}))
+    DOCS.add({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),pid,date:new Date().toISOString(),blob:f})
       .then(()=>{toast('Document rangé dans le dossier du patient');if(M&&M.mode==='docs'&&M.dpid===pid){M.vid=null;drawModal()}},()=>toast('Photo non enregistrée. Réessayez.'));return}
   if(el.id==='f_cad'){const sem=el.value==='sem';document.getElementById('f_joursbox').hidden=!sem;document.getElementById('f_depbox').hidden=sem;return}
   if(el.id==='f_xcreneau'){const box=document.getElementById('f_xheures');if(box){const hs={};CRENEAUX.forEach(c=>{const i=document.getElementById('f_xh_'+c);if(i)hs[c]=i.value});box.innerHTML=xheuresFields(el.value.split('+'),hs)}return}

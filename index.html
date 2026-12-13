@@ -416,7 +416,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 20:05"</script>
+<script>window.__BUILD="13/12 20:15"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -1124,7 +1124,7 @@ function vAdmin(){
   if(!ready()) return loading();
   const ar=Object.values(S.archives||{}).filter(a=>a&&a.date).sort((a,b)=>b.date.localeCompare(a.date));
   const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
-  return `<section class="card"><h2>Envoi</h2>${exportCta()||'<span style="color:var(--muted)">Rien à envoyer pour l\'instant.</span>'}</section>
+  return `<small style="color:var(--muted)">Version de l'appli : ${window.__BUILD||'?'}</small><section class="card"><h2>Envoi</h2>${exportCta()||'<span style="color:var(--muted)">Rien à envoyer pour l\'instant.</span>'}</section>
   <section class="card"><h2>Journées archivées · ${ar.length}</h2>${ar.length?`<div class="plist">${ar.map(a=>`<button class="prow" data-act="archview" data-d="${a.date}"><span class="i"><b>${esc(fmtLong(a.date))} ${a.date.slice(0,4)}</b></span><span aria-hidden="true">›</span></button>`).join('')}</div>`:'<span style="color:var(--muted)">Aucune journée archivée. Dans « Tournée du jour », touchez « Archiver la journée » une fois la tournée faite.</span>'}</section>
   <section class="card"><h2>Tous les patients · ${ps.length}</h2>
     ${patDue()?`<div class="banner warn patdue"><b>Fin de mois : sauvegarde des patients à envoyer</b><span>Touchez « Envoyer par mail », puis choisissez Gmail et l'adresse de votre femme.</span></div>`:''}
@@ -1132,11 +1132,11 @@ function vAdmin(){
     <label class="btn ghost" style="cursor:pointer">⬆ Importer un fichier<input type="file" id="pwa_import" accept="application/json,.json,text/plain,.txt" hidden></label></div>
     <small class="gpshint">Le fichier contient toutes les fiches (adresse, téléphones, point GPS, accès, médecin, remarques), tous les soins et ordonnances, les bilans et la liste des soins. Sur une nouvelle tablette : installez l'appli puis « Importer un fichier ».${store.get('patexp')?' Dernier envoi : '+esc(store.get('patexp')):''}</small><div class="plist admpl">${ps.map(([id,p])=>`<button class="prow" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span></button>`).join('')}</div></section>`;
 }
-function vPatients(){return vPatients0()+(window.pwaTools?pwaTools():'')}
+function vPatients(){return vPatients0()+(window.pwaTools&&!BIG.matches?pwaTools():'')} /* tablette : la sauvegarde est dans Admin */
 function vPatients0(){
   if(!ready()) return loading();
   const al=alertes();
-  let h=(BIG.matches&&S.canWrite?'<button class="btn bignew" data-act="newpatient">＋ Nouveau patient</button>':'')+exempleBanner();
+  let h=exempleBanner();
   if(al.length) h+=`<section class="banner" id="alerts"><h3>Ordonnances à renouveler / expirées</h3>${al.map(a=>`<button class="prow" style="padding:6px 0;border:0" data-act="openpatient" data-id="${esc(a.s.patientId)}"><span class="i"><b>${esc(fullName(a.p))}</b><small>${esc((a.s.soins||[]).filter(Boolean).join(' + '))} · fin ${esc(fmtShort(a.s.fin))}</small></span><span class="status ${a.o.k}">${esc(a.o.label)}</span></button>`).join('')}</section>`;
   h+=`<div class="toolbar"><input type="text" id="psearch" placeholder="Rechercher un patient" aria-label="Rechercher un patient" value="${esc(S.search)}" autocomplete="off">${S.canWrite?'<button class="btn" data-act="newpatient">+ Patient</button>':''}</div>`;
   h+=tourneeSeg('pfilter',S.pfilter);

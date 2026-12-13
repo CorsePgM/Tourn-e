@@ -358,7 +358,10 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   nav.tabs button.bigonly{display:flex!important}
   nav.tabs .navplus{justify-self:center;width:68px;height:68px;margin-top:-26px;border-radius:50%;background:#E2553B;color:#fff;font-size:2.3rem;font-weight:400;line-height:1;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(226,85,59,.45)}
   body[data-tab="soins"] .wrap,body[data-tab="patients"] .wrap{max-width:1100px}
-  .soinsgrp .plist{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+  .typelist{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+  .typecard{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}.typecard .prow{border-bottom:0}
+  .typebody{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0 14px 12px}
+  .bignew{width:100%;min-height:56px;font-size:1.1rem;margin-bottom:4px}
 }
 .pluslist{display:flex;flex-direction:column;gap:8px}.plusit{display:flex;align-items:center;gap:12px;text-align:left;min-height:56px;font-size:1.02rem}.plusit span{width:26px;text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -383,7 +386,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 17:55"</script>
+<script>window.__BUILD="13/12 18:05"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -773,7 +776,7 @@ function hdr(){
     <div class="d"><label>${LAND.matches?esc(rollLabel(S.week)):'Semaine du '+esc(parse(S.week).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}</label></div>
     ${LAND.matches?'<button class="pillbtn" data-act="thisweek" aria-label="Revenir à aujourd\'hui">Retour</button>':S.week!==monday(today())?'<button class="pillbtn" data-act="thisweek" aria-label="Revenir à cette semaine">Retour</button>':''}
     <button class="iconbtn" data-act="week" data-n="7" aria-label="Semaine suivante">${ICON.next}</button></div><div class="hdrrow">${LAND.matches?`<span class="zoomgrp" role="group" aria-label="Zoom"><button class="iconbtn zb" data-act="zoom" data-n="-1" aria-label="Voir plus de jours">−</button><span class="zl">${String(Math.round(S.zoom*10)/10).replace('.',',')} j</span><button class="iconbtn zb" data-act="zoom" data-n="1" aria-label="Zoomer sur les jours">+</button></span>`:''}${tourneeSeg('tournee',S.tournee)}<button class="pillbtn rotbtn ${S.rot?'on':''}" data-act="rot" aria-pressed="${S.rot}" title="Afficher mes jours travaillés">ROT</button>${S.canWrite?'<button class="bilbtn" data-act="newbilanw">＋ Bilan</button>':''}</div>`;}
-  return `<div class="datebar"><div class="d"><label>${BIG.matches?(S.tab==='soins'?'Soins &amp; ordonnances':'Patients'):'Patients, soins et ordonnances'}</label></div></div>`;
+  return `<div class="datebar"><div class="d"><label>${BIG.matches?(S.tab==='soins'?'Liste des soins':'Patients'):'Patients, soins et ordonnances'}</label></div></div>`;
 }
 function seg(name,vals,cur){return `<div class="seg" role="group">${vals.map(v=>`<button data-act="seg" data-k="${name}" data-v="${esc(v[0])}" aria-pressed="${v[0]===cur}">${v[1]||esc(v[0])}</button>`).join('')}</div>`}
 const tourneeSeg=(k,cur)=>seg(k,[['Toutes'],['Plaine','<i class="dot plaine"></i>Plaine'],['Montagne','<i class="dot montagne"></i>Montagne']],cur);
@@ -1040,24 +1043,29 @@ function vSemaine(){
   return h+'</div>'+exportCta();
 }
 
-/* onglet Soins (tablette) : tous les soins réguliers, classés par état de l'ordonnance */
+/* onglet Soins (tablette) : la liste de tous les soins, avec ajout, renommage et suppression des soins ajoutés */
+function typeUse(t){const l=t.toLowerCase();return Object.entries(S.soins).filter(([,x])=>(x.soins||[]).some(y=>(y||'').toLowerCase()===l)&&S.patients[x.patientId])}
 function vSoins(){
   if(!ready()) return loading();
-  const q=S.search.trim().toLowerCase(),rank={bad:0,warn:1,none:2,ok:3};
-  let h=`<div class="toolbar"><input type="text" id="psearch" placeholder="Rechercher un patient ou un soin" aria-label="Rechercher un patient ou un soin" value="${esc(S.search)}" autocomplete="off"></div>`+tourneeSeg('pfilter',S.pfilter);
-  const ss=Object.entries(S.soins).map(([sid,x])=>({sid,x,p:S.patients[x.patientId],o:ordo(x)})).filter(v=>v.p&&!v.x.exceptionnel&&(S.pfilter==='Toutes'||v.p.tournee===S.pfilter)
-    &&(!q||(fullName(v.p)+' '+(v.x.soins||[]).join(' ')).toLowerCase().includes(q))).sort((a,b)=>rank[a.o.k]-rank[b.o.k]||(a.o.n??1e9)-(b.o.n??1e9)||fullName(a.p).localeCompare(fullName(b.p)));
-  if(!ss.length) return h+`<div class="empty"><b>${Object.keys(S.soins).length?'Aucun soin trouvé':'Aucun soin pour l\'instant'}</b></div>`;
-  const grp=[['bad','Ordonnances expirées'],['warn','À renouveler dans les 7 jours'],['none','Sans date de fin'],['ok','En cours']];
-  return h+grp.map(([k,l])=>{const g=ss.filter(v=>v.o.k===k);if(!g.length)return '';
-    return `<section class="card soinsgrp"><h2>${l} · ${g.length}</h2><div class="plist">${g.map(v=>`<button class="prow" data-act="${S.canWrite?'opensoin':'openpatient'}" data-id="${S.canWrite?v.sid:esc(v.x.patientId)}" data-pid="${esc(v.x.patientId)}"><i class="dot ${tclass(v.p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(v.p))}</b><small>${esc((v.x.soins||[]).filter(Boolean).join(' + ')||'Soin')} · ${esc(creneauxOf(v.x).join(' + '))}${cadenceLabel(v.x)?' · '+esc(cadenceLabel(v.x)):''}${v.x.fin?' · jusqu\'au '+esc(fmtShort(v.x.fin)):''}</small></span><span class="status ${v.o.k}">${esc(v.o.label)}</span></button>`).join('')}</div></section>`}).join('');
+  const q=S.search.trim().toLowerCase(),mine={};Object.entries(S.typesoins||{}).forEach(([id,x])=>{if(x&&x.nom)mine[x.nom.toLowerCase()]=id});
+  const base=allTypes(),seen=new Set(base.map(t=>t.toLowerCase())),extra=[];
+  // soins déjà saisis chez des patients mais absents de la liste : on les montre aussi
+  Object.values(S.soins).forEach(x=>(x.soins||[]).forEach(y=>{const n=(y||'').trim();if(n&&!seen.has(n.toLowerCase())){seen.add(n.toLowerCase());extra.push(n)}}));
+  const list=base.concat(extra.sort((a,b)=>a.localeCompare(b,'fr'))).filter(t=>!q||t.toLowerCase().includes(q));
+  let h=`<div class="toolbar"><input type="text" id="psearch" placeholder="Rechercher un soin" aria-label="Rechercher un soin" value="${esc(S.search)}" autocomplete="off">${S.canWrite?'<button class="btn" data-act="typenew">＋ Nouveau soin</button>':''}</div>`;
+  if(!list.length) return h+`<div class="empty"><b>Aucun soin trouvé</b>${S.canWrite?'<span>Touchez « Nouveau soin » pour l\'ajouter.</span>':''}</div>`;
+  return h+`<div class="typelist">${list.map(t=>{const u=typeUse(t),tid=mine[t.toLowerCase()],open=S.openType===t;
+    const pids=[...new Set(u.map(([,x])=>x.patientId))].sort((a,b)=>fullName(S.patients[a]).localeCompare(fullName(S.patients[b])));
+    return `<div class="typecard ${open?'open':''}"><button class="prow" data-act="typeopen" data-v="${esc(t)}"><span class="i"><b>${esc(t)}</b><small>${pids.length?pids.length+' patient'+(pids.length>1?'s':''):'Aucun patient'}${tid?' · ajouté par vous':''}</small></span><span aria-hidden="true">${open?'▴':'▾'}</span></button>
+    ${open?`<div class="typebody">${pids.map(id=>`<button class="linkbtn" data-act="openpatient" data-id="${esc(id)}">${esc(fullName(S.patients[id]))}</button>`).join('')||'<span style="color:var(--muted)">Aucun patient n\'a ce soin.</span>'}
+      ${tid&&S.canWrite?`<div class="formbtns" style="justify-content:flex-start"><button class="btn ghost" data-act="typeren" data-id="${tid}">Renommer</button><button class="btn ghost" style="color:var(--bad)" data-act="typedel" data-id="${tid}">Supprimer</button></div>`:''}</div>`:''}</div>`}).join('')}</div>`;
 }
 function vPatients(){return vPatients0()+(window.pwaTools?pwaTools():'')}
 function vPatients0(){
   if(!ready()) return loading();
   const al=alertes();
-  let h=exempleBanner();
-  if(al.length&&!BIG.matches) h+=`<section class="banner" id="alerts"><h3>Ordonnances à renouveler / expirées</h3>${al.map(a=>`<button class="prow" style="padding:6px 0;border:0" data-act="openpatient" data-id="${esc(a.s.patientId)}"><span class="i"><b>${esc(fullName(a.p))}</b><small>${esc((a.s.soins||[]).filter(Boolean).join(' + '))} · fin ${esc(fmtShort(a.s.fin))}</small></span><span class="status ${a.o.k}">${esc(a.o.label)}</span></button>`).join('')}</section>`;
+  let h=(BIG.matches&&S.canWrite?'<button class="btn bignew" data-act="newpatient">＋ Nouveau patient</button>':'')+exempleBanner();
+  if(al.length) h+=`<section class="banner" id="alerts"><h3>Ordonnances à renouveler / expirées</h3>${al.map(a=>`<button class="prow" style="padding:6px 0;border:0" data-act="openpatient" data-id="${esc(a.s.patientId)}"><span class="i"><b>${esc(fullName(a.p))}</b><small>${esc((a.s.soins||[]).filter(Boolean).join(' + '))} · fin ${esc(fmtShort(a.s.fin))}</small></span><span class="status ${a.o.k}">${esc(a.o.label)}</span></button>`).join('')}</section>`;
   h+=`<div class="toolbar"><input type="text" id="psearch" placeholder="Rechercher un patient" aria-label="Rechercher un patient" value="${esc(S.search)}" autocomplete="off">${S.canWrite?'<button class="btn" data-act="newpatient">+ Patient</button>':''}</div>`;
   h+=tourneeSeg('pfilter',S.pfilter);
   const q=S.search.trim().toLowerCase();
@@ -1137,6 +1145,8 @@ function drawModal(){
     body=`<div class="pluslist">${it('addimprevu','✓','Passage imprévu (déjà fait) · '+fmtShort(S.date))}${it('addexc','＋','Passage exceptionnel à prévoir',`data-d="${S.date}"`)}${it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusnote','📝','Note rapide sur un patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${it('plustache','🛒','Course / rappel')}${it('majapp','🔄','Mettre à jour l\'appli')}</div>`}
   else if(M.mode==='plusphoto'||M.mode==='plusnote'){const ph=M.mode==='plusphoto';title=ph?'Photo pour…':'Note pour…';const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
     body=`<div class="pluslist">${ps.map(([id,pp])=>`<button type="button" class="btn ghost plusit" data-act="${ph?'docs':'quicknote'}" data-pid="${id}">${esc(fullName(pp))}</button>`).join('')||'<span style="color:var(--muted)">Aucun patient.</span>'}</div>`}
+  else if(M.mode==='typeform'){const cur=M.tid?(S.typesoins[M.tid]||{}).nom:'';title=M.tid?'Renommer le soin':'Nouveau soin';
+    body=`<form class="f" data-form="typeform"><label class="field"><span>Nom du soin</span><input type="text" id="t_nom" value="${esc(cur||'')}" autocomplete="off" placeholder="Ex. Soins de trachéotomie"></label>${M.tid?'<small class="gpshint">Le nouveau nom remplace l\'ancien chez tous les patients qui ont ce soin.</small>':''}<div class="err" id="ferr" hidden></div><div class="formbtns"><button type="button" class="btn ghost" data-act="close">Annuler</button><button class="btn">${M.tid?'Renommer':'Ajouter'}</button></div></form>`}
   else if(M.mode==='plustache'){title='Course / rappel';body=`<form class="addrow" data-form="tache"><input type="text" id="newtache2" placeholder="Ex. commander des compresses" aria-label="Nouvelle tâche ou course" autocomplete="off"><button class="btn">Ajouter</button></form>`}
   else if(M.mode==='exc'){title=M.quick?'Soin exceptionnel':'Passage exceptionnel';body=formExc(M.date,M.draft||{})}
   else {if(!p){closeModal();return} title=fullName(p);body=viewPatient(M.pid,p)}
@@ -1603,6 +1613,12 @@ document.addEventListener('click',e=>{
       if(mine.length) openModal({pid:M.pid,mode:'soin',sid:mine[0][0],add:true}); else openModal({pid:M.pid,mode:'soin'});break;}
     case 'newsoinsep': openModal({pid:M.pid,mode:'soin'});break;
     case 'editsoin': openModal({pid:M.pid,mode:'soin',sid:el.dataset.id});break;
+    case 'typenew': openModal({pid:null,mode:'typeform'});setTimeout(()=>{const t=document.getElementById('t_nom');if(t)t.focus()},50);break;
+    case 'typeren': openModal({pid:null,mode:'typeform',tid:el.dataset.id});break;
+    case 'typeopen': S.openType=S.openType===el.dataset.v?null:el.dataset.v;render();break;
+    case 'typedel': {const x=S.typesoins[el.dataset.id];if(!x)break;const n=typeUse(x.nom).length;
+      if(n){toast('Ce soin est encore utilisé par '+n+' soin'+(n>1?'s':'')+' de patients : retirez-le d\'abord de leurs fiches.');break}
+      w([{t:'del',path:'typesoins/'+el.dataset.id}]);S.openType=null;toast('Soin supprimé de la liste : '+x.nom);break;}
     case 'opensoin': openModal({pid:el.dataset.pid,mode:'soin',sid:el.dataset.id});break;
     case 'newbilan': openModal({pid:M.pid,mode:'bilan'});break;
     case 'newbilanw': {const t=today();openModal({pid:null,mode:'bilan',date:(t>=S.week&&t<=addDays(S.week,6))?t:S.week});break;}
@@ -1701,6 +1717,14 @@ document.addEventListener('submit',e=>{
   e.preventDefault();
   const f=e.target.dataset.form;
   if(f==='newtype'){pickAdd();return}
+  if(f==='typeform'){const n=(val('t_nom')||'').replace(/\s+/g,' ').trim(),er=document.getElementById('ferr');
+    if(!n){er.textContent='Tapez le nom du soin.';er.hidden=false;return}
+    const ex=allTypes().find(t=>t.toLowerCase()===n.toLowerCase()),old=M.tid?(S.typesoins[M.tid]||{}).nom:null;
+    if(ex&&(!old||ex.toLowerCase()!==old.toLowerCase())){er.textContent='« '+ex+' » existe déjà dans la liste.';er.hidden=false;return}
+    if(!M.tid){w([{t:'set',path:'typesoins/'+uid(),data:{nom:n,cree:new Date().toISOString()}}]);closeModal();toast('Soin ajouté à la liste : '+n);return}
+    // renommer : la liste et chaque soin de patient qui porte l'ancien nom
+    const ops=[{t:'update',path:'typesoins/'+M.tid,data:{nom:n}}].concat(typeUse(old).map(([sid,x])=>({t:'update',path:'soins/'+sid,data:{soins:(x.soins||[]).map(y=>(y||'').toLowerCase()===old.toLowerCase()?n:y)}})));
+    w(ops);S.openType=n;closeModal();toast('Soin renommé : '+n);return}
   if(f==='note'){const t=val('f_note');if(!t){showErr('Écrivez la note.');return}
     const pid=M.npid,pp=S.patients[pid]||{},d=parse(today()),stamp=pad(d.getDate())+'/'+pad(d.getMonth()+1);
     const rem=(pp.remarques?pp.remarques.trim()+' · ':'')+stamp+' : '+t;

@@ -356,6 +356,12 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   .bigonly{display:revert!important}.phonly{display:none!important}
   nav.tabs .wrap{grid-template-columns:repeat(5,1fr);max-width:1100px;align-items:center}
   nav.tabs button.bigonly{display:flex!important}
+  /* onglets du bas deux fois plus grands sur la tablette */
+  nav.tabs .wrap{padding-block:8px}
+  nav.tabs button[data-tab]{padding:14px 8px;gap:10px;font-size:1.2rem;border-radius:16px;white-space:nowrap}
+  nav.tabs button[data-tab] svg{width:30px;height:30px}
+  nav.tabs .navplus{width:84px;height:84px;font-size:2.8rem;margin-top:-34px}
+  main{padding-bottom:120px}
   nav.tabs .navplus{justify-self:center;width:68px;height:68px;margin-top:-26px;border-radius:50%;background:#E2553B;color:#fff;font-size:2.3rem;font-weight:400;line-height:1;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(226,85,59,.45)}
   body[data-tab="soins"] .wrap,body[data-tab="patients"] .wrap{max-width:1100px}
   .roll .track>*{content-visibility:auto;contain-intrinsic-size:auto 900px} /* jours hors écran : pas dessinés tant qu'on n'y va pas */
@@ -387,7 +393,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 18:15"</script>
+<script>window.__BUILD="13/12 18:20"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>

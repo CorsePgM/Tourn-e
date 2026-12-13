@@ -339,7 +339,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 /* Tablette en paysage (pas les téléphones couchés) : Tournée du jour sur toute la largeur */
 @media (orientation:landscape) and (min-width:1000px) and (min-height:600px){
   body[data-tab="jour"] .wrap{max-width:1800px}
-  .jbig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+  .jbig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;padding-bottom:96px}
   .jmain,.jslots{display:flex;flex-direction:column;gap:14px;min-width:0}
   .jmom .seg{display:flex}.jmom .seg button{flex:1;justify-content:center;text-align:center;font-size:1.05rem;padding-block:10px}
   /* tuiles de droite : grille de 2, les grandes sur toute la largeur */
@@ -349,7 +349,10 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   .jt .jsegs{flex-direction:row!important;flex-wrap:wrap;justify-content:space-between;gap:8px!important}
   .jt .exportcta{align-items:stretch}.jt .exportcta .btn{width:100%;min-height:56px}
   .jt .hint{text-align:center}
+  .jt .addrow{display:none} /* l'ajout d'une course passe par le bouton + */
+  .fab{position:fixed;right:28px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:7;width:72px;height:72px;border-radius:50%;border:0;background:#E2553B;color:#fff;font-size:2.4rem;line-height:1;box-shadow:0 6px 18px rgba(226,85,59,.45)}
 }
+.pluslist{display:flex;flex-direction:column;gap:8px}.plusit{display:flex;align-items:center;gap:12px;text-align:left;min-height:56px;font-size:1.02rem}.plusit span{width:26px;text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -370,7 +373,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 15:45"</script>
+<script>window.__BUILD="13/12 17:35"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -817,7 +820,7 @@ function vJour(){
     const mseg=seg('moment',[['matin','Matin + midi'],['soir','Soir']],part);
     const t=(h,w)=>h?`<div class="jt${w?' jw':''}">${h}</div>`:'';
     return `<div class="jbig"><div class="jmain"><div class="jmom">${mseg}</div>${empty||(bs?'':`<div class="empty"><b>Aucun passage ${part==='soir'?'le soir':'le matin ni le midi'}</b></div>`)}<div class="jslots">${bs}</div></div>`+
-      `<aside class="jside">${t(segs,1)}${t(sum,1)}${t(ex,1)}${t(bilH,1)}${t(ta,0)}${t(trans+rempl,0)}${t(imp,0)}${t(reset,0)}${t(exp,1)}${t(copy,1)}${t(hint,1)}</aside></div>`;}
+      `<aside class="jside">${t(segs,1)}${t(sum,1)}${t(ex,1)}${t(bilH,1)}${t(ta,0)}${t(trans+rempl,0)}${t(reset,0)}${t(exp,0)}${t(copy,1)}${t(hint,1)}</aside></div>`+(S.canWrite?'<button class="fab" data-act="plus" aria-label="Ajouter : passage imprévu, bilan, patient, photo, course">+</button>':'');}
   return ex+ta+segs+bilH+empty+slots+imp+hint+sum+trans+rempl+reset+exp+copy;
 }
 /* liste pour la collègue : noms des patients, Montagne puis Plaine, chacun une seule fois ; les bilans à la fin */
@@ -1108,6 +1111,11 @@ function drawModal(){
     <div class="err" id="ferr" hidden></div>
     <div class="formbtns"><button type="button" class="btn ghost" data-act="close">Annuler</button><button class="btn">Ajouter la note</button></div></form>`}
   else if(M.mode==='docs'){title='Documents · '+fullName(S.patients[M.dpid]||{});body=`<div id="docgrid">Chargement…</div><div class="formbtns" style="justify-content:space-between;align-items:center"><button type="button" class="btn ghost" data-act="${M.pid?'backview':'close'}">${M.pid?'Retour à la fiche':'Fermer'}</button>${M.vid?'':docBtns(M.dpid,true)}</div>`;setTimeout(fillDocs)}
+  else if(M.mode==='plus'){title='Ajouter';const it=(a,ic,l,x='')=>`<button type="button" class="btn ghost plusit" data-act="${a}" ${x}><span aria-hidden="true">${ic}</span>${l}</button>`;
+    body=`<div class="pluslist">${it('addimprevu','＋','Passage imprévu · '+fmtShort(S.date))}${it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${it('plustache','🛒','Course / rappel')}</div>`}
+  else if(M.mode==='plusphoto'){title='Photo pour…';const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
+    body=`<div class="pluslist">${ps.map(([id,pp])=>`<button type="button" class="btn ghost plusit" data-act="docs" data-pid="${id}">${esc(fullName(pp))}</button>`).join('')||'<span style="color:var(--muted)">Aucun patient.</span>'}</div>`}
+  else if(M.mode==='plustache'){title='Course / rappel';body=`<form class="addrow" data-form="tache"><input type="text" id="newtache2" placeholder="Ex. commander des compresses" aria-label="Nouvelle tâche ou course" autocomplete="off"><button class="btn">Ajouter</button></form>`}
   else if(M.mode==='exc'){title=M.quick?'Soin exceptionnel':'Passage exceptionnel';body=formExc(M.date,M.draft||{})}
   else {if(!p){closeModal();return} title=fullName(p);body=viewPatient(M.pid,p)}
   document.getElementById('modal').innerHTML=`<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
@@ -1562,6 +1570,7 @@ document.addEventListener('click',e=>{
     case 'resetno': S.confirmReset=false;render();break;
     case 'resetyes': resetAll();break;
     case 'newpatient': openModal({pid:null,mode:'editp'});break;
+    case 'plus': case 'plusphoto': case 'plustache': openModal({pid:null,mode:a});break;
     case 'openpatient': openModal({pid:el.dataset.id,mode:'view'});break;
     case 'close': closeModal();break;
     case 'backview': openModal({pid:M.pid,mode:'view'});break;
@@ -1672,7 +1681,7 @@ document.addEventListener('submit',e=>{
     const pid=M.npid,pp=S.patients[pid]||{},d=parse(today()),stamp=pad(d.getDate())+'/'+pad(d.getMonth()+1);
     const rem=(pp.remarques?pp.remarques.trim()+' · ':'')+stamp+' : '+t;
     w([{t:'update',path:'patients/'+pid,data:{remarques:rem}}]).then(ok=>{if(ok){closeModal();toast('Note ajoutée aux remarques')}});return}
-  if(f==='tache'){const t=val('newtache');if(!t)return;document.getElementById('newtache').value='';w([{t:'set',path:'taches/'+uid(),data:{texte:t,fait:false,cree:new Date().toISOString()}}]);}
+  if(f==='tache'){const inp=e.target.querySelector('input'),t=inp.value.trim();if(!t)return;inp.value='';w([{t:'set',path:'taches/'+uid(),data:{texte:t,fait:false,cree:new Date().toISOString()}}]);if(M&&M.mode==='plustache'){closeModal();toast('Ajouté à la liste')}}
   if(f==='patient') savePatient();
   if(f==='soin') saveSoin();
   if(f==='bilan') saveBilan();

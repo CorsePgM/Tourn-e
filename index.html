@@ -341,6 +341,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   body[data-tab="jour"] .wrap{max-width:1800px}
   .jbig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
   .jmain,.jslots{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .jvu .seg{display:flex}.jvu .seg button{flex:1;justify-content:center}
   .jmom .seg{display:flex}.jmom .seg button{flex:1;justify-content:center;text-align:center;font-size:1.05rem;padding-block:10px}
   /* tuiles de droite : grille de 2, les grandes sur toute la largeur */
   .jside{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;min-width:0}
@@ -393,7 +394,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 18:20"</script>
+<script>window.__BUILD="13/12 18:30"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -811,7 +812,8 @@ function vJour(){
   const sum=`<div class="summary"><div><div class="count">${nbVu}<span> / ${all.length}</span></div><div class="lbl">passages faits${nbAbs?` · <b style="color:var(--warn)">${nbAbs} absent${nbAbs>1?'s':''}</b>`:''}${S.tournee!=='Toutes'?' · '+esc(S.tournee):''}</div></div>
     ${al.length?`<button class="alertchip ${nbBad?'bad':''}" data-act="goalerts">⚠ ${al.length} ordonnance${al.length>1?'s':''}</button>`:'<span class="status ok">Ordonnances à jour</span>'}
     <div class="bar"><i style="width:${all.length?Math.round((nbVu+nbAbs)/all.length*100):0}%"></i></div></div>`;
-  const segs=`<div class="jsegs" style="display:flex;flex-direction:column;gap:8px">${tourneeSeg('tournee',S.tournee)}${seg('vuFilter',[['tous','Tous'],['avoir','À voir'],['vus','Vus']],S.vuFilter)}</div>`;
+  const vseg=seg('vuFilter',[['tous','Tous'],['avoir','À voir'],['vus','Vus']],S.vuFilter);
+  const segs=`<div class="jsegs" style="display:flex;flex-direction:column;gap:8px">${tourneeSeg('tournee',S.tournee)}${vseg}</div>`;
   const bilH=!bil.length?'':`<div class="banner"><h3>Bilans du jour</h3>${bil.map(([id,b])=>`<label class="checkrow bilrow ${b.fait?'done':''}"><input type="checkbox" data-act="bilan" data-id="${id}" ${b.fait?'checked':''} ${S.canWrite?'':'disabled'}>${bhSelect(id,b.heure)}<span class="t"><b>${esc(fullName(S.patients[b.patientId]))}</b>${b.detail?' · '+esc(b.detail):''}</span></label>`).join('')}</div>`;
   let empty='';
   if(!all.length) empty=`<div class="empty"><b>Aucun passage prévu</b><span>Rien n'est programmé ce ${esc(fmtLong(S.date))}${S.tournee!=='Toutes'?' sur la tournée '+esc(S.tournee):''}.</span></div>`;
@@ -840,8 +842,8 @@ function vJour(){
     const part=TCPART[S.moment]?S.moment:'matin', bs=TCPART[part].map(slotH).join('');
     const mseg=seg('moment',[['matin','Matin + midi'],['soir','Soir']],part);
     const t=(h,w)=>h?`<div class="jt${w?' jw':''}">${h}</div>`:'';
-    return `<div class="jbig"><div class="jmain"><div class="jmom">${mseg}</div>${empty||(bs?'':`<div class="empty"><b>Aucun passage ${part==='soir'?'le soir':'le matin ni le midi'}</b></div>`)}<div class="jslots">${bs}</div></div>`+
-      `<aside class="jside">${t(segs,1)}${t(sum,1)}${t(ex,1)}${t(bilH,1)}${t(ta,0)}${t(trans+rempl,0)}${t(reset,0)}${t(exp,0)}${t(copy,1)}${t(hint,1)}</aside></div>`;}
+    return `<div class="jbig"><div class="jmain"><div class="jmom">${mseg}</div><div class="jvu">${vseg}</div>${empty||(bs?'':`<div class="empty"><b>Aucun passage ${part==='soir'?'le soir':'le matin ni le midi'}</b></div>`)}<div class="jslots">${bs}</div></div>`+
+      `<aside class="jside">${t(tourneeSeg('tournee',S.tournee),1)}${t(sum,1)}${t(ex,1)}${t(bilH,1)}${t(ta,0)}${t(trans+rempl,0)}${t(reset,0)}${t(exp,0)}${t(copy,1)}${t(hint,1)}</aside></div>`;}
   return ex+ta+segs+bilH+empty+slots+imp+hint+sum+trans+rempl+reset+exp+copy;
 }
 /* liste pour la collègue : noms des patients, Montagne puis Plaine, chacun une seule fois ; les bilans à la fin */

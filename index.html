@@ -368,7 +368,9 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   .roll .track>*{content-visibility:auto;contain-intrinsic-size:auto 900px} /* jours hors écran : pas dessinés tant qu'on n'y va pas */
   nav.tabs .wrap{grid-template-columns:repeat(5,1fr) auto}
   nav.tabs button.navadmin{font-size:.95rem;padding:10px 14px;border:1px solid var(--line);border-radius:12px;align-self:center}
-  .archrow{display:grid;grid-template-columns:56px 1fr auto;column-gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.archrow small{grid-column:2;color:var(--muted)}.archrow .status{grid-column:3;grid-row:1/3}
+  .archh{width:112px;border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--surface);font:inherit}
+  button.status{border:0;cursor:pointer;min-height:36px;padding:6px 14px}
+  .archrow{display:grid;grid-template-columns:120px 1fr auto;column-gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.archrow small{grid-column:2;color:var(--muted)}.archrow .status{grid-column:3;grid-row:1/3}
   .admpl{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
   .rotbtn{background:#F7C6DA!important;color:#8E1B4F!important;border-color:#F7C6DA!important}.rotbtn[aria-pressed="true"]{background:#E0457B!important;color:#fff!important;border-color:#E0457B!important}
   .day.rpl{background:#FCE4EE;border-color:#E0457B}
@@ -407,7 +409,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 19:10"</script>
+<script>window.__BUILD="13/12 19:20"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -1096,12 +1098,14 @@ function archiveData(d){
   return {date:d,cree:new Date().toISOString(),passages:pas,bilans:bil,rempl:rp&&rp.on?(rp.prenom||'oui'):'',transmission:(rp&&rp.trans)||'',
     nb:{total:pas.length,vu:pas.filter(x=>x.statut==='vu').length,absent:pas.filter(x=>x.statut==='absent').length}};
 }
+function archKeep(){if(!M||!M.a)return;document.querySelectorAll('#modal .archh').forEach(i=>{M.a.passages[+i.dataset.i].heure=i.value});
+  const rp=document.getElementById('ar_rempl'),tr=document.getElementById('ar_trans');if(rp&&(rp.value.trim()||M.a.rempl!=='oui'))M.a.rempl=rp.value.trim();if(tr)M.a.transmission=tr.value}
 function vAdmin(){
   if(!ready()) return loading();
   const ar=Object.values(S.archives||{}).filter(a=>a&&a.date).sort((a,b)=>b.date.localeCompare(a.date));
   const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
   return `<section class="card"><h2>Envoi</h2>${exportCta()||'<span style="color:var(--muted)">Rien à envoyer pour l\'instant.</span>'}</section>
-  <section class="card"><h2>Journées archivées · ${ar.length}</h2>${ar.length?`<div class="plist">${ar.map(a=>`<button class="prow" data-act="archview" data-d="${a.date}"><span class="i"><b>${esc(fmtLong(a.date))} ${a.date.slice(0,4)}</b><small>${a.nb.vu} fait${a.nb.vu>1?'s':''} · ${a.nb.absent} absent${a.nb.absent>1?'s':''} · ${a.nb.total-a.nb.vu-a.nb.absent} pas fait${a.nb.total-a.nb.vu-a.nb.absent>1?'s':''}${a.rempl?' · remplaçante':''}</small></span><span aria-hidden="true">›</span></button>`).join('')}</div>`:'<span style="color:var(--muted)">Aucune journée archivée. Dans « Tournée du jour », touchez « Archiver la journée » une fois la tournée faite.</span>'}</section>
+  <section class="card"><h2>Journées archivées · ${ar.length}</h2>${ar.length?`<div class="plist">${ar.map(a=>`<button class="prow" data-act="archview" data-d="${a.date}"><span class="i"><b>${esc(fmtLong(a.date))} ${a.date.slice(0,4)}</b></span><span aria-hidden="true">›</span></button>`).join('')}</div>`:'<span style="color:var(--muted)">Aucune journée archivée. Dans « Tournée du jour », touchez « Archiver la journée » une fois la tournée faite.</span>'}</section>
   <section class="card"><h2>Tous les patients · ${ps.length}</h2><div class="plist admpl">${ps.map(([id,p])=>`<button class="prow" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span></button>`).join('')}</div></section>`;
 }
 function vPatients(){return vPatients0()+(window.pwaTools?pwaTools():'')}
@@ -1189,13 +1193,14 @@ function drawModal(){
     body=`<div class="pluslist">${it('addimprevu','✓','Passage imprévu (déjà fait) · '+fmtShort(S.date))}${it('addexc','＋','Passage exceptionnel à prévoir',`data-d="${S.date}"`)}${it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusnote','📝','Note rapide sur un patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${it('plustache','🛒','Course / rappel')}${it('majapp','🔄','Mettre à jour l\'appli')}</div>`}
   else if(M.mode==='plusphoto'||M.mode==='plusnote'){const ph=M.mode==='plusphoto';title=ph?'Photo pour…':'Note pour…';const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
     body=`<div class="pluslist">${ps.map(([id,pp])=>`<button type="button" class="btn ghost plusit" data-act="${ph?'docs':'quicknote'}" data-pid="${id}">${esc(fullName(pp))}</button>`).join('')||'<span style="color:var(--muted)">Aucun patient.</span>'}</div>`}
-  else if(M.mode==='archview'){const a=(S.archives||{})[M.d]||{};title='Journée du '+fmtLong(M.d)+' '+M.d.slice(0,4);
-    const lab={vu:'Fait',absent:'Absent','non fait':'Pas fait'};
-    body=`<small class="gpshint">Archivée le ${esc(new Date(a.cree||0).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}${a.rempl?' · Remplaçante : '+esc(a.rempl):''}</small>
-    ${CRENEAUX.map(c=>{const it=(a.passages||[]).filter(x=>x.creneau===c);if(!it.length)return '';return `<div class="card"><h2>${c} · ${it.filter(x=>x.statut==='vu').length}/${it.length}</h2>${it.map(x=>`<div class="archrow"><span>${esc(x.heure)}</span><b>${esc(x.patient)}</b><small>${esc(x.tournee)} · ${esc(x.soins.join(' + '))}${x.exc?' · exceptionnel':''}</small><span class="status ${x.statut==='vu'?'ok':x.statut==='absent'?'warn':'bad'}">${lab[x.statut]}</span></div>`).join('')}</div>`}).join('')}
-    ${(a.bilans||[]).length?`<div class="card"><h2>Bilans</h2>${a.bilans.map(b=>`<div class="archrow"><span>${esc(b.heure)}</span><b>${esc(b.patient)}</b><small>${esc(b.analyses)}</small><span class="status ${b.fait?'ok':'bad'}">${b.fait?'Fait':'Pas fait'}</span></div>`).join('')}</div>`:''}
-    ${a.transmission?`<div class="card"><h2>Transmission</h2><p style="white-space:pre-line;margin:0">${esc(a.transmission)}</p></div>`:''}
-    <div class="formbtns" style="justify-content:space-between">${S.canWrite?`<button type="button" class="btn ghost" style="color:var(--bad)" data-act="archdel" data-d="${M.d}">Supprimer l'archive</button>`:'<span></span>'}<button type="button" class="btn" data-act="close">Fermer</button></div>`}
+  else if(M.mode==='archview'){if(!M.a)M.a=JSON.parse(JSON.stringify((S.archives||{})[M.d]||{}));const a=M.a,ed=S.canWrite;title='Journée du '+fmtLong(M.d)+' '+M.d.slice(0,4);
+    const lab={vu:'Fait',absent:'Absent','non fait':'Pas fait'},cls={vu:'ok',absent:'warn','non fait':'bad'};
+    body=`<small class="gpshint">Archivée le ${esc(new Date(a.cree||0).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}${a.modifie?' · modifiée le '+esc(new Date(a.modifie).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})):''}${ed?' · touchez un état pour le corriger':''}</small>
+    ${CRENEAUX.map(c=>{const it=(a.passages||[]).map((x,i)=>[x,i]).filter(([x])=>x.creneau===c);if(!it.length)return '';return `<div class="card"><h2>${c} · ${it.filter(([x])=>x.statut==='vu').length}/${it.length}</h2>${it.map(([x,i])=>`<div class="archrow">${ed?`<input type="time" class="archh" data-i="${i}" value="${esc(x.heure)}" step="900" aria-label="Heure">`:`<span>${esc(x.heure)}</span>`}<b>${esc(x.patient)}</b><small>${esc(x.tournee)} · ${esc((x.soins||[]).join(' + '))}${x.exc?' · exceptionnel':''}</small>${ed?`<button type="button" class="status ${cls[x.statut]}" data-act="archst" data-i="${i}">${lab[x.statut]}</button>`:`<span class="status ${cls[x.statut]}">${lab[x.statut]}</span>`}</div>`).join('')}</div>`}).join('')}
+    ${(a.bilans||[]).length?`<div class="card"><h2>Bilans</h2>${a.bilans.map((b,i)=>`<div class="archrow"><span>${esc(b.heure)}</span><b>${esc(b.patient)}</b><small>${esc(b.analyses)}</small>${ed?`<button type="button" class="status ${b.fait?'ok':'bad'}" data-act="archbil" data-i="${i}">${b.fait?'Fait':'Pas fait'}</button>`:`<span class="status ${b.fait?'ok':'bad'}">${b.fait?'Fait':'Pas fait'}</span>`}</div>`).join('')}</div>`:''}
+    ${ed?`<div class="card"><label class="field"><span>Remplaçante (prénom, vide si aucune)</span><input type="text" id="ar_rempl" value="${esc(a.rempl&&a.rempl!=='oui'?a.rempl:a.rempl==='oui'?'':'')}" placeholder="${a.rempl==='oui'?'Remplaçante (prénom non indiqué)':'Aucune'}" autocomplete="off" autocapitalize="words"></label><label class="field"><span>Transmission</span><textarea id="ar_trans" rows="3">${esc(a.transmission||'')}</textarea></label></div>`
+      :`${a.transmission?`<div class="card"><h2>Transmission</h2><p style="white-space:pre-line;margin:0">${esc(a.transmission)}</p></div>`:''}`}
+    <div class="formbtns" style="justify-content:space-between">${ed?`<button type="button" class="btn ghost" style="color:var(--bad)" data-act="archdel" data-d="${M.d}">Supprimer l'archive</button>`:'<span></span>'}<span style="display:flex;gap:8px"><button type="button" class="btn ghost" data-act="close">${ed?'Annuler':'Fermer'}</button>${ed?'<button type="button" class="btn" data-act="archsave">Enregistrer les modifications</button>':''}</span></div>`}
   else if(M.mode==='rotmenu'){title='ROT';const it=(a,ic,l)=>`<button type="button" class="btn ghost plusit" data-act="${a}"><span aria-hidden="true">${ic}</span>${l}</button>`;
     body=`<div class="pluslist">${it('rotview','🔄',(S.rot?'Masquer':'Voir')+' la rotation des semaines')}${it('remplcal','📅','Jours de remplacement')}</div>`}
   else if(M.mode==='remplcal'){title='Jours de remplacement';const m0=M.month,y=+m0.slice(0,4),mo=+m0.slice(5,7)-1,first=new Date(y,mo,1),nd=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7;
@@ -1214,7 +1219,7 @@ function drawModal(){
   document.getElementById('modal').innerHTML=`<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="head"><h2>${esc(title)}</h2><button class="iconbtn" data-act="close" aria-label="Fermer">${ICON.close}</button></div>${body}</div></div>`;
   const f=document.querySelector(M.mode==='exc'?'#f_xpat':'#modal input, #modal select');
-  if(M.mode!=='view'&&M.mode!=='export'&&M.mode!=='docs'&&M.mode!=='remplcal'&&f) f.focus(); /* calendrier : pas de clavier tant qu'on ne touche pas la case du prénom */ else document.querySelector('#modal [data-act=close]').focus();
+  if(M.mode!=='view'&&M.mode!=='export'&&M.mode!=='docs'&&M.mode!=='remplcal'&&M.mode!=='archview'&&f) f.focus(); /* calendrier : pas de clavier tant qu'on ne touche pas la case du prénom */ else document.querySelector('#modal [data-act=close]').focus();
 }
 function viewPatient(id,p){
   const ex=Object.entries(S.soins).filter(([,s])=>s.patientId===id&&s.exceptionnel).sort((a,b)=>String(b[1].date).localeCompare(a[1].date));
@@ -1683,6 +1688,10 @@ document.addEventListener('click',e=>{
     case 'archive': {const d=S.date,go=()=>w([{t:'set',path:'archives/'+d,data:archiveData(d)}]).then(ok=>{if(ok)toast('Journée du '+fmtShort(d)+' archivée dans Admin')});
       if(S.archives&&S.archives[d])askConfirm('Cette journée est déjà archivée. Remplacer l\'archive par l\'état actuel ?',go,'Remplacer');else go();break;}
     case 'archview': openModal({pid:null,mode:'archview',d:el.dataset.d});break;
+    case 'archst': {const x=M.a.passages[+el.dataset.i],nx={vu:'absent',absent:'non fait','non fait':'vu'};archKeep();x.statut=nx[x.statut]||'vu';drawModal();break;}
+    case 'archbil': {const b=M.a.bilans[+el.dataset.i];archKeep();b.fait=!b.fait;drawModal();break;}
+    case 'archsave': {archKeep();const a=M.a,ps=a.passages||[];a.nb={total:ps.length,vu:ps.filter(x=>x.statut==='vu').length,absent:ps.filter(x=>x.statut==='absent').length};a.modifie=new Date().toISOString();
+      w([{t:'set',path:'archives/'+M.d,data:a}]).then(ok=>{if(ok){closeModal();toast('Archive du '+fmtShort(a.date)+' modifiée')}});break;}
     case 'archdel': {const d=el.dataset.d;askConfirm('Supprimer l\'archive du '+fmtShort(d)+' ?',()=>{w([{t:'del',path:'archives/'+d}]);closeModal();toast('Archive supprimée')},'Supprimer');break;}
     case 'rotmenu': openModal({pid:null,mode:'rotmenu'});break;
     case 'rotview': closeModal();S.rot=!S.rot;store.set('rot',S.rot?'1':'0');render();break;

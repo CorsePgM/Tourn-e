@@ -358,6 +358,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   nav.tabs button.bigonly{display:flex!important}
   nav.tabs .navplus{justify-self:center;width:68px;height:68px;margin-top:-26px;border-radius:50%;background:#E2553B;color:#fff;font-size:2.3rem;font-weight:400;line-height:1;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(226,85,59,.45)}
   body[data-tab="soins"] .wrap,body[data-tab="patients"] .wrap{max-width:1100px}
+  .roll .track>*{content-visibility:auto;contain-intrinsic-size:auto 900px} /* jours hors écran : pas dessinés tant qu'on n'y va pas */
   .typelist{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
   .typecard{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}.typecard .prow{border-bottom:0}
   .typebody{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0 14px 12px}
@@ -386,7 +387,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 18:05"</script>
+<script>window.__BUILD="13/12 18:15"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -627,8 +628,9 @@ function rollUpdate(r,noExtend){
   S.week=first;
   const lb=document.querySelector('#hdr .datebar .d label'); if(lb) lb.textContent=rollLabel(first);
   if(noExtend||RD.on||RD.raf) return;
-  if(idx<21){S.rs=addDays(S.rs,-56);S.rn+=56;render()}
-  else if(idx+7>S.rn-21){S.rn+=56;render()}
+  const g=RNG();
+  if(idx<21){S.rs=addDays(S.rs,-g.step);S.rn=Math.min(S.rn+g.step,g.max);render()}
+  else if(idx+7>S.rn-21){S.rn+=g.step;if(S.rn>g.max){S.rs=addDays(S.rs,S.rn-g.max);S.rn=g.max}render()}
 }
 document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='roll'){cancelAnimationFrame(rollRaf);const r=e.target;rollRaf=requestAnimationFrame(()=>rollUpdate(r))}},true);
 /* zoom « comme une photo » : pendant le geste on agrandit l'image (fluide), au lâcher on fixe la mise en page */
@@ -1029,7 +1031,9 @@ function dayCol(d){
   return h+'</div>';
 }
 function rollLabel(first){const o={day:'numeric',month:'short'},n=Math.max(1,Math.round(S.zoom||7));return n===1?parse(first).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'}):'Du '+parse(first).toLocaleDateString('fr-FR',o)+' au '+parse(addDays(first,n-1)).toLocaleDateString('fr-FR',o)}
-function ensureRange(d){if(!S.rs||d<addDays(S.rs,7)||d>addDays(S.rs,S.rn-14)){S.rs=addDays(monday(d),-84);S.rn=182}}
+/* tablette : fenêtre de jours plus courte (3 semaines avant, 5 après), sinon l'onglet Semaine met plusieurs secondes à s'ouvrir */
+const RNG=()=>BIG.matches?{back:21,n:56,step:28,max:84}:{back:84,n:182,step:56,max:1e9};
+function ensureRange(d){const g=RNG();if(!S.rs||d<addDays(S.rs,7)||d>addDays(S.rs,S.rn-14)||S.rn>g.max){S.rs=addDays(monday(d),-g.back);S.rn=g.n}}
 function vSemaine(){
   if(!ready()) return loading();
   if(LAND.matches){

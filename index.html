@@ -373,6 +373,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   nav.tabs button.navadmin.due{border:2px solid #D93025;color:#B3261E}
   .patdue{margin-bottom:8px}
   .prow.inact{opacity:.55}
+  .majv{margin-left:auto;font-size:.85rem;color:var(--muted);font-weight:600}
   .inactbtn{min-width:120px}
   .archbtn{border:2px solid #D93025!important;color:#B3261E!important;font-weight:800}
   .archh{width:112px;border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--surface);font:inherit}
@@ -416,7 +417,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 20:25"</script>
+<script>window.__BUILD="13/12 20:35"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -1120,12 +1121,15 @@ async function patExport(mode){
   }else{const dl=window.claude&&await window.claude.use('downloads');if(!dl){toast('Téléchargement indisponible ici.');return}try{await dl.save({filename:name,data:file})}catch(e){return}}
   store.set('patexp',monthKey(today()));render();toast(mode==='share'?'Sauvegarde des patients prête à envoyer':'Fichier des patients enregistré dans Téléchargements');
 }
+/* dernière version publiée : lue sur le réseau (sans cache) pour l'afficher dans le menu + */
+async function checkLatest(){try{const t=await (await fetch('./index.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/__BUILD="([^"]+)"/);
+  if(m&&M&&M.mode==='plus'){M.latest=m[1];drawModal()}}catch(e){if(M&&M.mode==='plus'){M.latest='?';drawModal()}}}
 function vAdmin(){
   if(!ready()) return loading();
   const ar=Object.values(S.archives||{}).filter(a=>a&&a.date).sort((a,b)=>b.date.localeCompare(a.date));
   const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
-  return `<small style="color:var(--muted)">Version de l'appli : ${window.__BUILD||'?'}</small><section class="card"><h2>Envoi</h2>${exportCta()||'<span style="color:var(--muted)">Rien à envoyer pour l\'instant.</span>'}</section>
-  <section class="card"><h2>Journées archivées · ${ar.length}</h2>${ar.length?`<div class="plist">${ar.map(a=>`<button class="prow" data-act="archview" data-d="${a.date}"><span class="i"><b>${esc(fmtLong(a.date))} ${a.date.slice(0,4)}</b></span><span aria-hidden="true">›</span></button>`).join('')}</div>`:'<span style="color:var(--muted)">Aucune journée archivée. Dans « Tournée du jour », touchez « Archiver la journée » une fois la tournée faite.</span>'}</section>
+  return `<small style="color:var(--muted)">Version de l'appli : ${window.__BUILD||'?'}</small><section class="card"><h2>Journées archivées · ${ar.length}</h2>${ar.length?`<div class="plist">${ar.map(a=>`<button class="prow" data-act="archview" data-d="${a.date}"><span class="i"><b>${esc(fmtLong(a.date))} ${a.date.slice(0,4)}</b></span><span aria-hidden="true">›</span></button>`).join('')}</div>`:'<span style="color:var(--muted)">Aucune journée archivée. Dans « Tournée du jour », touchez « Archiver la journée » une fois la tournée faite.</span>'}</section>
+  <section class="card"><h2>Envoi</h2>${exportCta()||'<span style="color:var(--muted)">Rien à envoyer pour l\'instant.</span>'}</section>
   <section class="card"><h2>Tous les patients · ${ps.length}</h2>
     ${patDue()?`<div class="banner warn patdue"><b>Fin de mois : sauvegarde des patients à envoyer</b><span>Touchez « Envoyer par mail », puis choisissez Gmail et l'adresse de votre femme.</span></div>`:''}
     <div class="formbtns" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ${patDue()?'':'ghost'}" data-act="patexp" data-m="share">📧 Envoyer par mail</button><button class="btn ghost" data-act="patexp" data-m="save">⬇ Exporter le fichier</button>
@@ -1214,7 +1218,7 @@ function drawModal(){
     <div class="formbtns"><button type="button" class="btn ghost" data-act="close">Annuler</button><button class="btn">Ajouter la note</button></div></form>`}
   else if(M.mode==='docs'){title='Documents · '+fullName(S.patients[M.dpid]||{});body=`<div id="docgrid">Chargement…</div><div class="formbtns" style="justify-content:space-between;align-items:center"><button type="button" class="btn ghost" data-act="${M.pid?'backview':'close'}">${M.pid?'Retour à la fiche':'Fermer'}</button>${M.vid?'':docBtns(M.dpid,true)}</div>`;setTimeout(fillDocs)}
   else if(M.mode==='plus'){title='Ajouter';const it=(a,ic,l,x='')=>`<button type="button" class="btn ghost plusit" data-act="${a}" ${x}><span aria-hidden="true">${ic}</span>${l}</button>`;
-    body=`<div class="pluslist">${it('addimprevu','✓','Passage imprévu (déjà fait) · '+fmtShort(S.date))}${it('addexc','＋','Passage exceptionnel à prévoir',`data-d="${S.date}"`)}${it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusnote','📝','Note rapide sur un patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${it('plustache','🛒','Course / rappel')}${it('majapp','🔄','Mettre à jour l\'appli')}</div>`}
+    body=`<div class="pluslist">${it('addimprevu','✓','Passage imprévu (déjà fait) · '+fmtShort(S.date))}${it('addexc','＋','Passage exceptionnel à prévoir',`data-d="${S.date}"`)}${it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusnote','📝','Note rapide sur un patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${it('plustache','🛒','Course / rappel')}${it('majapp','🔄','Mettre à jour l\'appli'+`<small class="majv">Version ${window.__BUILD||'?'}${!M.latest?' · vérification…':M.latest==='?'?' · vérification impossible (pas de réseau)':M.latest===window.__BUILD?' · à jour ✓':' · nouvelle version : '+esc(M.latest)}</small>`)}</div>`}
   else if(M.mode==='plusphoto'||M.mode==='plusnote'){const ph=M.mode==='plusphoto';title=ph?'Photo pour…':'Note pour…';const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
     body=`<div class="pluslist">${ps.map(([id,pp])=>`<button type="button" class="btn ghost plusit" data-act="${ph?'docs':'quicknote'}" data-pid="${id}">${esc(fullName(pp))}</button>`).join('')||'<span style="color:var(--muted)">Aucun patient.</span>'}</div>`}
   else if(M.mode==='archview'){if(!M.a)M.a=JSON.parse(JSON.stringify((S.archives||{})[M.d]||{}));const a=M.a,ed=S.canWrite;title='Journée du '+fmtLong(M.d)+' '+M.d.slice(0,4);
@@ -1693,7 +1697,8 @@ document.addEventListener('click',e=>{
     case 'resetno': S.confirmReset=false;render();break;
     case 'resetyes': resetAll();break;
     case 'newpatient': openModal({pid:null,mode:'editp'});break;
-    case 'plus': case 'plusphoto': case 'plusnote': case 'plustache': openModal({pid:null,mode:a});break;
+    case 'plus': openModal({pid:null,mode:'plus'});checkLatest();break;
+    case 'plusphoto': case 'plusnote': case 'plustache': openModal({pid:null,mode:a});break;
     case 'majapp': location.reload();break; // le service worker sert la dernière version du réseau : pas besoin de tuer l'appli
     case 'openpatient': openModal({pid:el.dataset.id,mode:'view'});break;
     case 'close': closeModal();break;

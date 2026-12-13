@@ -343,7 +343,8 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   .jmain,.jside{display:flex;flex-direction:column;gap:14px;min-width:0}
   .jtop{display:grid;grid-template-columns:auto minmax(320px,1fr);gap:12px 20px;align-items:center}
   .jtop .jsegs{flex-direction:row!important;flex-wrap:wrap;gap:8px 16px!important}
-  .jslots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:start}
+  .jslots{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,520px);justify-content:start;gap:16px;align-items:start}
+  .jmom .seg button{font-size:1.05rem;padding-inline:22px}
   /* colonnes plus étroites : le nom passe à la ligne au lieu d'être coupé */
   .jslots .vname b{white-space:normal;line-height:1.2;font-size:1rem}
   .jslots .grip{width:22px;margin-left:2px}
@@ -368,7 +369,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 15:10"</script>
+<script>window.__BUILD="13/12 15:20"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -454,7 +455,7 @@ const today=()=>iso(new Date());
 const monday=s=>addDays(s,-wdIdx(s));
 
 /* ---------- état ---------- */
-const S={tab:'jour',date:today(),week:monday(today()),tournee:'Toutes',vuFilter:'tous',search:'',pfilter:'Toutes',
+const S={moment:new Date().getHours()<14?'matin':'soir',tab:'jour',date:today(),week:monday(today()),tournee:'Toutes',vuFilter:'tous',search:'',pfilter:'Toutes',
   patients:{},soins:{},bilans:{},taches:{},config:{},vus:{},dayExists:false,dayH:{},dayT:{},dayR:{},rs:null,rn:0,rollTo:null,_rrs:null,
   loaded:new Set(),db:null,dbState:'loading',canWrite:true};
 const store={get(k){try{return localStorage.getItem('ti.'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('ti.'+k,v)}catch(e){}}};
@@ -790,12 +791,12 @@ function vJour(){
   let empty='';
   if(!all.length) empty=`<div class="empty"><b>Aucun passage prévu</b><span>Rien n'est programmé ce ${esc(fmtLong(S.date))}${S.tournee!=='Toutes'?' sur la tournée '+esc(S.tournee):''}.</span></div>`;
   else if(!list.length) empty=`<div class="empty"><b>${S.vuFilter==='vus'?'Aucun patient vu pour l\'instant':'Tous les patients ont été vus'}</b></div>`;
-  let slots='';
-  CRENEAUX.forEach(c=>{
-    const items=list.filter(v=>(v.s.creneau||'Matin')===c); if(!items.length) return;
+  const slotH=c=>{
+    const items=list.filter(v=>(v.s.creneau||'Matin')===c); if(!items.length) return '';
     const tot=all.filter(v=>(v.s.creneau||'Matin')===c);
-    slots+=`<section class="slot"><h2>${c} <em>${tot.filter(v=>S.vus[v.id]===true).length}/${tot.length}</em></h2>${items.map(visitCard).join('')}</section>`;
-  });
+    return `<section class="slot"><h2>${c} <em>${tot.filter(v=>S.vus[v.id]===true).length}/${tot.length}</em></h2>${items.map(visitCard).join('')}</section>`;
+  };
+  const slots=CRENEAUX.map(slotH).join('');
   const imp=!S.canWrite?'':'<div class="exportcta"><button class="btn ghost addimp" data-act="addimprevu">＋ Ajouter un passage imprévu</button></div>';
   const hint=!(all.length&&S.canWrite)?'':'<div class="hint">Touchez la case pour « vu », restez appuyé pour « absent ».</div>';
   let tail='';
@@ -809,7 +810,11 @@ function vJour(){
   const reset=!(S.canWrite&&all.length)?'':`<div class="exportcta"><button class="btn ghost" data-act="resethours">Remettre les horaires en quarts d'heure</button></div>`;
   const exp=exportCta(), copy=`<div class="exportcta tcbtnrow"><button class="btn ghost" data-act="copytour" data-part="matin">${ICON.copy} Planning tournée matin</button><button class="btn ghost" data-act="copytour" data-part="soir">${ICON.copy} Planning tournée soir</button></div>`;
   /* tablette en paysage : créneaux en colonnes, le reste dans une colonne à droite */
-  if(BIG.matches) return `<div class="jbig"><div class="jmain"><div class="jtop">${segs}${sum}</div>${empty}<div class="jslots">${slots}</div></div><aside class="jside">${ex}${bilH}${ta}${imp}${hint}${tail}${reset}${exp}${copy}</aside></div>`;
+  if(BIG.matches){
+    /* une seule moitié de journée à la fois : matin + midi, ou soir */
+    const part=TCPART[S.moment]?S.moment:'matin', bs=TCPART[part].map(slotH).join('');
+    const mseg=seg('moment',[['matin','Matin + midi'],['soir','Soir']],part);
+    return `<div class="jbig"><div class="jmain"><div class="jtop">${segs}${sum}</div><div class="jmom">${mseg}</div>${empty||(bs?'':`<div class="empty"><b>Aucun passage ${part==='soir'?'le soir':'le matin ni le midi'}</b></div>`)}<div class="jslots">${bs}</div></div><aside class="jside">${ex}${bilH}${ta}${imp}${hint}${tail}${reset}${exp}${copy}</aside></div>`;}
   return ex+ta+segs+bilH+empty+slots+imp+hint+sum+tail+reset+exp+copy;
 }
 /* liste pour la collègue : noms des patients, Montagne puis Plaine, chacun une seule fois ; les bilans à la fin */

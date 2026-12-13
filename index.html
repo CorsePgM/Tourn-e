@@ -367,6 +367,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   body[data-tab="soins"] .wrap,body[data-tab="patients"] .wrap{max-width:1100px}
   .roll .track>*{content-visibility:auto;contain-intrinsic-size:auto 900px} /* jours hors écran : pas dessinés tant qu'on n'y va pas */
   .rotbtn{background:#F7C6DA!important;color:#8E1B4F!important;border-color:#F7C6DA!important}.rotbtn[aria-pressed="true"]{background:#E0457B!important;color:#fff!important;border-color:#E0457B!important}
+  .day.rpl{background:#FCE4EE;border-color:#E0457B}
   .rplbadge{background:#F7C6DA;color:#8E1B4F;border-radius:8px;padding:2px 8px;font-size:.75rem;font-weight:700;margin:2px 0}
   .rcnav{display:flex;align-items:center;justify-content:space-between;text-transform:capitalize}
   .rcgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.rch{text-align:center;font-size:.8rem;font-weight:700;color:var(--muted)}
@@ -401,7 +402,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 18:40"</script>
+<script>window.__BUILD="13/12 18:50"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -1037,8 +1038,8 @@ function dayCol(d){
     const bil=Object.values(S.bilans).filter(b=>b.date===d&&(S.tournee==='Toutes'||tourOf(b.patientId,d)===S.tournee)).sort((a,b)=>String(a.heure||'99').localeCompare(String(b.heure||'99')));
     const short=p=>p?esc((p.nom||'').toUpperCase())+(p.prenom?' '+esc(p.prenom[0])+'.':''):'?';
     const dl=parse(d);
-    const rt=S.rot?rotInfo(d):null;
-    h+=`<div class="day ${d===today()?'today':''} ${S.flash===d?'flash':''} ${rt?'rot':''}" ${S.canWrite?`data-act="addexc" data-d="${d}" role="button" tabindex="0" aria-label="Ajouter un passage exceptionnel le ${esc(fmtLong(d))}"`:''}><header><button data-act="openday" data-d="${d}"><span class="lfull">${esc(fmtLong(d))}</span><span class="lshort">${esc(dl.toLocaleDateString('fr-FR',{weekday:'short'}))} ${dl.getDate()} ${MOIS3[dl.getMonth()]}</span></button><span class="n"><span class="lfull">${v.length} passage${v.length>1?'s':''}</span><span class="lshort">${v.length} pass.</span>${S.canWrite?' <b class="addx" aria-hidden="true">+</b>':''}</span>${rt?`<span class="rottag ${tclass(rt)}">${rt}</span>`:''}</header>`;
+    const rt=S.rot?rotInfo(d):null,rpl=BIG.matches&&((S.dayR||{})[d]||{}).on;
+    h+=`<div class="day ${d===today()?'today':''} ${S.flash===d?'flash':''} ${rt?'rot':''} ${rpl?'rpl':''}" ${S.canWrite?`data-act="addexc" data-d="${d}" role="button" tabindex="0" aria-label="Ajouter un passage exceptionnel le ${esc(fmtLong(d))}"`:''}><header><button data-act="openday" data-d="${d}"><span class="lfull">${esc(fmtLong(d))}</span><span class="lshort">${esc(dl.toLocaleDateString('fr-FR',{weekday:'short'}))} ${dl.getDate()} ${MOIS3[dl.getMonth()]}</span></button><span class="n"><span class="lfull">${v.length} passage${v.length>1?'s':''}</span><span class="lshort">${v.length} pass.</span>${S.canWrite?' <b class="addx" aria-hidden="true">+</b>':''}</span>${rt?`<span class="rottag ${tclass(rt)}">${rt}</span>`:''}</header>`;
     {const rp=(S.dayR||{})[d];if(BIG.matches&&rp&&rp.on)h+=`<div class="rplbadge">Remplaçante${rp.prenom?' : '+esc(rp.prenom):''}</div>`}
     if(bil.length) h+=`<div class="bil">⚠ Bilan : <span class="lfull">${bil.map(b=>(b.heure?esc(b.heure)+' ':'')+esc(fullName(S.patients[b.patientId]))).join(', ')}</span><span class="lshort">${bil.map(b=>(b.heure?esc(b.heure)+' ':'')+short(S.patients[b.patientId])).join(', ')}</span></div>`;
     if(v.length){h+='<dl class="daylist">';CRENEAUX.forEach(c=>{const it=v.filter(x=>(x.s.creneau||'Matin')===c);if(!it.length)return;
@@ -1183,7 +1184,7 @@ function drawModal(){
   document.getElementById('modal').innerHTML=`<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="head"><h2>${esc(title)}</h2><button class="iconbtn" data-act="close" aria-label="Fermer">${ICON.close}</button></div>${body}</div></div>`;
   const f=document.querySelector(M.mode==='exc'?'#f_xpat':'#modal input, #modal select');
-  if(M.mode!=='view'&&M.mode!=='export'&&M.mode!=='docs'&&f) f.focus(); else document.querySelector('#modal [data-act=close]').focus();
+  if(M.mode!=='view'&&M.mode!=='export'&&M.mode!=='docs'&&M.mode!=='remplcal'&&f) f.focus(); /* calendrier : pas de clavier tant qu'on ne touche pas la case du prénom */ else document.querySelector('#modal [data-act=close]').focus();
 }
 function viewPatient(id,p){
   const ex=Object.entries(S.soins).filter(([,s])=>s.patientId===id&&s.exceptionnel).sort((a,b)=>String(b[1].date).localeCompare(a[1].date));
@@ -1653,7 +1654,7 @@ document.addEventListener('click',e=>{
     case 'rotview': closeModal();S.rot=!S.rot;store.set('rot',S.rot?'1':'0');render();break;
     case 'remplcal': openModal({pid:null,mode:'remplcal',month:S.week.slice(0,8)+'01',pn:''});break;
     case 'remplm': {const pn=val('rc_pn'),d=parse(M.month);d.setMonth(d.getMonth()+ +el.dataset.n);M.month=iso(d).slice(0,8)+'01';M.pn=pn;drawModal();break;}
-    case 'rempltog': {if(!S.canWrite)break;const d=el.dataset.d,r=(S.dayR||{})[d]||{},on=!r.on;M.pn=val('rc_pn');
+    case 'rempltog': {if(!S.canWrite)break;if(document.activeElement)document.activeElement.blur();const d=el.dataset.d,r=(S.dayR||{})[d]||{},on=!r.on;M.pn=val('rc_pn');
       w([{t:'rempl',date:d,val:{on,prenom:on?(r.prenom||M.pn||''):(r.prenom||''),trans:r.trans||''}}]).then(()=>{if(M&&M.mode==='remplcal')drawModal()});break;}
     case 'opensoin': openModal({pid:el.dataset.pid,mode:'soin',sid:el.dataset.id});break;
     case 'newbilan': openModal({pid:M.pid,mode:'bilan'});break;

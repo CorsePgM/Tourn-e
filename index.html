@@ -366,6 +366,10 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   nav.tabs .navplus{justify-self:center;width:68px;height:68px;margin-top:-26px;border-radius:50%;background:#E2553B;color:#fff;font-size:2.3rem;font-weight:400;line-height:1;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(226,85,59,.45)}
   body[data-tab="soins"] .wrap,body[data-tab="patients"] .wrap{max-width:1100px}
   .roll .track>*{content-visibility:auto;contain-intrinsic-size:auto 900px} /* jours hors écran : pas dessinés tant qu'on n'y va pas */
+  nav.tabs .wrap{grid-template-columns:repeat(5,1fr) auto}
+  nav.tabs button.navadmin{font-size:.95rem;padding:10px 14px;border:1px solid var(--line);border-radius:12px;align-self:center}
+  .archrow{display:grid;grid-template-columns:56px 1fr auto;column-gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.archrow small{grid-column:2;color:var(--muted)}.archrow .status{grid-column:3;grid-row:1/3}
+  .admpl{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
   .rotbtn{background:#F7C6DA!important;color:#8E1B4F!important;border-color:#F7C6DA!important}.rotbtn[aria-pressed="true"]{background:#E0457B!important;color:#fff!important;border-color:#E0457B!important}
   .day.rpl{background:#FCE4EE;border-color:#E0457B}
   .rplbadge{background:#F7C6DA;color:#8E1B4F;border-radius:8px;padding:2px 8px;font-size:.75rem;font-weight:700;margin:2px 0}
@@ -396,13 +400,14 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   <button type="button" class="bigonly navplus" data-act="plus" aria-label="Ajouter : passage imprévu, bilan, patient, note, photo, course">+</button>
   <button data-tab="patients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 8h5M19.5 5.5v5"/></svg><span class="phonly">Patients &amp; soins</span><span class="bigonly">Patients</span></button>
   <button data-tab="soins" class="bigonly"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v3h6V3M12 10v6M9 13h6"/></svg>Soins</button>
+  <button data-tab="admin" class="bigonly navadmin">Admin</button>
 </div></nav>
 <div id="modal"></div>
 <div id="picker"></div>
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 18:55"</script>
+<script>window.__BUILD="13/12 19:10"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -622,7 +627,7 @@ function render(){
   const ae=document.activeElement, keep=ae&&ae.id&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')&&document.getElementById('view').contains(ae)?{id:ae.id,v:ae.value,s:ae.selectionStart,dd:ae.dataset.date}:null;
   document.getElementById('hdr').innerHTML=hdr();
   const pr=document.getElementById('roll'),prevSL=pr?pr.scrollLeft:null,prevRS=S._rrs;
-  document.getElementById('view').innerHTML=S.dbState==='none'&&!ready()?offline():(S.tab==='jour'?vJour():S.tab==='semaine'?vSemaine():S.tab==='soins'&&BIG.matches?vSoins():vPatients());
+  document.getElementById('view').innerHTML=S.dbState==='none'&&!ready()?offline():(S.tab==='jour'?vJour():S.tab==='semaine'?vSemaine():S.tab==='soins'&&BIG.matches?vSoins():S.tab==='admin'&&BIG.matches?vAdmin():vPatients());
   fitWeek();
   const r=document.getElementById('roll');
   if(r){const cw=colW(r);
@@ -793,7 +798,7 @@ function hdr(){
     <div class="d"><label>${LAND.matches?esc(rollLabel(S.week)):'Semaine du '+esc(parse(S.week).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}</label></div>
     ${LAND.matches?'<button class="pillbtn" data-act="thisweek" aria-label="Revenir à aujourd\'hui">Retour</button>':S.week!==monday(today())?'<button class="pillbtn" data-act="thisweek" aria-label="Revenir à cette semaine">Retour</button>':''}
     <button class="iconbtn" data-act="week" data-n="7" aria-label="Semaine suivante">${ICON.next}</button></div><div class="hdrrow">${LAND.matches?`<span class="zoomgrp" role="group" aria-label="Zoom"><button class="iconbtn zb" data-act="zoom" data-n="-1" aria-label="Voir plus de jours">−</button><span class="zl">${String(Math.round(S.zoom*10)/10).replace('.',',')} j</span><button class="iconbtn zb" data-act="zoom" data-n="1" aria-label="Zoomer sur les jours">+</button></span>`:''}${tourneeSeg('tournee',S.tournee)}<button class="pillbtn rotbtn ${S.rot?'on':''}" data-act="${BIG.matches?'rotmenu':'rot'}" aria-pressed="${S.rot}" title="Afficher mes jours travaillés">ROT</button>${S.canWrite?'<button class="bilbtn" data-act="newbilanw">＋ Bilan</button>':''}</div>`;}
-  return `<div class="datebar"><div class="d"><label>${BIG.matches?(S.tab==='soins'?'Liste des soins':'Patients'):'Patients, soins et ordonnances'}</label></div></div>`;
+  return `<div class="datebar"><div class="d"><label>${BIG.matches?(S.tab==='soins'?'Liste des soins':S.tab==='admin'?'Admin':'Patients'):'Patients, soins et ordonnances'}</label></div></div>`;
 }
 function seg(name,vals,cur){return `<div class="seg" role="group">${vals.map(v=>`<button data-act="seg" data-k="${name}" data-v="${esc(v[0])}" aria-pressed="${v[0]===cur}">${v[1]||esc(v[0])}</button>`).join('')}</div>`}
 const tourneeSeg=(k,cur)=>seg(k,[['Toutes'],['Plaine','<i class="dot plaine"></i>Plaine'],['Montagne','<i class="dot montagne"></i>Montagne']],cur);
@@ -853,7 +858,7 @@ function vJour(){
     const mseg=seg('moment',[['matin','Matin + midi'],['soir','Soir']],part);
     const t=(h,w)=>h?`<div class="jt${w?' jw':''}">${h}</div>`:'';
     return `<div class="jbig"><div class="jmain"><div class="jmom">${mseg}</div><div class="jvu">${vseg}</div>${empty||(bs?'':`<div class="empty"><b>Aucun passage ${part==='soir'?'le soir':'le matin ni le midi'}</b></div>`)}<div class="jslots">${bs}</div></div>`+
-      `<aside class="jside">${t(tourneeSeg('tournee',S.tournee),1)}${t(sum,1)}${t(ex,1)}${t(bilH,1)}${t(ta,0)}${t(trans+rempl,0)}${t(reset,0)}${t(exp,0)}${t(copy,1)}${t(hint,1)}</aside></div>`;}
+      `<aside class="jside">${t(tourneeSeg('tournee',S.tournee),1)}${t(sum,1)}${t(ex,1)}${t(bilH,1)}${t(ta,0)}${t(trans+rempl,0)}${t(reset,0)}${t(S.canWrite&&all.length?`<div class="exportcta"><button class="btn ghost archbtn" data-act="archive">🗄 ${S.archives&&S.archives[S.date]?'Archiver à nouveau':'Archiver la journée'}</button></div>`:'',0)}${t(copy,1)}${t(hint,1)}</aside></div>`;}
   return ex+ta+segs+bilH+empty+slots+imp+hint+sum+trans+rempl+reset+exp+copy;
 }
 /* liste pour la collègue : noms des patients, Montagne puis Plaine, chacun une seule fois ; les bilans à la fin */
@@ -1083,6 +1088,22 @@ function vSoins(){
     ${open?`<div class="typebody">${pids.map(id=>`<button class="linkbtn" data-act="openpatient" data-id="${esc(id)}">${esc(fullName(S.patients[id]))}</button>`).join('')||'<span style="color:var(--muted)">Aucun patient n\'a ce soin.</span>'}
       ${tid&&S.canWrite?`<div class="formbtns" style="justify-content:flex-start"><button class="btn ghost" data-act="typeren" data-id="${tid}">Renommer</button><button class="btn ghost" style="color:var(--bad)" data-act="typedel" data-id="${tid}">Supprimer</button></div>`:''}</div>`:''}</div>`}).join('')}</div>`;
 }
+/* archive d'une journée : photo figée des passages (faits, absents, pas faits) et des infos du jour */
+function archiveData(d){
+  const vus=d===S.date?S.vus:{},all=visitesDu(d,'Toutes'),rp=(S.dayR||{})[d]||null;
+  const pas=all.map(v=>({creneau:v.s.creneau||'Matin',heure:v.s.heure||'',patient:fullName(v.p),pid:v.s.patientId||'',tournee:tourOf(v.s.patientId,d)||(v.p||{}).tournee||'',soins:(v.s.soins||[]).filter(Boolean),exc:!!v.s.exceptionnel,statut:vus[v.id]===true?'vu':vus[v.id]==='absent'?'absent':'non fait'}));
+  const bil=Object.values(S.bilans).filter(b=>b.date===d).map(b=>({patient:fullName(S.patients[b.patientId]),heure:b.heure||'',analyses:b.analyses||'',fait:!!b.fait}));
+  return {date:d,cree:new Date().toISOString(),passages:pas,bilans:bil,rempl:rp&&rp.on?(rp.prenom||'oui'):'',transmission:(rp&&rp.trans)||'',
+    nb:{total:pas.length,vu:pas.filter(x=>x.statut==='vu').length,absent:pas.filter(x=>x.statut==='absent').length}};
+}
+function vAdmin(){
+  if(!ready()) return loading();
+  const ar=Object.values(S.archives||{}).filter(a=>a&&a.date).sort((a,b)=>b.date.localeCompare(a.date));
+  const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
+  return `<section class="card"><h2>Envoi</h2>${exportCta()||'<span style="color:var(--muted)">Rien à envoyer pour l\'instant.</span>'}</section>
+  <section class="card"><h2>Journées archivées · ${ar.length}</h2>${ar.length?`<div class="plist">${ar.map(a=>`<button class="prow" data-act="archview" data-d="${a.date}"><span class="i"><b>${esc(fmtLong(a.date))} ${a.date.slice(0,4)}</b><small>${a.nb.vu} fait${a.nb.vu>1?'s':''} · ${a.nb.absent} absent${a.nb.absent>1?'s':''} · ${a.nb.total-a.nb.vu-a.nb.absent} pas fait${a.nb.total-a.nb.vu-a.nb.absent>1?'s':''}${a.rempl?' · remplaçante':''}</small></span><span aria-hidden="true">›</span></button>`).join('')}</div>`:'<span style="color:var(--muted)">Aucune journée archivée. Dans « Tournée du jour », touchez « Archiver la journée » une fois la tournée faite.</span>'}</section>
+  <section class="card"><h2>Tous les patients · ${ps.length}</h2><div class="plist admpl">${ps.map(([id,p])=>`<button class="prow" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span></button>`).join('')}</div></section>`;
+}
 function vPatients(){return vPatients0()+(window.pwaTools?pwaTools():'')}
 function vPatients0(){
   if(!ready()) return loading();
@@ -1168,6 +1189,13 @@ function drawModal(){
     body=`<div class="pluslist">${it('addimprevu','✓','Passage imprévu (déjà fait) · '+fmtShort(S.date))}${it('addexc','＋','Passage exceptionnel à prévoir',`data-d="${S.date}"`)}${it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusnote','📝','Note rapide sur un patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${it('plustache','🛒','Course / rappel')}${it('majapp','🔄','Mettre à jour l\'appli')}</div>`}
   else if(M.mode==='plusphoto'||M.mode==='plusnote'){const ph=M.mode==='plusphoto';title=ph?'Photo pour…':'Note pour…';const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
     body=`<div class="pluslist">${ps.map(([id,pp])=>`<button type="button" class="btn ghost plusit" data-act="${ph?'docs':'quicknote'}" data-pid="${id}">${esc(fullName(pp))}</button>`).join('')||'<span style="color:var(--muted)">Aucun patient.</span>'}</div>`}
+  else if(M.mode==='archview'){const a=(S.archives||{})[M.d]||{};title='Journée du '+fmtLong(M.d)+' '+M.d.slice(0,4);
+    const lab={vu:'Fait',absent:'Absent','non fait':'Pas fait'};
+    body=`<small class="gpshint">Archivée le ${esc(new Date(a.cree||0).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}${a.rempl?' · Remplaçante : '+esc(a.rempl):''}</small>
+    ${CRENEAUX.map(c=>{const it=(a.passages||[]).filter(x=>x.creneau===c);if(!it.length)return '';return `<div class="card"><h2>${c} · ${it.filter(x=>x.statut==='vu').length}/${it.length}</h2>${it.map(x=>`<div class="archrow"><span>${esc(x.heure)}</span><b>${esc(x.patient)}</b><small>${esc(x.tournee)} · ${esc(x.soins.join(' + '))}${x.exc?' · exceptionnel':''}</small><span class="status ${x.statut==='vu'?'ok':x.statut==='absent'?'warn':'bad'}">${lab[x.statut]}</span></div>`).join('')}</div>`}).join('')}
+    ${(a.bilans||[]).length?`<div class="card"><h2>Bilans</h2>${a.bilans.map(b=>`<div class="archrow"><span>${esc(b.heure)}</span><b>${esc(b.patient)}</b><small>${esc(b.analyses)}</small><span class="status ${b.fait?'ok':'bad'}">${b.fait?'Fait':'Pas fait'}</span></div>`).join('')}</div>`:''}
+    ${a.transmission?`<div class="card"><h2>Transmission</h2><p style="white-space:pre-line;margin:0">${esc(a.transmission)}</p></div>`:''}
+    <div class="formbtns" style="justify-content:space-between">${S.canWrite?`<button type="button" class="btn ghost" style="color:var(--bad)" data-act="archdel" data-d="${M.d}">Supprimer l'archive</button>`:'<span></span>'}<button type="button" class="btn" data-act="close">Fermer</button></div>`}
   else if(M.mode==='rotmenu'){title='ROT';const it=(a,ic,l)=>`<button type="button" class="btn ghost plusit" data-act="${a}"><span aria-hidden="true">${ic}</span>${l}</button>`;
     body=`<div class="pluslist">${it('rotview','🔄',(S.rot?'Masquer':'Voir')+' la rotation des semaines')}${it('remplcal','📅','Jours de remplacement')}</div>`}
   else if(M.mode==='remplcal'){title='Jours de remplacement';const m0=M.month,y=+m0.slice(0,4),mo=+m0.slice(5,7)-1,first=new Date(y,mo,1),nd=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7;
@@ -1411,7 +1439,7 @@ function fail(e){
   toast('Enregistrement impossible. Vérifiez la connexion et réessayez.');
 }
 /* ---------- synchro : tout est d'abord enregistré sur le téléphone, puis envoyé dès qu'il y a du réseau ---------- */
-const SV={patients:{},soins:{},bilans:{},taches:{},typesoins:{},config:{},days:{},dayH:{},dayT:{},dayR:{}};
+const SV={patients:{},soins:{},bilans:{},taches:{},typesoins:{},archives:{},config:{},days:{},dayH:{},dayT:{},dayR:{}};
 let OUT=[];
 try{OUT=JSON.parse(localStorage.getItem('ti.outbox')||'[]')||[]}catch(e){OUT=[]}
 try{const c=JSON.parse(localStorage.getItem('ti.cache')||'null');if(c){Object.assign(SV,c);['patients','soins','bilans','taches'].forEach(k=>S.loaded.add(k));S.fromCache=true}}catch(e){}
@@ -1433,10 +1461,10 @@ function applyOp(v,op){
   else if(op.t==='del') delete col[id];
 }
 function recompute(){
-  const v={patients:{...SV.patients},soins:{...SV.soins},bilans:{...SV.bilans},taches:{...SV.taches},typesoins:{...(SV.typesoins||{})},config:SV.config||{},days:{...SV.days},dayH:{...(SV.dayH||{})},dayT:{...(SV.dayT||{})},dayR:{...(SV.dayR||{})}};
+  const v={patients:{...SV.patients},soins:{...SV.soins},bilans:{...SV.bilans},taches:{...SV.taches},typesoins:{...(SV.typesoins||{})},archives:{...(SV.archives||{})},config:SV.config||{},days:{...SV.days},dayH:{...(SV.dayH||{})},dayT:{...(SV.dayT||{})},dayR:{...(SV.dayR||{})}};
   OUT.forEach(op=>applyOp(v,op));
   const bil={};Object.entries(v.bilans).forEach(([k,b])=>{if(b&&v.patients[b.patientId])bil[k]=b});
-  S.patients=v.patients;S.soins=v.soins;S.bilans=bil;S.taches=v.taches;S.typesoins=v.typesoins;S.config=v.config||{};
+  S.patients=v.patients;S.soins=v.soins;S.bilans=bil;S.taches=v.taches;S.typesoins=v.typesoins;S.archives=v.archives;S.config=v.config||{};
   S.vus=v.days[S.date]||{};S.dayH=v.dayH;S.dayT=v.dayT||{};S.dayR=v.dayR||{};
 }
 function w(ops){
@@ -1652,6 +1680,10 @@ document.addEventListener('click',e=>{
     case 'typedel': {const x=S.typesoins[el.dataset.id];if(!x)break;const n=typeUse(x.nom).length;
       if(n){toast('Ce soin est encore utilisé par '+n+' soin'+(n>1?'s':'')+' de patients : retirez-le d\'abord de leurs fiches.');break}
       w([{t:'del',path:'typesoins/'+el.dataset.id}]);S.openType=null;toast('Soin supprimé de la liste : '+x.nom);break;}
+    case 'archive': {const d=S.date,go=()=>w([{t:'set',path:'archives/'+d,data:archiveData(d)}]).then(ok=>{if(ok)toast('Journée du '+fmtShort(d)+' archivée dans Admin')});
+      if(S.archives&&S.archives[d])askConfirm('Cette journée est déjà archivée. Remplacer l\'archive par l\'état actuel ?',go,'Remplacer');else go();break;}
+    case 'archview': openModal({pid:null,mode:'archview',d:el.dataset.d});break;
+    case 'archdel': {const d=el.dataset.d;askConfirm('Supprimer l\'archive du '+fmtShort(d)+' ?',()=>{w([{t:'del',path:'archives/'+d}]);closeModal();toast('Archive supprimée')},'Supprimer');break;}
     case 'rotmenu': openModal({pid:null,mode:'rotmenu'});break;
     case 'rotview': closeModal();S.rot=!S.rot;store.set('rot',S.rot?'1':'0');render();break;
     case 'remplcal': openModal({pid:null,mode:'remplcal',month:S.week.slice(0,8)+'01',pn:''});break;
@@ -1900,7 +1932,7 @@ else{
   window.claude.use('db').then(db=>{
     if(!db){S.dbState='none';render();return}
     S.db=db;S.dbState='ok';
-    ['patients','soins','bilans','taches','typesoins'].forEach(subCol);
+    ['patients','soins','bilans','taches','typesoins','archives'].forEach(subCol);
     /* toutes les journées (coches, ordre, tournée du jour) pour la vue semaine */
     db.collection('passages').onSnapshot(snap=>{snap.docs.forEach(x=>{const dd=x.data()||{};SV.days[x.id]=dd.vus||{};SV.dayH=SV.dayH||{};SV.dayH[x.id]=dd.heures||{};SV.dayT=SV.dayT||{};SV.dayT[x.id]=dd.tournees||{};SV.dayR=SV.dayR||{};SV.dayR[x.id]=dd.rempl||null});saveCache();recompute();render()},()=>{});
     db.doc('config/app').onSnapshot(s=>{SV.config=s.exists?s.data():{};saveCache();recompute();render()},()=>{});

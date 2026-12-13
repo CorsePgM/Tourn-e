@@ -366,6 +366,13 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   nav.tabs .navplus{justify-self:center;width:68px;height:68px;margin-top:-26px;border-radius:50%;background:#E2553B;color:#fff;font-size:2.3rem;font-weight:400;line-height:1;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(226,85,59,.45)}
   body[data-tab="soins"] .wrap,body[data-tab="patients"] .wrap{max-width:1100px}
   .roll .track>*{content-visibility:auto;contain-intrinsic-size:auto 900px} /* jours hors écran : pas dessinés tant qu'on n'y va pas */
+  .rotbtn{background:#F7C6DA!important;color:#8E1B4F!important;border-color:#F7C6DA!important}.rotbtn[aria-pressed="true"]{background:#E0457B!important;color:#fff!important;border-color:#E0457B!important}
+  .rplbadge{background:#F7C6DA;color:#8E1B4F;border-radius:8px;padding:2px 8px;font-size:.75rem;font-weight:700;margin:2px 0}
+  .rcnav{display:flex;align-items:center;justify-content:space-between;text-transform:capitalize}
+  .rcgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.rch{text-align:center;font-size:.8rem;font-weight:700;color:var(--muted)}
+  .rcd{min-height:64px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px}
+  .rcd small{font-size:.7rem;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rcd.on{background:#E0457B;border-color:#E0457B;color:#fff}.rcd.on small{color:#fff}.rcd.tod{outline:2px solid var(--ink)}
   .typelist{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
   .typecard{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}.typecard .prow{border-bottom:0}
   .typebody{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0 14px 12px}
@@ -394,7 +401,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 18:30"</script>
+<script>window.__BUILD="13/12 18:40"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -784,7 +791,7 @@ function hdr(){
     <button class="iconbtn" data-act="week" data-n="-7" aria-label="Semaine précédente">${ICON.prev}</button>
     <div class="d"><label>${LAND.matches?esc(rollLabel(S.week)):'Semaine du '+esc(parse(S.week).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}</label></div>
     ${LAND.matches?'<button class="pillbtn" data-act="thisweek" aria-label="Revenir à aujourd\'hui">Retour</button>':S.week!==monday(today())?'<button class="pillbtn" data-act="thisweek" aria-label="Revenir à cette semaine">Retour</button>':''}
-    <button class="iconbtn" data-act="week" data-n="7" aria-label="Semaine suivante">${ICON.next}</button></div><div class="hdrrow">${LAND.matches?`<span class="zoomgrp" role="group" aria-label="Zoom"><button class="iconbtn zb" data-act="zoom" data-n="-1" aria-label="Voir plus de jours">−</button><span class="zl">${String(Math.round(S.zoom*10)/10).replace('.',',')} j</span><button class="iconbtn zb" data-act="zoom" data-n="1" aria-label="Zoomer sur les jours">+</button></span>`:''}${tourneeSeg('tournee',S.tournee)}<button class="pillbtn rotbtn ${S.rot?'on':''}" data-act="rot" aria-pressed="${S.rot}" title="Afficher mes jours travaillés">ROT</button>${S.canWrite?'<button class="bilbtn" data-act="newbilanw">＋ Bilan</button>':''}</div>`;}
+    <button class="iconbtn" data-act="week" data-n="7" aria-label="Semaine suivante">${ICON.next}</button></div><div class="hdrrow">${LAND.matches?`<span class="zoomgrp" role="group" aria-label="Zoom"><button class="iconbtn zb" data-act="zoom" data-n="-1" aria-label="Voir plus de jours">−</button><span class="zl">${String(Math.round(S.zoom*10)/10).replace('.',',')} j</span><button class="iconbtn zb" data-act="zoom" data-n="1" aria-label="Zoomer sur les jours">+</button></span>`:''}${tourneeSeg('tournee',S.tournee)}<button class="pillbtn rotbtn ${S.rot?'on':''}" data-act="${BIG.matches?'rotmenu':'rot'}" aria-pressed="${S.rot}" title="Afficher mes jours travaillés">ROT</button>${S.canWrite?'<button class="bilbtn" data-act="newbilanw">＋ Bilan</button>':''}</div>`;}
   return `<div class="datebar"><div class="d"><label>${BIG.matches?(S.tab==='soins'?'Liste des soins':'Patients'):'Patients, soins et ordonnances'}</label></div></div>`;
 }
 function seg(name,vals,cur){return `<div class="seg" role="group">${vals.map(v=>`<button data-act="seg" data-k="${name}" data-v="${esc(v[0])}" aria-pressed="${v[0]===cur}">${v[1]||esc(v[0])}</button>`).join('')}</div>`}
@@ -1032,6 +1039,7 @@ function dayCol(d){
     const dl=parse(d);
     const rt=S.rot?rotInfo(d):null;
     h+=`<div class="day ${d===today()?'today':''} ${S.flash===d?'flash':''} ${rt?'rot':''}" ${S.canWrite?`data-act="addexc" data-d="${d}" role="button" tabindex="0" aria-label="Ajouter un passage exceptionnel le ${esc(fmtLong(d))}"`:''}><header><button data-act="openday" data-d="${d}"><span class="lfull">${esc(fmtLong(d))}</span><span class="lshort">${esc(dl.toLocaleDateString('fr-FR',{weekday:'short'}))} ${dl.getDate()} ${MOIS3[dl.getMonth()]}</span></button><span class="n"><span class="lfull">${v.length} passage${v.length>1?'s':''}</span><span class="lshort">${v.length} pass.</span>${S.canWrite?' <b class="addx" aria-hidden="true">+</b>':''}</span>${rt?`<span class="rottag ${tclass(rt)}">${rt}</span>`:''}</header>`;
+    {const rp=(S.dayR||{})[d];if(BIG.matches&&rp&&rp.on)h+=`<div class="rplbadge">Remplaçante${rp.prenom?' : '+esc(rp.prenom):''}</div>`}
     if(bil.length) h+=`<div class="bil">⚠ Bilan : <span class="lfull">${bil.map(b=>(b.heure?esc(b.heure)+' ':'')+esc(fullName(S.patients[b.patientId]))).join(', ')}</span><span class="lshort">${bil.map(b=>(b.heure?esc(b.heure)+' ':'')+short(S.patients[b.patientId])).join(', ')}</span></div>`;
     if(v.length){h+='<dl class="daylist">';CRENEAUX.forEach(c=>{const it=v.filter(x=>(x.s.creneau||'Matin')===c);if(!it.length)return;
       h+=`<dt>${c}</dt><dd>${it.map(x=>`<span class="mini" title="${esc(fullName(x.p))}"><i class="dot ${tclass(x.p.tournee)}"></i><span class="full">${esc(fullName(x.p))}</span><span class="short">${esc((x.p.nom||'').toUpperCase())}${x.p.prenom?' '+esc(x.p.prenom[0])+'.':''}</span>${x.s.exceptionnel?'<em class="exc">exc.</em>':''}${estAnniv(x.p,d)?'<span class="cake" title="Anniversaire">🎂</span>':''}</span>`).join('')}</dd>`;});h+='</dl>';}
@@ -1157,6 +1165,16 @@ function drawModal(){
     body=`<div class="pluslist">${it('addimprevu','✓','Passage imprévu (déjà fait) · '+fmtShort(S.date))}${it('addexc','＋','Passage exceptionnel à prévoir',`data-d="${S.date}"`)}${it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusnote','📝','Note rapide sur un patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${it('plustache','🛒','Course / rappel')}${it('majapp','🔄','Mettre à jour l\'appli')}</div>`}
   else if(M.mode==='plusphoto'||M.mode==='plusnote'){const ph=M.mode==='plusphoto';title=ph?'Photo pour…':'Note pour…';const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
     body=`<div class="pluslist">${ps.map(([id,pp])=>`<button type="button" class="btn ghost plusit" data-act="${ph?'docs':'quicknote'}" data-pid="${id}">${esc(fullName(pp))}</button>`).join('')||'<span style="color:var(--muted)">Aucun patient.</span>'}</div>`}
+  else if(M.mode==='rotmenu'){title='ROT';const it=(a,ic,l)=>`<button type="button" class="btn ghost plusit" data-act="${a}"><span aria-hidden="true">${ic}</span>${l}</button>`;
+    body=`<div class="pluslist">${it('rotview','🔄',(S.rot?'Masquer':'Voir')+' la rotation des semaines')}${it('remplcal','📅','Jours de remplacement')}</div>`}
+  else if(M.mode==='remplcal'){title='Jours de remplacement';const m0=M.month,y=+m0.slice(0,4),mo=+m0.slice(5,7)-1,first=new Date(y,mo,1),nd=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7;
+    let g=JOURS.map(j=>`<span class="rch">${j}</span>`).join('')+'<span></span>'.repeat(off);
+    for(let i=1;i<=nd;i++){const d=m0.slice(0,8)+String(i).padStart(2,'0'),rp=(S.dayR||{})[d],on=!!(rp&&rp.on),rt=rotInfo(d);
+      g+=`<button type="button" class="rcd ${on?'on':''} ${d===today()?'tod':''}" data-act="rempltog" data-d="${d}" aria-pressed="${on}"><b>${i}</b><small>${on?esc(rp.prenom||'Rempl.'):rt?(rt==='Plaine'?'Plaine':'Mont.'):''}</small></button>`}
+    body=`<div class="rcnav"><button type="button" class="iconbtn" data-act="remplm" data-n="-1" aria-label="Mois précédent">${ICON.prev}</button><b>${first.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</b><button type="button" class="iconbtn" data-act="remplm" data-n="1" aria-label="Mois suivant">${ICON.next}</button></div>
+    <label class="field"><span>Prénom de la remplaçante (pour les jours ajoutés)</span><input type="text" id="rc_pn" value="${esc(M.pn||'')}" placeholder="Ex. Julie" autocomplete="off" autocapitalize="words"></label>
+    <div class="rcgrid">${g}</div><small class="gpshint">Touchez un jour pour l'ajouter ou le retirer. Les jours en rose sont faits par la remplaçante.</small>
+    <div class="formbtns"><button type="button" class="btn" data-act="close">Terminé</button></div>`}
   else if(M.mode==='typeform'){const cur=M.tid?(S.typesoins[M.tid]||{}).nom:'';title=M.tid?'Renommer le soin':'Nouveau soin';
     body=`<form class="f" data-form="typeform"><label class="field"><span>Nom du soin</span><input type="text" id="t_nom" value="${esc(cur||'')}" autocomplete="off" placeholder="Ex. Soins de trachéotomie"></label>${M.tid?'<small class="gpshint">Le nouveau nom remplace l\'ancien chez tous les patients qui ont ce soin.</small>':''}<div class="err" id="ferr" hidden></div><div class="formbtns"><button type="button" class="btn ghost" data-act="close">Annuler</button><button class="btn">${M.tid?'Renommer':'Ajouter'}</button></div></form>`}
   else if(M.mode==='plustache'){title='Course / rappel';body=`<form class="addrow" data-form="tache"><input type="text" id="newtache2" placeholder="Ex. commander des compresses" aria-label="Nouvelle tâche ou course" autocomplete="off"><button class="btn">Ajouter</button></form>`}
@@ -1631,6 +1649,12 @@ document.addEventListener('click',e=>{
     case 'typedel': {const x=S.typesoins[el.dataset.id];if(!x)break;const n=typeUse(x.nom).length;
       if(n){toast('Ce soin est encore utilisé par '+n+' soin'+(n>1?'s':'')+' de patients : retirez-le d\'abord de leurs fiches.');break}
       w([{t:'del',path:'typesoins/'+el.dataset.id}]);S.openType=null;toast('Soin supprimé de la liste : '+x.nom);break;}
+    case 'rotmenu': openModal({pid:null,mode:'rotmenu'});break;
+    case 'rotview': closeModal();S.rot=!S.rot;store.set('rot',S.rot?'1':'0');render();break;
+    case 'remplcal': openModal({pid:null,mode:'remplcal',month:S.week.slice(0,8)+'01',pn:''});break;
+    case 'remplm': {const pn=val('rc_pn'),d=parse(M.month);d.setMonth(d.getMonth()+ +el.dataset.n);M.month=iso(d).slice(0,8)+'01';M.pn=pn;drawModal();break;}
+    case 'rempltog': {if(!S.canWrite)break;const d=el.dataset.d,r=(S.dayR||{})[d]||{},on=!r.on;M.pn=val('rc_pn');
+      w([{t:'rempl',date:d,val:{on,prenom:on?(r.prenom||M.pn||''):(r.prenom||''),trans:r.trans||''}}]).then(()=>{if(M&&M.mode==='remplcal')drawModal()});break;}
     case 'opensoin': openModal({pid:el.dataset.pid,mode:'soin',sid:el.dataset.id});break;
     case 'newbilan': openModal({pid:M.pid,mode:'bilan'});break;
     case 'newbilanw': {const t=today();openModal({pid:null,mode:'bilan',date:(t>=S.week&&t<=addDays(S.week,6))?t:S.week});break;}

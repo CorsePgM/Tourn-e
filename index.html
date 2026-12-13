@@ -351,7 +351,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   .jt .exportcta{align-items:stretch}.jt .exportcta .btn{width:100%;min-height:56px}
   .jt .hint{text-align:center}
   .jt .addrow{display:none}
-  .transbig textarea{min-height:300px;font-size:1.15rem;line-height:1.5;width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface);resize:vertical} /* l'ajout d'une course passe par le bouton + */
+  .transbig textarea{min-height:0;height:clamp(150px,calc(100dvh - 530px),280px);font-size:1.15rem;line-height:1.5;width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface);resize:vertical} /* l'ajout d'une course passe par le bouton + */
 }
 .bigonly{display:none!important}
 @media (orientation:landscape) and (min-width:1000px) and (min-height:600px){
@@ -414,7 +414,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 19:50"</script>
+<script>window.__BUILD="13/12 19:55"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>

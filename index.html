@@ -367,8 +367,10 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   nav.tabs .navplus{justify-self:center;width:68px;height:68px;margin-top:-26px;border-radius:50%;background:#E2553B;color:#fff;font-size:2.3rem;font-weight:400;line-height:1;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(226,85,59,.45)}
   body[data-tab="soins"] .wrap,body[data-tab="patients"] .wrap{max-width:1100px}
   .roll .track>*{content-visibility:auto;contain-intrinsic-size:auto 900px} /* jours hors écran : pas dessinés tant qu'on n'y va pas */
-  nav.tabs .wrap{grid-template-columns:repeat(5,1fr) auto}
-  nav.tabs button.navadmin{font-size:.95rem;padding:10px 14px;border:1px solid var(--line);border-radius:12px;align-self:center}
+  /* Admin à part, collé au bord droit de la tablette */
+  body[data-tab="semaine"] nav.tabs{position:relative}
+  nav.tabs button.navadmin{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:.95rem;padding:10px 14px;border:1px solid var(--line);border-radius:12px}
+  .archbtn{border:2px solid #D93025!important;color:#B3261E!important;font-weight:800}
   .archh{width:112px;border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--surface);font:inherit}
   button.status{border:0;cursor:pointer;min-height:36px;padding:6px 14px}
   .archrow{display:grid;grid-template-columns:120px 1fr auto;column-gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.archrow small{grid-column:2;color:var(--muted)}.archrow .status{grid-column:3;grid-row:1/3}
@@ -410,7 +412,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 19:30"</script>
+<script>window.__BUILD="13/12 19:35"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>

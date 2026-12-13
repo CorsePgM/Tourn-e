@@ -339,7 +339,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 /* Tablette en paysage (pas les téléphones couchés) : Tournée du jour sur toute la largeur */
 @media (orientation:landscape) and (min-width:1000px) and (min-height:600px){
   body[data-tab="jour"] .wrap{max-width:1800px}
-  .jbig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;padding-bottom:96px}
+  .jbig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
   .jmain,.jslots{display:flex;flex-direction:column;gap:14px;min-width:0}
   .jmom .seg{display:flex}.jmom .seg button{flex:1;justify-content:center;text-align:center;font-size:1.05rem;padding-block:10px}
   /* tuiles de droite : grille de 2, les grandes sur toute la largeur */
@@ -350,7 +350,15 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   .jt .exportcta{align-items:stretch}.jt .exportcta .btn{width:100%;min-height:56px}
   .jt .hint{text-align:center}
   .jt .addrow{display:none} /* l'ajout d'une course passe par le bouton + */
-  .fab{position:fixed;right:28px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:7;width:72px;height:72px;border-radius:50%;border:0;background:#E2553B;color:#fff;font-size:2.4rem;line-height:1;box-shadow:0 6px 18px rgba(226,85,59,.45)}
+}
+.bigonly{display:none!important}
+@media (orientation:landscape) and (min-width:1000px) and (min-height:600px){
+  .bigonly{display:revert!important}.phonly{display:none!important}
+  nav.tabs .wrap{grid-template-columns:repeat(5,1fr);max-width:1100px;align-items:center}
+  nav.tabs button.bigonly{display:flex!important}
+  nav.tabs .navplus{justify-self:center;width:68px;height:68px;margin-top:-26px;border-radius:50%;background:#E2553B;color:#fff;font-size:2.3rem;font-weight:400;line-height:1;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(226,85,59,.45)}
+  body[data-tab="soins"] .wrap,body[data-tab="patients"] .wrap{max-width:1100px}
+  .soinsgrp .plist{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
 }
 .pluslist{display:flex;flex-direction:column;gap:8px}.plusit{display:flex;align-items:center;gap:12px;text-align:left;min-height:56px;font-size:1.02rem}.plusit span{width:26px;text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -366,14 +374,16 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <nav class="tabs" aria-label="Sections"><div class="wrap">
   <button data-tab="jour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Tournée du jour</button>
   <button data-tab="semaine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Semaine</button>
-  <button data-tab="patients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 8h5M19.5 5.5v5"/></svg>Patients &amp; soins</button>
+  <button type="button" class="bigonly navplus" data-act="plus" aria-label="Ajouter : passage imprévu, bilan, patient, note, photo, course">+</button>
+  <button data-tab="patients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 8h5M19.5 5.5v5"/></svg><span class="phonly">Patients &amp; soins</span><span class="bigonly">Patients</span></button>
+  <button data-tab="soins" class="bigonly"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v3h6V3M12 10v6M9 13h6"/></svg>Soins</button>
 </div></nav>
 <div id="modal"></div>
 <div id="picker"></div>
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 17:35"</script>
+<script>window.__BUILD="13/12 17:55"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -593,7 +603,7 @@ function render(){
   const ae=document.activeElement, keep=ae&&ae.id&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')&&document.getElementById('view').contains(ae)?{id:ae.id,v:ae.value,s:ae.selectionStart,dd:ae.dataset.date}:null;
   document.getElementById('hdr').innerHTML=hdr();
   const pr=document.getElementById('roll'),prevSL=pr?pr.scrollLeft:null,prevRS=S._rrs;
-  document.getElementById('view').innerHTML=S.dbState==='none'&&!ready()?offline():(S.tab==='jour'?vJour():S.tab==='semaine'?vSemaine():vPatients());
+  document.getElementById('view').innerHTML=S.dbState==='none'&&!ready()?offline():(S.tab==='jour'?vJour():S.tab==='semaine'?vSemaine():S.tab==='soins'&&BIG.matches?vSoins():vPatients());
   fitWeek();
   const r=document.getElementById('roll');
   if(r){const cw=colW(r);
@@ -730,7 +740,7 @@ function fitWeek(){
 }
 let fitT;const refit=()=>{clearTimeout(fitT);fitT=setTimeout(fitWeek,120)};window.addEventListener('resize',refit);if(window.visualViewport)window.visualViewport.addEventListener('resize',refit);
 const BIG=window.matchMedia('(orientation:landscape) and (min-width:1000px) and (min-height:600px)');
-try{BIG.addEventListener('change',()=>{if(S.tab==='jour')render()})}catch(e){}
+try{BIG.addEventListener('change',()=>render())}catch(e){}
 try{LAND.addEventListener('change',()=>{window.scrollTo(0,0);S.rollTo=S.week;setTimeout(render,150)})}catch(e){}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitWeek);
 function parseGps(s){
@@ -763,7 +773,7 @@ function hdr(){
     <div class="d"><label>${LAND.matches?esc(rollLabel(S.week)):'Semaine du '+esc(parse(S.week).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}</label></div>
     ${LAND.matches?'<button class="pillbtn" data-act="thisweek" aria-label="Revenir à aujourd\'hui">Retour</button>':S.week!==monday(today())?'<button class="pillbtn" data-act="thisweek" aria-label="Revenir à cette semaine">Retour</button>':''}
     <button class="iconbtn" data-act="week" data-n="7" aria-label="Semaine suivante">${ICON.next}</button></div><div class="hdrrow">${LAND.matches?`<span class="zoomgrp" role="group" aria-label="Zoom"><button class="iconbtn zb" data-act="zoom" data-n="-1" aria-label="Voir plus de jours">−</button><span class="zl">${String(Math.round(S.zoom*10)/10).replace('.',',')} j</span><button class="iconbtn zb" data-act="zoom" data-n="1" aria-label="Zoomer sur les jours">+</button></span>`:''}${tourneeSeg('tournee',S.tournee)}<button class="pillbtn rotbtn ${S.rot?'on':''}" data-act="rot" aria-pressed="${S.rot}" title="Afficher mes jours travaillés">ROT</button>${S.canWrite?'<button class="bilbtn" data-act="newbilanw">＋ Bilan</button>':''}</div>`;}
-  return `<div class="datebar"><div class="d"><label>Patients, soins et ordonnances</label></div></div>`;
+  return `<div class="datebar"><div class="d"><label>${BIG.matches?(S.tab==='soins'?'Soins &amp; ordonnances':'Patients'):'Patients, soins et ordonnances'}</label></div></div>`;
 }
 function seg(name,vals,cur){return `<div class="seg" role="group">${vals.map(v=>`<button data-act="seg" data-k="${name}" data-v="${esc(v[0])}" aria-pressed="${v[0]===cur}">${v[1]||esc(v[0])}</button>`).join('')}</div>`}
 const tourneeSeg=(k,cur)=>seg(k,[['Toutes'],['Plaine','<i class="dot plaine"></i>Plaine'],['Montagne','<i class="dot montagne"></i>Montagne']],cur);
@@ -820,7 +830,7 @@ function vJour(){
     const mseg=seg('moment',[['matin','Matin + midi'],['soir','Soir']],part);
     const t=(h,w)=>h?`<div class="jt${w?' jw':''}">${h}</div>`:'';
     return `<div class="jbig"><div class="jmain"><div class="jmom">${mseg}</div>${empty||(bs?'':`<div class="empty"><b>Aucun passage ${part==='soir'?'le soir':'le matin ni le midi'}</b></div>`)}<div class="jslots">${bs}</div></div>`+
-      `<aside class="jside">${t(segs,1)}${t(sum,1)}${t(ex,1)}${t(bilH,1)}${t(ta,0)}${t(trans+rempl,0)}${t(reset,0)}${t(exp,0)}${t(copy,1)}${t(hint,1)}</aside></div>`+(S.canWrite?'<button class="fab" data-act="plus" aria-label="Ajouter : passage imprévu, bilan, patient, photo, course">+</button>':'');}
+      `<aside class="jside">${t(segs,1)}${t(sum,1)}${t(ex,1)}${t(bilH,1)}${t(ta,0)}${t(trans+rempl,0)}${t(reset,0)}${t(exp,0)}${t(copy,1)}${t(hint,1)}</aside></div>`;}
   return ex+ta+segs+bilH+empty+slots+imp+hint+sum+trans+rempl+reset+exp+copy;
 }
 /* liste pour la collègue : noms des patients, Montagne puis Plaine, chacun une seule fois ; les bilans à la fin */
@@ -1030,12 +1040,24 @@ function vSemaine(){
   return h+'</div>'+exportCta();
 }
 
+/* onglet Soins (tablette) : tous les soins réguliers, classés par état de l'ordonnance */
+function vSoins(){
+  if(!ready()) return loading();
+  const q=S.search.trim().toLowerCase(),rank={bad:0,warn:1,none:2,ok:3};
+  let h=`<div class="toolbar"><input type="text" id="psearch" placeholder="Rechercher un patient ou un soin" aria-label="Rechercher un patient ou un soin" value="${esc(S.search)}" autocomplete="off"></div>`+tourneeSeg('pfilter',S.pfilter);
+  const ss=Object.entries(S.soins).map(([sid,x])=>({sid,x,p:S.patients[x.patientId],o:ordo(x)})).filter(v=>v.p&&!v.x.exceptionnel&&(S.pfilter==='Toutes'||v.p.tournee===S.pfilter)
+    &&(!q||(fullName(v.p)+' '+(v.x.soins||[]).join(' ')).toLowerCase().includes(q))).sort((a,b)=>rank[a.o.k]-rank[b.o.k]||(a.o.n??1e9)-(b.o.n??1e9)||fullName(a.p).localeCompare(fullName(b.p)));
+  if(!ss.length) return h+`<div class="empty"><b>${Object.keys(S.soins).length?'Aucun soin trouvé':'Aucun soin pour l\'instant'}</b></div>`;
+  const grp=[['bad','Ordonnances expirées'],['warn','À renouveler dans les 7 jours'],['none','Sans date de fin'],['ok','En cours']];
+  return h+grp.map(([k,l])=>{const g=ss.filter(v=>v.o.k===k);if(!g.length)return '';
+    return `<section class="card soinsgrp"><h2>${l} · ${g.length}</h2><div class="plist">${g.map(v=>`<button class="prow" data-act="${S.canWrite?'opensoin':'openpatient'}" data-id="${S.canWrite?v.sid:esc(v.x.patientId)}" data-pid="${esc(v.x.patientId)}"><i class="dot ${tclass(v.p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(v.p))}</b><small>${esc((v.x.soins||[]).filter(Boolean).join(' + ')||'Soin')} · ${esc(creneauxOf(v.x).join(' + '))}${cadenceLabel(v.x)?' · '+esc(cadenceLabel(v.x)):''}${v.x.fin?' · jusqu\'au '+esc(fmtShort(v.x.fin)):''}</small></span><span class="status ${v.o.k}">${esc(v.o.label)}</span></button>`).join('')}</div></section>`}).join('');
+}
 function vPatients(){return vPatients0()+(window.pwaTools?pwaTools():'')}
 function vPatients0(){
   if(!ready()) return loading();
   const al=alertes();
   let h=exempleBanner();
-  if(al.length) h+=`<section class="banner" id="alerts"><h3>Ordonnances à renouveler / expirées</h3>${al.map(a=>`<button class="prow" style="padding:6px 0;border:0" data-act="openpatient" data-id="${esc(a.s.patientId)}"><span class="i"><b>${esc(fullName(a.p))}</b><small>${esc((a.s.soins||[]).filter(Boolean).join(' + '))} · fin ${esc(fmtShort(a.s.fin))}</small></span><span class="status ${a.o.k}">${esc(a.o.label)}</span></button>`).join('')}</section>`;
+  if(al.length&&!BIG.matches) h+=`<section class="banner" id="alerts"><h3>Ordonnances à renouveler / expirées</h3>${al.map(a=>`<button class="prow" style="padding:6px 0;border:0" data-act="openpatient" data-id="${esc(a.s.patientId)}"><span class="i"><b>${esc(fullName(a.p))}</b><small>${esc((a.s.soins||[]).filter(Boolean).join(' + '))} · fin ${esc(fmtShort(a.s.fin))}</small></span><span class="status ${a.o.k}">${esc(a.o.label)}</span></button>`).join('')}</section>`;
   h+=`<div class="toolbar"><input type="text" id="psearch" placeholder="Rechercher un patient" aria-label="Rechercher un patient" value="${esc(S.search)}" autocomplete="off">${S.canWrite?'<button class="btn" data-act="newpatient">+ Patient</button>':''}</div>`;
   h+=tourneeSeg('pfilter',S.pfilter);
   const q=S.search.trim().toLowerCase();
@@ -1112,9 +1134,9 @@ function drawModal(){
     <div class="formbtns"><button type="button" class="btn ghost" data-act="close">Annuler</button><button class="btn">Ajouter la note</button></div></form>`}
   else if(M.mode==='docs'){title='Documents · '+fullName(S.patients[M.dpid]||{});body=`<div id="docgrid">Chargement…</div><div class="formbtns" style="justify-content:space-between;align-items:center"><button type="button" class="btn ghost" data-act="${M.pid?'backview':'close'}">${M.pid?'Retour à la fiche':'Fermer'}</button>${M.vid?'':docBtns(M.dpid,true)}</div>`;setTimeout(fillDocs)}
   else if(M.mode==='plus'){title='Ajouter';const it=(a,ic,l,x='')=>`<button type="button" class="btn ghost plusit" data-act="${a}" ${x}><span aria-hidden="true">${ic}</span>${l}</button>`;
-    body=`<div class="pluslist">${it('addimprevu','＋','Passage imprévu · '+fmtShort(S.date))}${it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${it('plustache','🛒','Course / rappel')}</div>`}
-  else if(M.mode==='plusphoto'){title='Photo pour…';const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
-    body=`<div class="pluslist">${ps.map(([id,pp])=>`<button type="button" class="btn ghost plusit" data-act="docs" data-pid="${id}">${esc(fullName(pp))}</button>`).join('')||'<span style="color:var(--muted)">Aucun patient.</span>'}</div>`}
+    body=`<div class="pluslist">${it('addimprevu','✓','Passage imprévu (déjà fait) · '+fmtShort(S.date))}${it('addexc','＋','Passage exceptionnel à prévoir',`data-d="${S.date}"`)}${it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusnote','📝','Note rapide sur un patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${it('plustache','🛒','Course / rappel')}</div>`}
+  else if(M.mode==='plusphoto'||M.mode==='plusnote'){const ph=M.mode==='plusphoto';title=ph?'Photo pour…':'Note pour…';const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
+    body=`<div class="pluslist">${ps.map(([id,pp])=>`<button type="button" class="btn ghost plusit" data-act="${ph?'docs':'quicknote'}" data-pid="${id}">${esc(fullName(pp))}</button>`).join('')||'<span style="color:var(--muted)">Aucun patient.</span>'}</div>`}
   else if(M.mode==='plustache'){title='Course / rappel';body=`<form class="addrow" data-form="tache"><input type="text" id="newtache2" placeholder="Ex. commander des compresses" aria-label="Nouvelle tâche ou course" autocomplete="off"><button class="btn">Ajouter</button></form>`}
   else if(M.mode==='exc'){title=M.quick?'Soin exceptionnel':'Passage exceptionnel';body=formExc(M.date,M.draft||{})}
   else {if(!p){closeModal();return} title=fullName(p);body=viewPatient(M.pid,p)}
@@ -1544,7 +1566,7 @@ async function resetAll(){
 
 /* ---------- événements ---------- */
 document.addEventListener('click',e=>{
-  const tab=e.target.closest('nav.tabs button'); if(tab){S.tab=tab.dataset.tab;store.set('tab',S.tab);render();window.scrollTo(0,0);return}
+  const tab=e.target.closest('nav.tabs button[data-tab]'); if(tab){S.tab=tab.dataset.tab;store.set('tab',S.tab);render();window.scrollTo(0,0);return}
   const el=e.target.closest('[data-act]'); if(!el) return;
   const a=el.dataset.act;
   if(a==='overlay'){if(e.target===el) closeModal();return}
@@ -1570,7 +1592,7 @@ document.addEventListener('click',e=>{
     case 'resetno': S.confirmReset=false;render();break;
     case 'resetyes': resetAll();break;
     case 'newpatient': openModal({pid:null,mode:'editp'});break;
-    case 'plus': case 'plusphoto': case 'plustache': openModal({pid:null,mode:a});break;
+    case 'plus': case 'plusphoto': case 'plusnote': case 'plustache': openModal({pid:null,mode:a});break;
     case 'openpatient': openModal({pid:el.dataset.id,mode:'view'});break;
     case 'close': closeModal();break;
     case 'backview': openModal({pid:M.pid,mode:'view'});break;
@@ -1580,6 +1602,7 @@ document.addEventListener('click',e=>{
       if(mine.length) openModal({pid:M.pid,mode:'soin',sid:mine[0][0],add:true}); else openModal({pid:M.pid,mode:'soin'});break;}
     case 'newsoinsep': openModal({pid:M.pid,mode:'soin'});break;
     case 'editsoin': openModal({pid:M.pid,mode:'soin',sid:el.dataset.id});break;
+    case 'opensoin': openModal({pid:el.dataset.pid,mode:'soin',sid:el.dataset.id});break;
     case 'newbilan': openModal({pid:M.pid,mode:'bilan'});break;
     case 'newbilanw': {const t=today();openModal({pid:null,mode:'bilan',date:(t>=S.week&&t<=addDays(S.week,6))?t:S.week});break;}
     case 'addexc': if(S.canWrite) openModal({pid:null,mode:'exc',date:el.dataset.d});break;

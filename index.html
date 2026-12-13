@@ -372,6 +372,8 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   nav.tabs button.navadmin{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:.95rem;padding:10px 14px;border:1px solid var(--line);border-radius:12px}
   nav.tabs button.navadmin.due{border:2px solid #D93025;color:#B3261E}
   .patdue{margin-bottom:8px}
+  .prow.inact{opacity:.55}
+  .inactbtn{min-width:120px}
   .archbtn{border:2px solid #D93025!important;color:#B3261E!important;font-weight:800}
   .archh{width:112px;border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--surface);font:inherit}
   button.status{border:0;cursor:pointer;min-height:36px;padding:6px 14px}
@@ -414,7 +416,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 19:55"</script>
+<script>window.__BUILD="13/12 20:05"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -585,7 +587,7 @@ function visitesDu(d,tournee){
   const wd=wdIdx(d);
   const list=Object.entries(S.soins).filter(([id,s])=>{
     const p=S.patients[s.patientId];
-    if(!p) return false;
+    if(!p||p.inactif) return false;
     if(s.exceptionnel){if(s.date!==d) return false}
     else if(!cadenceOk(s,d,wd)&&!(s.joursC&&(!s.cadence||s.cadence==='sem')&&Object.values(s.joursC).some(j=>j&&j[wd]))) return false;
     if(s.debut&&s.debut>d) return false;
@@ -1112,7 +1114,7 @@ function patDue(){const t=today(),last=addDays(t,1).slice(8)==='01',done=store.g
   return (last&&done<cur)||(!!done&&done<prev)}
 async function patExport(mode){
   const data={patients:S.patients,soins:S.soins,bilans:S.bilans,typesoins:S.typesoins||{}};
-  const name='tournee-patients-'+today()+'.json',file=new File([JSON.stringify({app:'tournee',type:'patients',exported:new Date().toISOString(),data},null,1)],name,{type:'application/json'});
+  const txt=mode==='share',name='tournee-patients-'+today()+(txt?'.txt':'.json'),file=new File([JSON.stringify({app:'tournee',type:'patients',exported:new Date().toISOString(),data},null,1)],name,{type:txt?'text/plain':'application/json'}); /* Android refuse de partager un .json : même contenu en .txt, réimportable */
   if(mode==='share'&&navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file],title:'Sauvegarde des patients',text:'Sauvegarde des patients de la tournée du '+fmtShort(today())+' (fichier à importer dans l\'appli Tournée).'})}catch(e){if(e&&e.name==='AbortError')return}
   }else{const dl=window.claude&&await window.claude.use('downloads');if(!dl){toast('Téléchargement indisponible ici.');return}try{await dl.save({filename:name,data:file})}catch(e){return}}
@@ -1127,7 +1129,7 @@ function vAdmin(){
   <section class="card"><h2>Tous les patients · ${ps.length}</h2>
     ${patDue()?`<div class="banner warn patdue"><b>Fin de mois : sauvegarde des patients à envoyer</b><span>Touchez « Envoyer par mail », puis choisissez Gmail et l'adresse de votre femme.</span></div>`:''}
     <div class="formbtns" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ${patDue()?'':'ghost'}" data-act="patexp" data-m="share">📧 Envoyer par mail</button><button class="btn ghost" data-act="patexp" data-m="save">⬇ Exporter le fichier</button>
-    <label class="btn ghost" style="cursor:pointer">⬆ Importer un fichier<input type="file" id="pwa_import" accept="application/json,.json" hidden></label></div>
+    <label class="btn ghost" style="cursor:pointer">⬆ Importer un fichier<input type="file" id="pwa_import" accept="application/json,.json,text/plain,.txt" hidden></label></div>
     <small class="gpshint">Le fichier contient toutes les fiches (adresse, téléphones, point GPS, accès, médecin, remarques), tous les soins et ordonnances, les bilans et la liste des soins. Sur une nouvelle tablette : installez l'appli puis « Importer un fichier ».${store.get('patexp')?' Dernier envoi : '+esc(store.get('patexp')):''}</small><div class="plist admpl">${ps.map(([id,p])=>`<button class="prow" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span></button>`).join('')}</div></section>`;
 }
 function vPatients(){return vPatients0()+(window.pwaTools?pwaTools():'')}
@@ -1147,7 +1149,7 @@ function vPatients0(){
   h+=`<div class="plist">${ps.map(([id,p])=>{
     const ss=Object.values(S.soins).filter(s=>s.patientId===id);
     const worst=ss.map(ordo).sort((a,b)=>rank[a.k]-rank[b.k])[0];
-    return `<button class="prow" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}${ss.length?' · '+ss.length+' soin'+(ss.length>1?'s':''):' · aucun soin'}</small></span>${worst?`<span class="status ${worst.k}">${esc(worst.k==='ok'?'En cours':worst.k==='none'?worst.label:worst.label.split(' ·')[0])}</span>`:''}</button>`;}).join('')}</div>`;
+    return `<button class="prow ${p.inactif&&BIG.matches?'inact':''}" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}${p.inactif&&BIG.matches?' <span class="status none">Inactif</span>':''}</b><small>${esc(p.commune||'')}${ss.length?' · '+ss.length+' soin'+(ss.length>1?'s':''):' · aucun soin'}</small></span>${worst?`<span class="status ${worst.k}">${esc(worst.k==='ok'?'En cours':worst.k==='none'?worst.label:worst.label.split(' ·')[0])}</span>`:''}</button>`;}).join('')}</div>`;
   return h;
 }
 
@@ -1272,7 +1274,7 @@ function viewPatient(id,p){
   h+=bl.length?bl.map(([bid,b])=>`<div class="row" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><label class="checkrow bilrow ${b.fait?'done':''}"><input type="checkbox" data-act="bilan" data-id="${bid}" ${b.fait?'checked':''} ${S.canWrite?'':'disabled'}>${bhSelect(bid,b.heure)}<span class="t">${esc(fmtShort(b.date))}${b.detail?' · '+esc(b.detail):''}</span></label>${S.canWrite?`<button class="linkbtn" style="color:var(--bad)" data-act="delbilan" data-id="${bid}">Retirer</button>`:''}</div>`).join(''):'<span style="color:var(--muted)">Aucun bilan programmé.</span>';
   h+='</div>';
   if(S.canWrite) h+= M.confirm?`<div class="confirm"><b>Supprimer ${esc(fullName(p))} ?</b><span>La fiche, tous ses soins et ses bilans seront supprimés.</span><div class="formbtns"><button class="btn ghost" data-act="delno">Annuler</button><button class="btn danger" data-act="delyes">Supprimer</button></div></div>`
-    :`<div><button class="linkbtn" style="color:var(--bad)" data-act="delp">Supprimer ce patient</button></div>`;
+    :`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><button class="linkbtn" style="color:var(--bad)" data-act="delp">Supprimer ce patient</button>${BIG.matches?`<button class="btn ${p.inactif?'':'ghost'} inactbtn" data-act="inactif">${p.inactif?'Réactiver':'Inactif'}</button>`:''}</div>`;
   return h;
 }
 const fld=(id,label,val,type='text',extra='')=>`<label class="field"><span>${label}</span><input type="${type}" id="${id}" name="${id}" value="${esc(val||'')}" ${extra}></label>`;
@@ -1709,6 +1711,7 @@ document.addEventListener('click',e=>{
       w([{t:'del',path:'typesoins/'+el.dataset.id}]);S.openType=null;toast('Soin supprimé de la liste : '+x.nom);break;}
     case 'archive': {const d=S.date,go=()=>w([{t:'set',path:'archives/'+d,data:archiveData(d)}]).then(ok=>{if(ok)toast('Journée du '+fmtShort(d)+' archivée dans Admin')});
       if(S.archives&&S.archives[d])askConfirm('Cette journée est déjà archivée. Remplacer l\'archive par l\'état actuel ?',go,'Remplacer');else go();break;}
+    case 'inactif': {const p=S.patients[M.pid];if(!p)break;const on=!p.inactif;w([{t:'update',path:'patients/'+M.pid,data:{inactif:on}}]).then(ok=>{if(ok){toast(on?fullName(p)+' : inactif, retiré de la tournée':fullName(p)+' : réactivé, de retour dans la tournée');drawModal()}});break;}
     case 'patexp': patExport(el.dataset.m);break;
     case 'archview': openModal({pid:null,mode:'archview',d:el.dataset.d});break;
     case 'archst': {const x=M.a.passages[+el.dataset.i],nx={vu:'absent',absent:'non fait','non fait':'vu'};archKeep();x.statut=nx[x.statut]||'vu';drawModal();break;}

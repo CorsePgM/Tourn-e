@@ -370,6 +370,8 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   /* Admin à part, collé au bord droit de la tablette */
   body[data-tab="semaine"] nav.tabs{position:relative}
   nav.tabs button.navadmin{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:.95rem;padding:10px 14px;border:1px solid var(--line);border-radius:12px}
+  nav.tabs button.navadmin.due{border:2px solid #D93025;color:#B3261E}
+  .patdue{margin-bottom:8px}
   .archbtn{border:2px solid #D93025!important;color:#B3261E!important;font-weight:800}
   .archh{width:112px;border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--surface);font:inherit}
   button.status{border:0;cursor:pointer;min-height:36px;padding:6px 14px}
@@ -412,7 +414,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 19:35"</script>
+<script>window.__BUILD="13/12 19:50"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -619,7 +621,7 @@ function alertes(){
 }
 
 /* ---------- rendu ---------- */
-function setTabs(){document.body.dataset.tab=S.tab;document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab?'page':'false'))}
+function setTabs(){document.body.dataset.tab=S.tab;{const ad=document.querySelector('.navadmin');if(ad)ad.classList.toggle('due',BIG.matches&&ready()&&patDue())}document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab?'page':'false'))}
 function render(){
   const nowT=performance.now();
   if(typeof DG!=='undefined'&&DG.on&&nowT-(DG.t0||0)<15000){DG.pending=true;return}
@@ -864,7 +866,7 @@ function vJour(){
     const mseg=seg('moment',[['matin','Matin + midi'],['soir','Soir']],part);
     const t=(h,w)=>h?`<div class="jt${w?' jw':''}">${h}</div>`:'';
     return `<div class="jbig"><div class="jmain"><div class="jmom">${mseg}</div><div class="jvu">${vseg}</div>${empty||(bs?'':`<div class="empty"><b>Aucun passage ${part==='soir'?'le soir':'le matin ni le midi'}</b></div>`)}<div class="jslots">${bs}</div></div>`+
-      `<aside class="jside">${t(tourneeSeg('tournee',S.tournee),1)}${t(ex,1)}${t(bilH,1)}${t(trans,1)}${t(rempl,1)}${t(reset,0)}${t(S.canWrite&&all.length?`<div class="exportcta"><button class="btn ghost archbtn" data-act="archive">🗄 ${S.archives&&S.archives[S.date]?'Archiver à nouveau':'Archiver la journée'}</button></div>`:'',0)}${t(copy,1)}${t(hint,1)}</aside></div>`;}
+      `<aside class="jside">${t(tourneeSeg('tournee',S.tournee),1)}${t(ex,1)}${t(bilH,1)}${t(rempl,1)}${((S.dayR||{})[S.date]||{}).on?'':t(trans,1)}${t(reset,0)}${t(S.canWrite&&all.length?`<div class="exportcta"><button class="btn ghost archbtn" data-act="archive">🗄 ${S.archives&&S.archives[S.date]?'Archiver à nouveau':'Archiver la journée'}</button></div>`:'',0)}${t(copy,1)}${t(hint,1)}</aside></div>`;}
   return ex+ta+segs+bilH+empty+slots+imp+hint+sum+trans+rempl+reset+exp+copy;
 }
 /* liste pour la collègue : noms des patients, Montagne puis Plaine, chacun une seule fois ; les bilans à la fin */
@@ -1104,13 +1106,29 @@ function archiveData(d){
 }
 function archKeep(){if(!M||!M.a)return;document.querySelectorAll('#modal .archh').forEach(i=>{M.a.passages[+i.dataset.i].heure=i.value});
   const rp=document.getElementById('ar_rempl'),tr=document.getElementById('ar_trans');if(rp&&(rp.value.trim()||M.a.rempl!=='oui'))M.a.rempl=rp.value.trim();if(tr)M.a.transmission=tr.value}
+/* fichier des patients (réimportable) et rappel d'envoi chaque fin de mois */
+const monthKey=d=>d.slice(0,7);
+function patDue(){const t=today(),last=addDays(t,1).slice(8)==='01',done=store.get('patexp')||'',cur=monthKey(t),prev=monthKey(addDays(cur+'-01',-1));
+  return (last&&done<cur)||(!!done&&done<prev)}
+async function patExport(mode){
+  const data={patients:S.patients,soins:S.soins,bilans:S.bilans,typesoins:S.typesoins||{}};
+  const name='tournee-patients-'+today()+'.json',file=new File([JSON.stringify({app:'tournee',type:'patients',exported:new Date().toISOString(),data},null,1)],name,{type:'application/json'});
+  if(mode==='share'&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:'Sauvegarde des patients',text:'Sauvegarde des patients de la tournée du '+fmtShort(today())+' (fichier à importer dans l\'appli Tournée).'})}catch(e){if(e&&e.name==='AbortError')return}
+  }else{const dl=window.claude&&await window.claude.use('downloads');if(!dl){toast('Téléchargement indisponible ici.');return}try{await dl.save({filename:name,data:file})}catch(e){return}}
+  store.set('patexp',monthKey(today()));render();toast(mode==='share'?'Sauvegarde des patients prête à envoyer':'Fichier des patients enregistré dans Téléchargements');
+}
 function vAdmin(){
   if(!ready()) return loading();
   const ar=Object.values(S.archives||{}).filter(a=>a&&a.date).sort((a,b)=>b.date.localeCompare(a.date));
   const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
   return `<section class="card"><h2>Envoi</h2>${exportCta()||'<span style="color:var(--muted)">Rien à envoyer pour l\'instant.</span>'}</section>
   <section class="card"><h2>Journées archivées · ${ar.length}</h2>${ar.length?`<div class="plist">${ar.map(a=>`<button class="prow" data-act="archview" data-d="${a.date}"><span class="i"><b>${esc(fmtLong(a.date))} ${a.date.slice(0,4)}</b></span><span aria-hidden="true">›</span></button>`).join('')}</div>`:'<span style="color:var(--muted)">Aucune journée archivée. Dans « Tournée du jour », touchez « Archiver la journée » une fois la tournée faite.</span>'}</section>
-  <section class="card"><h2>Tous les patients · ${ps.length}</h2><div class="plist admpl">${ps.map(([id,p])=>`<button class="prow" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span></button>`).join('')}</div></section>`;
+  <section class="card"><h2>Tous les patients · ${ps.length}</h2>
+    ${patDue()?`<div class="banner warn patdue"><b>Fin de mois : sauvegarde des patients à envoyer</b><span>Touchez « Envoyer par mail », puis choisissez Gmail et l'adresse de votre femme.</span></div>`:''}
+    <div class="formbtns" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ${patDue()?'':'ghost'}" data-act="patexp" data-m="share">📧 Envoyer par mail</button><button class="btn ghost" data-act="patexp" data-m="save">⬇ Exporter le fichier</button>
+    <label class="btn ghost" style="cursor:pointer">⬆ Importer un fichier<input type="file" id="pwa_import" accept="application/json,.json" hidden></label></div>
+    <small class="gpshint">Le fichier contient toutes les fiches (adresse, téléphones, point GPS, accès, médecin, remarques), tous les soins et ordonnances, les bilans et la liste des soins. Sur une nouvelle tablette : installez l'appli puis « Importer un fichier ».${store.get('patexp')?' Dernier envoi : '+esc(store.get('patexp')):''}</small><div class="plist admpl">${ps.map(([id,p])=>`<button class="prow" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span></button>`).join('')}</div></section>`;
 }
 function vPatients(){return vPatients0()+(window.pwaTools?pwaTools():'')}
 function vPatients0(){
@@ -1691,6 +1709,7 @@ document.addEventListener('click',e=>{
       w([{t:'del',path:'typesoins/'+el.dataset.id}]);S.openType=null;toast('Soin supprimé de la liste : '+x.nom);break;}
     case 'archive': {const d=S.date,go=()=>w([{t:'set',path:'archives/'+d,data:archiveData(d)}]).then(ok=>{if(ok)toast('Journée du '+fmtShort(d)+' archivée dans Admin')});
       if(S.archives&&S.archives[d])askConfirm('Cette journée est déjà archivée. Remplacer l\'archive par l\'état actuel ?',go,'Remplacer');else go();break;}
+    case 'patexp': patExport(el.dataset.m);break;
     case 'archview': openModal({pid:null,mode:'archview',d:el.dataset.d});break;
     case 'archst': {const x=M.a.passages[+el.dataset.i],nx={vu:'absent',absent:'non fait','non fait':'vu'};archKeep();x.statut=nx[x.statut]||'vu';drawModal();break;}
     case 'archbil': {const b=M.a.bilans[+el.dataset.i];archKeep();b.fait=!b.fait;drawModal();break;}

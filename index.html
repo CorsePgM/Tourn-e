@@ -421,7 +421,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 21:15"</script>
+<script>window.__BUILD="13/12 21:25"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -592,7 +592,7 @@ function tourOps(pid,d,to,c){
    Il n'apparaît ni dans la tournée du jour, ni dans la semaine, ni dans les plannings ;
    à l'export et à l'archive il compte comme fait, les jours où au moins un passage a été coché « vu ». */
 const isGhost=x=>!x.s.exceptionnel&&(x.sids||[x.sid]).some(id=>{const o=S.soins[id];return o&&o.ghost&&o.ghost[x.s.creneau||'Matin']});
-const dayWorked=(d,vus)=>visitesDu(d,'Toutes').some(x=>!isGhost(x)&&vus[x.id]===true);
+const dayWorked=(d,vus,rp)=>!!((rp!==undefined?rp:(S.dayR||{})[d])||{}).on||visitesDu(d,'Toutes').some(x=>!isGhost(x)&&vus[x.id]===true); /* journée travaillée : une coche « vu », ou faite par la remplaçante */
 function visitesDu(d,tournee){
   const wd=wdIdx(d);
   const list=Object.entries(S.soins).filter(([id,s])=>{
@@ -885,7 +885,7 @@ function vJour(){
 const TCPART={matin:['Matin','Midi'],soir:['Soir']};
 function tourParts(d,pt){ /* chaque passage compte : un patient vu 3 fois apparaît 3 fois ; matin = Matin + Midi, soir = Soir */
   const cr=TCPART[pt]||CRENEAUX,all=visitesDu(d,'Toutes').filter(x=>!isGhost(x)&&cr.includes(x.s.creneau||'Matin'));
-  const hid=tcHid(),it=x=>({id:x.s.patientId,vid:x.id,n:fullName(S.patients[x.s.patientId]),c:x.s.creneau||'Matin',h:x.s.heure||'',t:x.p.tournee||''});
+  const hid=BIG.matches?{}:tcHid(),it=x=>({id:x.s.patientId,vid:x.id,n:fullName(S.patients[x.s.patientId]),c:x.s.creneau||'Matin',h:x.s.heure||'',t:x.p.tournee||''});
   const part=t=>all.filter(x=>(x.p.tournee||'')===t&&S.patients[x.s.patientId]&&!hid[x.id]).map(it);
   const cache=all.filter(x=>hid[x.id]&&S.patients[x.s.patientId]).map(it);
   const bil=Object.values(S.bilans).filter(x=>x.date===d&&S.patients[x.patientId]&&(!pt||((x.heure||'')<'15:00')===(pt==='matin'))).sort((x,y)=>String(x.heure||'99').localeCompare(String(y.heure||'99')))
@@ -915,7 +915,7 @@ function drawTC(){
     <div class="tclist">${L.map(({id,n,c:cr},i)=>{const on=TC.sel&&TC.sel.k===k&&TC.sel.i===i,def=defTour(id,cr)||'',mv=k!=='Sans tournée'&&def!==k;
       const sub='';
       return `${sub}<div class="tcitem ${on?'on':''}"><button class="tcname ${tclass(k)} ${mv?'moved':''}" data-tc="sel" data-k="${esc(k)}" data-i="${i}" aria-expanded="${on}">${esc(n)}<span class="tch">${esc(TC.L[k][i].h||'--:--')}</span>${mv?`<small>basculé${def?' · d\'habitude en '+esc(def):''}</small>`:''}</button>
-      ${on?(()=>{const nb=visitesDu(TC.d,'Toutes').filter(v=>v.s.patientId===id).length;return `<div class="tcmenu">${['Montagne','Plaine'].filter(t=>t!==k).map(t=>nb>1?`<button class="btn" data-tc="move" data-to="${t}" data-one="1">Passer en ${t} : ce passage (${esc(cr.toLowerCase())})</button><button class="btn" data-tc="move" data-to="${t}">Passer en ${t} : toute la journée</button>`:`<button class="btn" data-tc="move" data-to="${t}" data-one="1">Passer en ${t}</button>`).join('')}<button class="btn ghost" data-tc="hide">📁 Dossier caché</button></div>`})():''}</div>`}).join('')||'<div class="tcnone">Personne</div>'}</div></section>`};
+      ${on?(()=>{const nb=visitesDu(TC.d,'Toutes').filter(v=>v.s.patientId===id).length;return `<div class="tcmenu">${['Montagne','Plaine'].filter(t=>t!==k).map(t=>nb>1?`<button class="btn" data-tc="move" data-to="${t}" data-one="1">Passer en ${t} : ce passage (${esc(cr.toLowerCase())})</button><button class="btn" data-tc="move" data-to="${t}">Passer en ${t} : toute la journée</button>`:`<button class="btn" data-tc="move" data-to="${t}" data-one="1">Passer en ${t}</button>`).join('')}${BIG.matches?'':'<button class="btn ghost" data-tc="hide">📁 Dossier caché</button>'}</div>`})():''}</div>`}).join('')||'<div class="tcnone">Personne</div>'}</div></section>`};
   const st=c.querySelector('.sheet'),y=st?st.scrollTop:0;
   c.innerHTML=`<div class="overlay" style="z-index:30" data-tc="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Planning tournée">
     <div class="head"><h2>Planning tournée ${TC.part==='soir'?'soir':'matin'}</h2><button class="iconbtn" data-tc="close" aria-label="Fermer">${ICON.close}</button></div>
@@ -923,8 +923,8 @@ function drawTC(){
     <div style="font-size:.85rem;color:var(--muted)">Touchez un patient pour changer ce passage (ou toute sa journée) de tournée.</div>
     ${keys.map(sec).join('')}
     ${TC.bil.length?`<section class="tcsec"><div class="tchead"><b>BILANS</b><em>${TC.bil.length}</em></div><div class="tclist">${TC.bil.map(n=>`<div class="tcname static">${esc(n)}</div>`).join('')}</div></section>`:''}
-    <button class="tchidbtn" data-tc="showhid" aria-expanded="${TC.showH}">📁 Dossier caché <em>${TC.H.length}</em><span>${TC.showH?'▲':'▼'}</span></button>
-    ${TC.showH?`<div class="tclist tchidlist">${TC.H.map((x,i)=>{const on=TC.sel&&TC.sel.k==='Caché'&&TC.sel.i===i;
+    ${BIG.matches?'':`<button class="tchidbtn" data-tc="showhid" aria-expanded="${TC.showH}">📁 Dossier caché <em>${TC.H.length}</em><span>${TC.showH?'▲':'▼'}</span></button>`}
+    ${TC.showH&&!BIG.matches?`<div class="tclist tchidlist">${TC.H.map((x,i)=>{const on=TC.sel&&TC.sel.k==='Caché'&&TC.sel.i===i;
       return `<div class="tcitem ${on?'on':''}"><button class="tcname hid ${tclass(x.t)}" data-tc="sel" data-k="Caché" data-i="${i}" aria-expanded="${on}">${esc(x.n)}<span class="tch">${esc(x.h||'--:--')}</span><small>${esc(x.c)}${x.t?' · '+esc(x.t):''}</small></button>
       ${on?`<div class="tcmenu"><button class="btn" data-tc="unhide">Sortir du dossier caché</button></div>`:''}</div>`}).join('')||'<div class="tcnone">Le dossier caché est vide.</div>'}</div>`:''}
     <div class="tcbtns"><button class="btn" data-tc="copy">${ICON.copy} Copier tout</button><button class="btn ghost" data-tc="undo" ${Object.keys(TC.orig).length?'':'disabled'}>Annuler tous les changements</button></div></div></div>`;
@@ -1398,7 +1398,7 @@ async function loadExportDays(){
   m.vus=map; m.rempl=rmap; m.days=[]; m.checked={};
   for(let d=m.from;d<=m.to;d=addDays(d,1)){
     const v=visitesDu(d,'Toutes'),vu=map[d]||{};
-    const wk=dayWorked(d,vu),nVu=v.filter(x=>vu[x.id]===true||(wk&&isGhost(x))).length,nAbs=v.filter(x=>vu[x.id]==='absent').length;
+    const wk=dayWorked(d,vu,rmap[d]),nVu=v.filter(x=>vu[x.id]===true||(wk&&isGhost(x))).length,nAbs=v.filter(x=>vu[x.id]==='absent').length;
     m.days.push({d,tot:v.length,nVu,nAbs}); m.checked[d]=nVu>0;
   }
   drawModal();
@@ -1419,7 +1419,7 @@ function buildWorkbook(dates){
   /* seuls les passages cochés « vu » et les bilans faits sont exportés */
   const X=window.XLSX, wb=X.utils.book_new(), sheets=[];
   dates.forEach(d=>{
-    const vu=M.vus[d]||{},wk=dayWorked(d,vu),v=visitesDu(d,'Toutes').filter(x=>vu[x.id]===true||(wk&&isGhost(x)));
+    const vu=M.vus[d]||{},wk=dayWorked(d,vu,(M.rempl||{})[d]),v=visitesDu(d,'Toutes').filter(x=>vu[x.id]===true||(wk&&isGhost(x)));
     const rows=v.map(x=>[x.s.creneau||'',fullName(x.p),x.p.tournee||'',(x.s.soins||[]).filter(Boolean).join(' + '),x.s.exceptionnel?'Exceptionnel':'Habituel']);
     const bl=Object.values(S.bilans).filter(b=>b.date===d&&b.fait);
     bl.forEach(b=>{const p=S.patients[b.patientId]||{};rows.push([b.heure||'',fullName(p),tourOf(b.patientId,d)||'','Bilan'+(b.detail?' : '+b.detail:''),'Bilan'])});

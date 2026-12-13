@@ -402,7 +402,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 18:50"</script>
+<script>window.__BUILD="13/12 18:55"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -801,7 +801,9 @@ const tourneeSeg=(k,cur)=>seg(k,[['Toutes'],['Plaine','<i class="dot plaine"></i
 function loading(){return `<div class="empty"><b>Chargement de la tournée…</b><span>Les patients et les soins arrivent.</span></div>`}
 function offline(){return `<div class="empty"><b>Données inaccessibles</b><span>Connectez-vous à Internet une première fois pour charger la tournée.</span></div>`}
 function ready(){return ['patients','soins'].every(k=>S.loaded.has(k))}
+const HIDE_EX_TAB=true; /* tablette : encart « Données d'exemple » masqué à la demande ; remettre false pour le réafficher */
 function exempleBanner(){
+  if(HIDE_EX_TAB&&BIG.matches) return '';
   if(!S.config.exemple||!S.canWrite) return '';
   return `<div class="banner info" id="exb"><h3>Données d'exemple</h3><p>Les patients affichés sont fictifs, repris de votre feuille. Remplacez-les par les vrais quand vous êtes prêt.</p>
   ${S.confirmReset?`<div class="confirm"><b>Tout effacer ?</b><span>Patients, soins, bilans, passages et courses seront supprimés.</span><div class="formbtns"><button class="btn ghost" data-act="resetno">Annuler</button><button class="btn danger" data-act="resetyes">Tout effacer</button></div></div>`

@@ -416,7 +416,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 20:20"</script>
+<script>window.__BUILD="13/12 20:25"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -1250,7 +1250,8 @@ function viewPatient(id,p){
   const ss=Object.entries(S.soins).filter(([,s])=>s.patientId===id&&!s.exceptionnel).sort((a,b)=>CRENEAUX.indexOf(a[1].creneau)-CRENEAUX.indexOf(b[1].creneau));
   const bl=Object.entries(S.bilans).filter(([,b])=>b.patientId===id).sort((a,b)=>String(b[1].date).localeCompare(a[1].date));
   const addr=[p.adresse,p.commune].filter(Boolean).join(', ');
-  let h=`<div style="display:flex;gap:6px;flex-wrap:wrap">${p.tournee?`<span class="tag ${tclass(p.tournee)}">Tournée ${esc(p.tournee)}</span>`:''}${Object.entries(p.tparC||{}).map(([c,t])=>`<span class="tag ${tclass(t)}">${esc(c)} : ${esc(t)}</span>`).join('')}</div>
+  const big=BIG.matches;
+  let h=(big&&S.canWrite?'<div><button class="btn ghost" data-act="editp">Modifier la fiche</button></div>':'')+`<div style="display:flex;gap:6px;flex-wrap:wrap">${p.tournee?`<span class="tag ${tclass(p.tournee)}">Tournée ${esc(p.tournee)}</span>`:''}${Object.entries(p.tparC||{}).map(([c,t])=>`<span class="tag ${tclass(t)}">${esc(c)} : ${esc(t)}</span>`).join('')}</div>
   <dl class="info">
     <dt>Adresse</dt><dd>${esc(addr)||'—'}${mapsUrl(p)?` · <a href="${esc(mapsUrl(p))}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Y aller</a>`:''}</dd>
     <dt>Plus code</dt><dd>${p.gps?`<span class="tel" style="color:var(--ink)">${esc(p.gps)}</span>`:'—'}</dd>
@@ -1261,7 +1262,7 @@ function viewPatient(id,p){
     <dt>Médecin</dt><dd>${esc(p.medecin)||'—'}</dd>
     <dt>Remarques</dt><dd>${esc(p.remarques)||'—'}</dd>
   </dl>`;
-  h+=`<div class="formbtns" style="justify-content:flex-start;align-items:center;gap:16px">${S.canWrite?'<button class="btn ghost" data-act="editp">Modifier la fiche</button>':''}${docBtns(id)}</div>`;
+  h+=`<div class="formbtns" style="justify-content:flex-start;align-items:center;gap:16px">${S.canWrite&&!big?'<button class="btn ghost" data-act="editp">Modifier la fiche</button>':''}${docBtns(id)}</div>`;
   h+=`<div class="card"><h2>Soins ${S.canWrite?'<button class="linkbtn" data-act="newsoin">+ Ajouter un soin</button>':''}</h2>`;
   h+=ss.length?ss.map(([sid,s])=>{const o=ordo(s);return `<div class="soinitem">
     <div class="row"><b>${esc((s.soins||[]).filter(Boolean).join(' + ')||'Soin')}</b>${S.canWrite?`<button class="linkbtn" data-act="editsoin" data-id="${sid}">Modifier</button>`:''}</div>

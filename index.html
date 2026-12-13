@@ -418,7 +418,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="13/12 20:50"</script>
+<script>window.__BUILD="13/12 21:00"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -966,6 +966,12 @@ function soinHourOps(x,c,h,fix,acc){ /* fix : 'set' heure fixée, 'clear' enlèv
   return own?accOps(acc):[];
 }
 const accOps=acc=>Object.entries(acc).map(([id,data])=>({t:'update',path:'soins/'+id,data}));
+/* seulement le jour affiché : chaque passage reçoit son quart d'heure pour ce jour (les soins et les autres jours ne changent pas) */
+function resetHoursDay(){
+  const d=S.date,all=visitesDu(d,'Toutes'),rk={},ops=[];
+  all.forEach(x=>{const c=x.s.creneau||'Matin',k=(x.p.tournee||'')+'|'+c,r=rk[k]=(k in rk?rk[k]+1:0);ops.push({t:'heure',date:d,id:x.id,val:fromMin(toMin(BASE[c]||'06:00')+15*r)})});
+  if(ops.length)w(ops).then(ok=>{if(ok)toast('Horaires remis en quarts d\'heure pour le '+fmtShort(d)+' seulement.')});
+}
 function resetHours(){
   const d=S.date,all=visitesDu(d,'Toutes'),rk={},ops=[],acc={};
   all.forEach(x=>{const c=x.s.creneau||'Matin',k=(x.p.tournee||'')+'|'+c,r=rk[k]=(k in rk?rk[k]+1:0);
@@ -1230,6 +1236,10 @@ function drawModal(){
     ${ed?`<div class="card"><label class="field"><span>Remplaçante (prénom, vide si aucune)</span><input type="text" id="ar_rempl" value="${esc(a.rempl&&a.rempl!=='oui'?a.rempl:a.rempl==='oui'?'':'')}" placeholder="${a.rempl==='oui'?'Remplaçante (prénom non indiqué)':'Aucune'}" autocomplete="off" autocapitalize="words"></label><label class="field"><span>Transmission</span><textarea id="ar_trans" rows="3">${esc(a.transmission||'')}</textarea></label></div>`
       :`${a.transmission?`<div class="card"><h2>Transmission</h2><p style="white-space:pre-line;margin:0">${esc(a.transmission)}</p></div>`:''}`}
     <div class="formbtns" style="justify-content:space-between">${ed?`<button type="button" class="btn ghost" style="color:var(--bad)" data-act="archdel" data-d="${M.d}">Supprimer l'archive</button>`:'<span></span>'}<span style="display:flex;gap:8px"><button type="button" class="btn ghost" data-act="close">${ed?'Annuler':'Fermer'}</button>${ed?'<button type="button" class="btn" data-act="archsave">Enregistrer les modifications</button>':''}</span></div>`}
+  else if(M.mode==='resetchoice'){title='Remettre les horaires en quarts d\'heure';
+    body=`<span>Les passages gardent l'ordre actuel et repartent du début de chaque créneau, de quart d'heure en quart d'heure. Les heures changées à la main sont effacées.</span>
+    <div class="pluslist"><button type="button" class="btn ghost plusit" data-act="resetday"><span aria-hidden="true">📅</span>Seulement pour ce jour (${esc(fmtLong(S.date))})</button><button type="button" class="btn ghost plusit" data-act="resetall"><span aria-hidden="true">🔁</span>Pour tous les jours</button></div>
+    <div class="formbtns"><button type="button" class="btn ghost" data-act="close">Annuler</button></div>`}
   else if(M.mode==='rotmenu'){title='ROT';const it=(a,ic,l)=>`<button type="button" class="btn ghost plusit" data-act="${a}"><span aria-hidden="true">${ic}</span>${l}</button>`;
     body=`<div class="pluslist">${it('rotview','🔄',(S.rot?'Masquer':'Voir')+' la rotation des semaines')}${it('remplcal','📅','Jours de remplacement')}</div>`}
   else if(M.mode==='remplcal'){title='Jours de remplacement';const m0=M.month,y=+m0.slice(0,4),mo=+m0.slice(5,7)-1,first=new Date(y,mo,1),nd=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7;
@@ -1732,6 +1742,8 @@ document.addEventListener('click',e=>{
     case 'remplm': {const pn=val('rc_pn'),d=parse(M.month);d.setMonth(d.getMonth()+ +el.dataset.n);M.month=iso(d).slice(0,8)+'01';M.pn=pn;drawModal();break;}
     case 'rempltog': {if(!S.canWrite)break;if(document.activeElement)document.activeElement.blur();const d=el.dataset.d,r=(S.dayR||{})[d]||{},on=!r.on;M.pn=val('rc_pn');
       w([{t:'rempl',date:d,val:{on,prenom:on?(r.prenom||M.pn||''):(r.prenom||''),trans:r.trans||''}}]).then(()=>{if(M&&M.mode==='remplcal')drawModal()});break;}
+    case 'resetday': closeModal();resetHoursDay();break;
+    case 'resetall': closeModal();resetHours();break;
     case 'opensoin': openModal({pid:el.dataset.pid,mode:'soin',sid:el.dataset.id});break;
     case 'newbilan': openModal({pid:M.pid,mode:'bilan'});break;
     case 'newbilanw': {const t=today();openModal({pid:null,mode:'bilan',date:(t>=S.week&&t<=addDays(S.week,6))?t:S.week});break;}
@@ -1753,7 +1765,7 @@ document.addEventListener('click',e=>{
       const done=()=>toast('Numéro copié : '+n+'. Si l\'appel ne se lance pas, collez-le dans votre téléphone.');
       try{navigator.clipboard.writeText(n).then(done,()=>toast('Numéro : '+n))}catch(_){toast('Numéro : '+n)}
       break;}
-    case 'resethours': askConfirm('Remettre tous les horaires en quarts d\'heure, dans l\'ordre actuel ? Les heures changées à la main seront effacées, pour tous les jours.',resetHours,'Remettre');break;
+    case 'resethours': if(BIG.matches){openModal({pid:null,mode:'resetchoice'});break} askConfirm('Remettre tous les horaires en quarts d\'heure, dans l\'ordre actuel ? Les heures changées à la main seront effacées, pour tous les jours.',resetHours,'Remettre');break;
     case 'transtoggle': {const t=document.getElementById('f_trans');if(t)saveTrans(t.value,true,t.dataset.date);S.transOpen=!S.transOpen;render();
       if(S.transOpen)setTimeout(()=>{const x=document.getElementById('f_trans');if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}},60);break;}
     case 'sethour': openHourPick(el.dataset.id);break;

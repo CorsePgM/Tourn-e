@@ -336,6 +336,18 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   nav.tabs button svg{width:18px;height:18px}
   main{padding-block:10px calc(56px + env(safe-area-inset-bottom,0px))}
 }
+/* Tablette en paysage (pas les téléphones couchés) : Tournée du jour sur toute la largeur */
+@media (orientation:landscape) and (min-width:1000px) and (min-height:600px){
+  body[data-tab="jour"] .wrap{max-width:1800px}
+  .jbig{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+  .jmain,.jside{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .jtop{display:grid;grid-template-columns:auto minmax(320px,1fr);gap:12px 20px;align-items:center}
+  .jtop .jsegs{flex-direction:row!important;flex-wrap:wrap;gap:8px 16px!important}
+  .jslots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:start}
+  /* colonnes plus étroites : le nom passe à la ligne au lieu d'être coupé */
+  .jslots .vname b{white-space:normal;line-height:1.2;font-size:1rem}
+  .jslots .grip{width:22px;margin-left:2px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -356,7 +368,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="12/11 23:06"</script>
+<script>window.__BUILD="13/12 15:10"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -712,6 +724,8 @@ function fitWeek(){
   if(wk.id==='roll'&&fs!==S.fs7){S.fs7=fs;store.set('fs7',String(fs))}
 }
 let fitT;const refit=()=>{clearTimeout(fitT);fitT=setTimeout(fitWeek,120)};window.addEventListener('resize',refit);if(window.visualViewport)window.visualViewport.addEventListener('resize',refit);
+const BIG=window.matchMedia('(orientation:landscape) and (min-width:1000px) and (min-height:600px)');
+try{BIG.addEventListener('change',()=>{if(S.tab==='jour')render()})}catch(e){}
 try{LAND.addEventListener('change',()=>{window.scrollTo(0,0);S.rollTo=S.week;setTimeout(render,150)})}catch(e){}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitWeek);
 function parseGps(s){
@@ -767,34 +781,36 @@ function vJour(){
   const list=all.filter(v=>S.vuFilter==='tous'||(S.vuFilter==='vus'?S.vus[v.id]===true:!S.vus[v.id]));
   const al=alertes(), nbBad=al.filter(a=>a.o.k==='bad').length;
   const bil=Object.entries(S.bilans).filter(([,b])=>b.date===S.date).filter(([,b])=>S.tournee==='Toutes'||tourOf(b.patientId,S.date)===S.tournee).sort((a,b)=>String(a[1].heure||'99').localeCompare(String(b[1].heure||'99')));
-  let h=exempleBanner();
-  h+=vTaches();
+  const ex=exempleBanner(),ta=vTaches();
   const sum=`<div class="summary"><div><div class="count">${nbVu}<span> / ${all.length}</span></div><div class="lbl">passages faits${nbAbs?` · <b style="color:var(--warn)">${nbAbs} absent${nbAbs>1?'s':''}</b>`:''}${S.tournee!=='Toutes'?' · '+esc(S.tournee):''}</div></div>
     ${al.length?`<button class="alertchip ${nbBad?'bad':''}" data-act="goalerts">⚠ ${al.length} ordonnance${al.length>1?'s':''}</button>`:'<span class="status ok">Ordonnances à jour</span>'}
     <div class="bar"><i style="width:${all.length?Math.round((nbVu+nbAbs)/all.length*100):0}%"></i></div></div>`;
-  h+=`<div style="display:flex;flex-direction:column;gap:8px">${tourneeSeg('tournee',S.tournee)}${seg('vuFilter',[['tous','Tous'],['avoir','À voir'],['vus','Vus']],S.vuFilter)}</div>`;
-  if(bil.length) h+=`<div class="banner"><h3>Bilans du jour</h3>${bil.map(([id,b])=>`<label class="checkrow bilrow ${b.fait?'done':''}"><input type="checkbox" data-act="bilan" data-id="${id}" ${b.fait?'checked':''} ${S.canWrite?'':'disabled'}>${bhSelect(id,b.heure)}<span class="t"><b>${esc(fullName(S.patients[b.patientId]))}</b>${b.detail?' · '+esc(b.detail):''}</span></label>`).join('')}</div>`;
-  if(!all.length) h+=`<div class="empty"><b>Aucun passage prévu</b><span>Rien n'est programmé ce ${esc(fmtLong(S.date))}${S.tournee!=='Toutes'?' sur la tournée '+esc(S.tournee):''}.</span></div>`;
-  else if(!list.length) h+=`<div class="empty"><b>${S.vuFilter==='vus'?'Aucun patient vu pour l\'instant':'Tous les patients ont été vus'}</b></div>`;
+  const segs=`<div class="jsegs" style="display:flex;flex-direction:column;gap:8px">${tourneeSeg('tournee',S.tournee)}${seg('vuFilter',[['tous','Tous'],['avoir','À voir'],['vus','Vus']],S.vuFilter)}</div>`;
+  const bilH=!bil.length?'':`<div class="banner"><h3>Bilans du jour</h3>${bil.map(([id,b])=>`<label class="checkrow bilrow ${b.fait?'done':''}"><input type="checkbox" data-act="bilan" data-id="${id}" ${b.fait?'checked':''} ${S.canWrite?'':'disabled'}>${bhSelect(id,b.heure)}<span class="t"><b>${esc(fullName(S.patients[b.patientId]))}</b>${b.detail?' · '+esc(b.detail):''}</span></label>`).join('')}</div>`;
+  let empty='';
+  if(!all.length) empty=`<div class="empty"><b>Aucun passage prévu</b><span>Rien n'est programmé ce ${esc(fmtLong(S.date))}${S.tournee!=='Toutes'?' sur la tournée '+esc(S.tournee):''}.</span></div>`;
+  else if(!list.length) empty=`<div class="empty"><b>${S.vuFilter==='vus'?'Aucun patient vu pour l\'instant':'Tous les patients ont été vus'}</b></div>`;
+  let slots='';
   CRENEAUX.forEach(c=>{
     const items=list.filter(v=>(v.s.creneau||'Matin')===c); if(!items.length) return;
     const tot=all.filter(v=>(v.s.creneau||'Matin')===c);
-    h+=`<section class="slot"><h2>${c} <em>${tot.filter(v=>S.vus[v.id]===true).length}/${tot.length}</em></h2>${items.map(visitCard).join('')}</section>`;
+    slots+=`<section class="slot"><h2>${c} <em>${tot.filter(v=>S.vus[v.id]===true).length}/${tot.length}</em></h2>${items.map(visitCard).join('')}</section>`;
   });
-  if(S.canWrite) h+='<div class="exportcta"><button class="btn ghost addimp" data-act="addimprevu">＋ Ajouter un passage imprévu</button></div>';
-  if(all.length&&S.canWrite) h+='<div class="hint">Touchez la case pour « vu », restez appuyé pour « absent ».</div>';
-  h+=sum;
+  const imp=!S.canWrite?'':'<div class="exportcta"><button class="btn ghost addimp" data-act="addimprevu">＋ Ajouter un passage imprévu</button></div>';
+  const hint=!(all.length&&S.canWrite)?'':'<div class="hint">Touchez la case pour « vu », restez appuyé pour « absent ».</div>';
+  let tail='';
   {const r=(S.dayR||{})[S.date]||{};
    /* transmission du jour (texte libre), gardée avec la journée */
    const tr=r.trans||'';
-   h+=`<section class="card trans"><button class="transbtn" data-act="transtoggle" aria-expanded="${!!S.transOpen}">📝 <b>Transmission</b>${tr&&!S.transOpen?`<span class="transprev">${esc(tr.split('\n')[0].slice(0,60))}${tr.length>60||tr.includes('\n')?'…':''}</span>`:''}<span class="chev">${S.transOpen?'▲':'▼'}</span></button>
+   tail+=`<section class="card trans"><button class="transbtn" data-act="transtoggle" aria-expanded="${!!S.transOpen}">📝 <b>Transmission</b>${tr&&!S.transOpen?`<span class="transprev">${esc(tr.split('\n')[0].slice(0,60))}${tr.length>60||tr.includes('\n')?'…':''}</span>`:''}<span class="chev">${S.transOpen?'▲':'▼'}</span></button>
      ${S.transOpen?`<textarea id="f_trans" data-date="${S.date}" rows="5" placeholder="Notez ici les transmissions du jour…" ${S.canWrite?'':'disabled'}>${esc(tr)}</textarea><small class="gpshint">Enregistré automatiquement, pour le ${esc(fmtLong(S.date))}.</small>`:''}</section>`;
-   h+=`<section class="card rempl"><label class="checkrow"><input type="checkbox" id="f_remplon" ${r.on?'checked':''} ${S.canWrite?'':'disabled'}><span class="t"><b>Journée faite par une remplaçante</b></span></label>
+   tail+=`<section class="card rempl"><label class="checkrow"><input type="checkbox" id="f_remplon" ${r.on?'checked':''} ${S.canWrite?'':'disabled'}><span class="t"><b>Journée faite par une remplaçante</b></span></label>
      ${r.on?`<label class="field"><span>Prénom de la remplaçante</span><input type="text" id="f_remplnom" value="${esc(r.prenom||'')}" placeholder="Ex. Julie" autocomplete="off" autocapitalize="words" ${S.canWrite?'':'disabled'}></label>`:''}</section>`;}
-  if(S.canWrite&&all.length)h+=`<div class="exportcta"><button class="btn ghost" data-act="resethours">Remettre les horaires en quarts d'heure</button></div>`;
-  h+=exportCta();
-  h+=`<div class="exportcta tcbtnrow"><button class="btn ghost" data-act="copytour" data-part="matin">${ICON.copy} Planning tournée matin</button><button class="btn ghost" data-act="copytour" data-part="soir">${ICON.copy} Planning tournée soir</button></div>`;
-  return h;
+  const reset=!(S.canWrite&&all.length)?'':`<div class="exportcta"><button class="btn ghost" data-act="resethours">Remettre les horaires en quarts d'heure</button></div>`;
+  const exp=exportCta(), copy=`<div class="exportcta tcbtnrow"><button class="btn ghost" data-act="copytour" data-part="matin">${ICON.copy} Planning tournée matin</button><button class="btn ghost" data-act="copytour" data-part="soir">${ICON.copy} Planning tournée soir</button></div>`;
+  /* tablette en paysage : créneaux en colonnes, le reste dans une colonne à droite */
+  if(BIG.matches) return `<div class="jbig"><div class="jmain"><div class="jtop">${segs}${sum}</div>${empty}<div class="jslots">${slots}</div></div><aside class="jside">${ex}${bilH}${ta}${imp}${hint}${tail}${reset}${exp}${copy}</aside></div>`;
+  return ex+ta+segs+bilH+empty+slots+imp+hint+sum+tail+reset+exp+copy;
 }
 /* liste pour la collègue : noms des patients, Montagne puis Plaine, chacun une seule fois ; les bilans à la fin */
 const TCPART={matin:['Matin','Midi'],soir:['Soir']};

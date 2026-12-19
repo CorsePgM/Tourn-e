@@ -421,7 +421,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 00:40"</script>
+<script>window.__BUILD="20/12 00:50"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -647,7 +647,7 @@ function render(){
   document.getElementById('hdr').innerHTML=hdr();
   const pr=document.getElementById('roll'),prevSL=pr?pr.scrollLeft:null,prevRS=S._rrs;
   document.getElementById('view').innerHTML=S.dbState==='none'&&!ready()?offline():(S.tab==='jour'?vJour():S.tab==='semaine'?vSemaine():S.tab==='soins'&&BIG.matches?vSoins():S.tab==='admin'&&BIG.matches?vAdmin():vPatients());
-  fitWeek();
+  fitWeek();fillDBoxes();
   const r=document.getElementById('roll');
   if(r){const cw=colW(r);
     if(S.rollTo){r.scrollLeft=diffDays(S.rs,S.rollTo)*cw;S.rollTo=null}
@@ -1149,7 +1149,7 @@ function vAdmin(){
     ${patDue()?`<div class="banner warn patdue"><b>Fin de mois : sauvegarde des patients à envoyer</b><span>Touchez « Envoyer par mail », puis choisissez Gmail et l'adresse de votre femme.</span></div>`:''}
     <div class="formbtns" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ${patDue()?'':'ghost'}" data-act="patexp" data-m="share">📧 Envoyer par mail</button><button class="btn ghost" data-act="patexp" data-m="save">⬇ Exporter le fichier</button>
     <label class="btn ghost" style="cursor:pointer">⬆ Importer un fichier<input type="file" id="pwa_import" accept="application/json,.json,text/plain,.txt" hidden></label></div>
-    <small class="gpshint">Le fichier contient toutes les fiches (adresse, téléphones, point GPS, accès, médecin, remarques), tous les soins et ordonnances, les bilans et la liste des soins. Sur une nouvelle tablette : installez l'appli puis « Importer un fichier ».${store.get('patexp')?' Dernier envoi : '+esc(store.get('patexp')):''}</small><div class="plist admpl">${ps.map(([id,p])=>`<button class="prow" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span></button>`).join('')}</div></section>`;
+    <small class="gpshint">Le fichier contient toutes les fiches (adresse, téléphones, point GPS, accès, médecin, remarques), tous les soins et ordonnances, les bilans et la liste des soins. Sur une nouvelle tablette : installez l'appli puis « Importer un fichier ».${store.get('patexp')?' Dernier envoi : '+esc(store.get('patexp')):''}</small><div class="plist admpl">${ps.map(([id,p])=>`<button class="prow" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span></button>`).join('')}</div></section>${cvMutCard(ps)}`;
 }
 function vPatients(){return vPatients0()+(window.pwaTools&&!BIG.matches?pwaTools():'')} /* tablette : la sauvegarde est dans Admin */
 function vPatients0(){
@@ -1169,6 +1169,7 @@ function vPatients0(){
     const ss=Object.values(S.soins).filter(s=>s.patientId===id);
     const worst=ss.map(ordo).sort((a,b)=>rank[a.k]-rank[b.k])[0];
     return `<button class="prow ${p.inactif&&BIG.matches?'inact':''}" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}${p.inactif&&BIG.matches?' <span class="status none">Inactif</span>':''}</b><small>${esc(p.commune||'')}${ss.length?' · '+ss.length+' soin'+(ss.length>1?'s':''):' · aucun soin'}</small></span>${worst?`<span class="status ${worst.k}">${esc(worst.k==='ok'?'En cours':worst.k==='none'?worst.label:worst.label.split(' ·')[0])}</span>`:''}</button>`;}).join('')}</div>`;
+  h+=cvMutCard(ps);
   return h;
 }
 
@@ -1184,9 +1185,13 @@ const DOCS={db:null,
 /* pastille verte/rouge à côté de « Documents » dans la fiche patient */
 /* dossiers « Carte vitale » et « Mutuelle » : rangés dans la même base, sous la clé « P01#cv » / « P01#mut » */
 const DFOLD={cv:['Carte vitale','💳 Carte vitale','📷 Photo CV'],mut:['Mutuelle','🛡️ Mutuelle','📷 Photo mut.']};
-function fillDocDot(pid){pid=String(pid).split('#')[0];
-  for(const f in DFOLD){const box=document.getElementById('dbox_'+f);if(box)DOCS.count(pid+'#'+f).then(n=>{const k=esc(pid+'#'+f);
-    box.innerHTML=n?`<button class="linkbtn" data-act="docs" data-pid="${k}">${DFOLD[f][1]}</button>`:S.canWrite?`<label class="linkbtn" style="cursor:pointer">${DFOLD[f][2]}<input type="file" accept="image/*" capture="environment" data-photo="${k}" hidden></label>`:''},()=>{})}
+/* remplit chaque <span data-dbox="P01#cv"> : bouton du dossier s'il y a une photo, sinon bouton pour la prendre */
+function fillDBoxes(){document.querySelectorAll('[data-dbox]').forEach(box=>{const k=box.dataset.dbox,f=DFOLD[k.split('#')[1]];
+  DOCS.count(k).then(n=>{box.innerHTML=n?`<button class="linkbtn" data-act="docs" data-pid="${esc(k)}">${f[1]}</button>`:S.canWrite?`<label class="linkbtn" style="cursor:pointer">${f[2]}<input type="file" accept="image/*" capture="environment" data-photo="${esc(k)}" hidden></label>`:''},()=>{})})}
+const dboxes=id=>`<span data-dbox="${esc(id)}#cv"></span><span data-dbox="${esc(id)}#mut"></span>`;
+/* rubrique « Cartes vitales et mutuelles » (onglet Patients, et Admin sur la tablette) */
+const cvMutCard=ps=>ps.length?`<section class="card"><h2>Cartes vitales et mutuelles</h2><div>${ps.map(([id,p])=>`<div style="display:flex;align-items:center;gap:16px;padding:8px 0;border-top:1px solid var(--line)"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fullName(p))}</b>${dboxes(id)}</div>`).join('')}</div></section>`:'';
+function fillDocDot(pid){pid=String(pid).split('#')[0];fillDBoxes();
   const el=document.getElementById('docdot');if(!el)return;DOCS.count(pid).then(n=>{el.style.background=n?'var(--ok)':'var(--bad)';el.title=n?n+' document'+(n>1?'s':''):'Aucun document'},()=>{})}
 const photoBtn=pid=>S.canWrite?`<label class="linkbtn" style="cursor:pointer">📷 Photo<input type="file" accept="image/*" capture="environment" data-photo="${esc(pid)}" hidden></label>`:'';
 const folderBtn=(pid,dot)=>`<button class="linkbtn" data-act="docs" data-pid="${esc(pid)}">📁 ${dot?'Doc':'Documents'}${dot?' <i class="dot" id="docdot" style="width:10px;height:10px;vertical-align:middle;background:var(--line)"></i>':''}</button>`;
@@ -1226,7 +1231,7 @@ function docSave(d,msg){return DOCS.add(d).then(()=>{M.menu=null;if(msg)toast(ms
 /* ---------- fiche patient (feuille modale) ---------- */
 let M=null; // {pid, mode:'view'|'editp'|'soin'|'bilan', sid, confirm}
 function openModal(m){M=m;drawModal()}
-function closeModal(){M=null;document.getElementById('modal').innerHTML='';document.body.style.overflow=''}
+function closeModal(){M=null;document.getElementById('modal').innerHTML='';document.body.style.overflow='';fillDBoxes()}
 function drawModal(){
   if(!M){closeModal();return}
   document.body.style.overflow='hidden';
@@ -1295,7 +1300,7 @@ function viewPatient(id,p){
     <dt>Médecin</dt><dd>${esc(p.medecin)||'—'}</dd>
     <dt>Remarques</dt><dd>${esc(p.remarques)||'—'}</dd>
   </dl>`;
-  h+=`<div class="formbtns" style="justify-content:flex-start;align-items:center;gap:16px">${S.canWrite&&!big?'<button class="btn ghost" data-act="editp">Modifier la fiche</button>':''}${photoBtn(id)}<span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap">${folderBtn(id,true)}<span id="dbox_cv"></span><span id="dbox_mut"></span></span></div>`;
+  h+=`<div class="formbtns" style="justify-content:flex-start;align-items:center;gap:16px">${S.canWrite&&!big?'<button class="btn ghost" data-act="editp">Modifier la fiche</button>':''}${photoBtn(id)}<span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap">${folderBtn(id,true)}${dboxes(id)}</span></div>`;
   setTimeout(()=>fillDocDot(id));
   h+=`<div class="card"><h2>Soins ${S.canWrite?'<button class="linkbtn" data-act="newsoin">+ Ajouter un soin</button>':''}</h2>`;
   h+=ss.length?ss.map(([sid,s])=>{const o=ordo(s);return `<div class="soinitem">

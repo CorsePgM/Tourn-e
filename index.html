@@ -421,7 +421,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 00:25"</script>
+<script>window.__BUILD="20/12 00:30"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -1181,7 +1181,7 @@ const DOCS={db:null,
   add(d){return this.tx('readwrite',s=>s.put(d))},
   del(id){return this.tx('readwrite',s=>s.delete(id))},
   async delAll(pid){for(const d of await this.list(pid)) await this.del(d.id)}};
-/* téléphone uniquement : pastille verte/rouge à côté de « Documents » dans la fiche patient */
+/* pastille verte/rouge à côté de « Documents » dans la fiche patient */
 /* dossiers « Carte vitale » et « Mutuelle » : rangés dans la même base, sous la clé « P01#cv » / « P01#mut » */
 const DFOLD={cv:['Carte vitale','💳 Carte vitale','📷 Photo CV'],mut:['Mutuelle','🛡️ Mutuelle','📷 Photo mut.']};
 function fillDocDot(pid){pid=String(pid).split('#')[0];
@@ -1293,8 +1293,8 @@ function viewPatient(id,p){
     <dt>Médecin</dt><dd>${esc(p.medecin)||'—'}</dd>
     <dt>Remarques</dt><dd>${esc(p.remarques)||'—'}</dd>
   </dl>`;
-  h+=`<div class="formbtns" style="justify-content:flex-start;align-items:center;gap:16px">${S.canWrite&&!big?'<button class="btn ghost" data-act="editp">Modifier la fiche</button>':''}${docBtns(id,false,!big)}${big?'':'<span id="dbox_cv"></span><span id="dbox_mut"></span>'}</div>`;
-  if(!big) setTimeout(()=>fillDocDot(id));
+  h+=`<div class="formbtns" style="justify-content:flex-start;align-items:center;gap:16px">${S.canWrite&&!big?'<button class="btn ghost" data-act="editp">Modifier la fiche</button>':''}${docBtns(id,false,true)}<span id="dbox_cv"></span><span id="dbox_mut"></span></div>`;
+  setTimeout(()=>fillDocDot(id));
   h+=`<div class="card"><h2>Soins ${S.canWrite?'<button class="linkbtn" data-act="newsoin">+ Ajouter un soin</button>':''}</h2>`;
   h+=ss.length?ss.map(([sid,s])=>{const o=ordo(s);return `<div class="soinitem">
     <div class="row"><b>${esc((s.soins||[]).filter(Boolean).join(' + ')||'Soin')}</b>${S.canWrite?`<button class="linkbtn" data-act="editsoin" data-id="${sid}">Modifier</button>`:''}</div>

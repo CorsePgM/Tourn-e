@@ -421,7 +421,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="14/12 16:00"</script>
+<script>window.__BUILD="20/12 00:20"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -1177,10 +1177,13 @@ const DOCS={db:null,
   open(){return this.db||(this.db=new Promise((ok,ko)=>{const r=indexedDB.open('tournee-docs',1);r.onupgradeneeded=()=>r.result.createObjectStore('docs',{keyPath:'id'}).createIndex('pid','pid');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}))},
   async tx(mode,fn){const db=await this.open();return new Promise((ok,ko)=>{const t=db.transaction('docs',mode),r=fn(t.objectStore('docs'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>ko(t.error)})},
   list(pid){return this.tx('readonly',s=>s.index('pid').getAll(pid))},
+  count(pid){return this.tx('readonly',s=>s.index('pid').count(pid))},
   add(d){return this.tx('readwrite',s=>s.put(d))},
   del(id){return this.tx('readwrite',s=>s.delete(id))},
   async delAll(pid){for(const d of await this.list(pid)) await this.del(d.id)}};
-const docBtns=(pid,noFolder)=>(S.canWrite?`<label class="linkbtn" style="cursor:pointer">📷 Photo<input type="file" accept="image/*" capture="environment" data-photo="${esc(pid)}" hidden></label>`+(noFolder?`<label class="linkbtn" style="cursor:pointer">🖼️ Importer<input type="file" accept="image/*" multiple data-photo="${esc(pid)}" hidden></label>`:''):'')+(noFolder?'':`<button class="linkbtn" data-act="docs" data-pid="${esc(pid)}">📁 Documents</button>`);
+/* téléphone uniquement : pastille verte/rouge à côté de « Documents » dans la fiche patient */
+function fillDocDot(pid){const el=document.getElementById('docdot');if(!el)return;DOCS.count(pid).then(n=>{el.style.background=n?'var(--ok)':'var(--bad)';el.title=n?n+' document'+(n>1?'s':''):'Aucun document'},()=>{})}
+const docBtns=(pid,noFolder,dot)=>(S.canWrite?`<label class="linkbtn" style="cursor:pointer">📷 Photo<input type="file" accept="image/*" capture="environment" data-photo="${esc(pid)}" hidden></label>`+(noFolder?`<label class="linkbtn" style="cursor:pointer">🖼️ Importer<input type="file" accept="image/*" multiple data-photo="${esc(pid)}" hidden></label>`:''):'')+(noFolder?'':`<button class="linkbtn" data-act="docs" data-pid="${esc(pid)}">📁 Documents${dot?' <i class="dot" id="docdot" style="width:10px;height:10px;vertical-align:middle;background:var(--line)"></i>':''}</button>`);
 let DOCURLS=[],DOCLIST=[];
 /* ordre : « ord » une fois réorganisé, sinon par date (les plus récents d'abord ; une nouvelle photo arrive donc en tête) */
 const docKey=d=>d.ord!=null?d.ord:-Date.parse(d.date);
@@ -1285,7 +1288,8 @@ function viewPatient(id,p){
     <dt>Médecin</dt><dd>${esc(p.medecin)||'—'}</dd>
     <dt>Remarques</dt><dd>${esc(p.remarques)||'—'}</dd>
   </dl>`;
-  h+=`<div class="formbtns" style="justify-content:flex-start;align-items:center;gap:16px">${S.canWrite&&!big?'<button class="btn ghost" data-act="editp">Modifier la fiche</button>':''}${docBtns(id)}</div>`;
+  h+=`<div class="formbtns" style="justify-content:flex-start;align-items:center;gap:16px">${S.canWrite&&!big?'<button class="btn ghost" data-act="editp">Modifier la fiche</button>':''}${docBtns(id,false,!big)}</div>`;
+  if(!big) setTimeout(()=>fillDocDot(id));
   h+=`<div class="card"><h2>Soins ${S.canWrite?'<button class="linkbtn" data-act="newsoin">+ Ajouter un soin</button>':''}</h2>`;
   h+=ss.length?ss.map(([sid,s])=>{const o=ordo(s);return `<div class="soinitem">
     <div class="row"><b>${esc((s.soins||[]).filter(Boolean).join(' + ')||'Soin')}</b>${S.canWrite?`<button class="linkbtn" data-act="editsoin" data-id="${sid}">Modifier</button>`:''}</div>
@@ -1812,7 +1816,7 @@ document.addEventListener('change',e=>{
   if(el.id==='datepick'&&el.value){setDate(el.value);return}
   if(el.dataset.photo&&el.files&&el.files[0]){const pid=el.dataset.photo,fs=[...el.files];el.value='';
     Promise.all(fs.map(f=>DOCS.add({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),pid,date:new Date().toISOString(),blob:f})))
-      .then(()=>{toast(fs.length>1?fs.length+' documents rangés dans le dossier du patient':'Document rangé dans le dossier du patient');if(M&&M.mode==='docs'&&M.dpid===pid){M.vid=null;drawModal()}},()=>toast('Photo non enregistrée. Réessayez.'));return}
+      .then(()=>{toast(fs.length>1?fs.length+' documents rangés dans le dossier du patient':'Document rangé dans le dossier du patient');if(M&&M.mode==='docs'&&M.dpid===pid){M.vid=null;drawModal()}else fillDocDot(pid)},()=>toast('Photo non enregistrée. Réessayez.'));return}
   if(el.id==='f_cad'){const sem=el.value==='sem';document.getElementById('f_joursbox').hidden=!sem;document.getElementById('f_depbox').hidden=sem;return}
   if(el.id==='f_xcreneau'){const box=document.getElementById('f_xheures');if(box){const hs={};CRENEAUX.forEach(c=>{const i=document.getElementById('f_xh_'+c);if(i)hs[c]=i.value});box.innerHTML=xheuresFields(el.value.split('+'),hs)}return}
   if(el.id&&el.id.startsWith('f_jcon_')){const b=document.getElementById('f_jcd_'+el.id.slice(7));if(b)b.hidden=!el.checked;return}

@@ -421,7 +421,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 00:50"</script>
+<script>window.__BUILD="20/12 01:00"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -1184,13 +1184,13 @@ const DOCS={db:null,
   async delAll(pid){for(const d of await this.list(pid)) await this.del(d.id)}};
 /* pastille verte/rouge à côté de « Documents » dans la fiche patient */
 /* dossiers « Carte vitale » et « Mutuelle » : rangés dans la même base, sous la clé « P01#cv » / « P01#mut » */
-const DFOLD={cv:['Carte vitale','💳 Carte vitale','📷 Photo CV'],mut:['Mutuelle','🛡️ Mutuelle','📷 Photo mut.']};
+const DFOLD={cv:['Carte vitale','💳 Carte vitale','📷 Photo CV','💳 CV','📷 CV'],mut:['Mutuelle','🛡️ Mutuelle','📷 Photo mut.','🛡️ Mut.','📷 Mut.']};
 /* remplit chaque <span data-dbox="P01#cv"> : bouton du dossier s'il y a une photo, sinon bouton pour la prendre */
-function fillDBoxes(){document.querySelectorAll('[data-dbox]').forEach(box=>{const k=box.dataset.dbox,f=DFOLD[k.split('#')[1]];
-  DOCS.count(k).then(n=>{box.innerHTML=n?`<button class="linkbtn" data-act="docs" data-pid="${esc(k)}">${f[1]}</button>`:S.canWrite?`<label class="linkbtn" style="cursor:pointer">${f[2]}<input type="file" accept="image/*" capture="environment" data-photo="${esc(k)}" hidden></label>`:''},()=>{})})}
-const dboxes=id=>`<span data-dbox="${esc(id)}#cv"></span><span data-dbox="${esc(id)}#mut"></span>`;
+function fillDBoxes(){document.querySelectorAll('[data-dbox]').forEach(box=>{const k=box.dataset.dbox,f=DFOLD[k.split('#')[1]],c=box.hasAttribute('data-short')?2:0;
+  DOCS.count(k).then(n=>{box.innerHTML=n?`<button class="linkbtn" data-act="docs" data-pid="${esc(k)}">${f[1+c]}</button>`:S.canWrite?`<label class="linkbtn" style="cursor:pointer">${f[2+c]}<input type="file" accept="image/*" capture="environment" data-photo="${esc(k)}" hidden></label>`:''},()=>{})})}
+const dboxes=(id,sh)=>`<span data-dbox="${esc(id)}#cv"${sh?' data-short':''}></span><span data-dbox="${esc(id)}#mut"${sh?' data-short':''}></span>`;
 /* rubrique « Cartes vitales et mutuelles » (onglet Patients, et Admin sur la tablette) */
-const cvMutCard=ps=>ps.length?`<section class="card"><h2>Cartes vitales et mutuelles</h2><div>${ps.map(([id,p])=>`<div style="display:flex;align-items:center;gap:16px;padding:8px 0;border-top:1px solid var(--line)"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fullName(p))}</b>${dboxes(id)}</div>`).join('')}</div></section>`:'';
+const cvMutCard=ps=>ps.length?`<section class="card"><h2>Cartes vitales et mutuelles</h2><div>${ps.map(([id,p])=>`<div style="display:flex;align-items:center;gap:${BIG.matches?16:10}px;padding:8px 0;border-top:1px solid var(--line)"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fullName(p))}</b>${dboxes(id,!BIG.matches)}</div>`).join('')}</div></section>`:'';
 function fillDocDot(pid){pid=String(pid).split('#')[0];fillDBoxes();
   const el=document.getElementById('docdot');if(!el)return;DOCS.count(pid).then(n=>{el.style.background=n?'var(--ok)':'var(--bad)';el.title=n?n+' document'+(n>1?'s':''):'Aucun document'},()=>{})}
 const photoBtn=pid=>S.canWrite?`<label class="linkbtn" style="cursor:pointer">📷 Photo<input type="file" accept="image/*" capture="environment" data-photo="${esc(pid)}" hidden></label>`:'';

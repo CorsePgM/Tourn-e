@@ -421,7 +421,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 00:20"</script>
+<script>window.__BUILD="20/12 00:25"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -1182,7 +1182,12 @@ const DOCS={db:null,
   del(id){return this.tx('readwrite',s=>s.delete(id))},
   async delAll(pid){for(const d of await this.list(pid)) await this.del(d.id)}};
 /* téléphone uniquement : pastille verte/rouge à côté de « Documents » dans la fiche patient */
-function fillDocDot(pid){const el=document.getElementById('docdot');if(!el)return;DOCS.count(pid).then(n=>{el.style.background=n?'var(--ok)':'var(--bad)';el.title=n?n+' document'+(n>1?'s':''):'Aucun document'},()=>{})}
+/* dossiers « Carte vitale » et « Mutuelle » : rangés dans la même base, sous la clé « P01#cv » / « P01#mut » */
+const DFOLD={cv:['Carte vitale','💳 Carte vitale','📷 Photo CV'],mut:['Mutuelle','🛡️ Mutuelle','📷 Photo mut.']};
+function fillDocDot(pid){pid=String(pid).split('#')[0];
+  for(const f in DFOLD){const box=document.getElementById('dbox_'+f);if(box)DOCS.count(pid+'#'+f).then(n=>{const k=esc(pid+'#'+f);
+    box.innerHTML=n?`<button class="linkbtn" data-act="docs" data-pid="${k}">${DFOLD[f][1]}</button>`:S.canWrite?`<label class="linkbtn" style="cursor:pointer">${DFOLD[f][2]}<input type="file" accept="image/*" capture="environment" data-photo="${k}" hidden></label>`:''},()=>{})}
+  const el=document.getElementById('docdot');if(!el)return;DOCS.count(pid).then(n=>{el.style.background=n?'var(--ok)':'var(--bad)';el.title=n?n+' document'+(n>1?'s':''):'Aucun document'},()=>{})}
 const docBtns=(pid,noFolder,dot)=>(S.canWrite?`<label class="linkbtn" style="cursor:pointer">📷 Photo<input type="file" accept="image/*" capture="environment" data-photo="${esc(pid)}" hidden></label>`+(noFolder?`<label class="linkbtn" style="cursor:pointer">🖼️ Importer<input type="file" accept="image/*" multiple data-photo="${esc(pid)}" hidden></label>`:''):'')+(noFolder?'':`<button class="linkbtn" data-act="docs" data-pid="${esc(pid)}">📁 Documents${dot?' <i class="dot" id="docdot" style="width:10px;height:10px;vertical-align:middle;background:var(--line)"></i>':''}</button>`);
 let DOCURLS=[],DOCLIST=[];
 /* ordre : « ord » une fois réorganisé, sinon par date (les plus récents d'abord ; une nouvelle photo arrive donc en tête) */
@@ -1234,7 +1239,7 @@ function drawModal(){
     <small class="gpshint">La note est ajoutée à la fin des remarques du patient, avec la date du jour.</small>
     <div class="err" id="ferr" hidden></div>
     <div class="formbtns"><button type="button" class="btn ghost" data-act="close">Annuler</button><button class="btn">Ajouter la note</button></div></form>`}
-  else if(M.mode==='docs'){title='Documents · '+fullName(S.patients[M.dpid]||{});body=`<div id="docgrid">Chargement…</div><div class="formbtns" style="justify-content:space-between;align-items:center"><button type="button" class="btn ghost" data-act="${M.pid?'backview':'close'}">${M.pid?'Retour à la fiche':'Fermer'}</button>${M.vid?'':docBtns(M.dpid,true)}</div>`;setTimeout(fillDocs)}
+  else if(M.mode==='docs'){{const [bp,bf]=String(M.dpid).split('#');title=(DFOLD[bf]?DFOLD[bf][0]:'Documents')+' · '+fullName(S.patients[bp]||{})};body=`<div id="docgrid">Chargement…</div><div class="formbtns" style="justify-content:space-between;align-items:center"><button type="button" class="btn ghost" data-act="${M.pid?'backview':'close'}">${M.pid?'Retour à la fiche':'Fermer'}</button>${M.vid?'':docBtns(M.dpid,true)}</div>`;setTimeout(fillDocs)}
   else if(M.mode==='plus'){title='Ajouter';const it=(a,ic,l,x='')=>`<button type="button" class="btn ghost plusit" data-act="${a}" ${x}><span aria-hidden="true">${ic}</span>${l}</button>`;
     body=`<div class="pluslist">${it('addimprevu','✓','Passage imprévu (déjà fait) · '+fmtShort(S.date))}${it('addexc','＋','Passage exceptionnel à prévoir',`data-d="${S.date}"`)}${it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusnote','📝','Note rapide sur un patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${it('plustache','🗒','Note en vrac')}${it('majapp','🔄','Mettre à jour l\'appli'+`<small class="majv">Version ${window.__BUILD||'?'}${!M.latest?' · vérification…':M.latest==='?'?' · vérification impossible (pas de réseau)':M.latest===window.__BUILD?' · à jour ✓':' · nouvelle version : '+esc(M.latest)}</small>`)}</div>`}
   else if(M.mode==='plusphoto'||M.mode==='plusnote'){const ph=M.mode==='plusphoto';title=ph?'Photo pour…':'Note pour…';const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
@@ -1288,7 +1293,7 @@ function viewPatient(id,p){
     <dt>Médecin</dt><dd>${esc(p.medecin)||'—'}</dd>
     <dt>Remarques</dt><dd>${esc(p.remarques)||'—'}</dd>
   </dl>`;
-  h+=`<div class="formbtns" style="justify-content:flex-start;align-items:center;gap:16px">${S.canWrite&&!big?'<button class="btn ghost" data-act="editp">Modifier la fiche</button>':''}${docBtns(id,false,!big)}</div>`;
+  h+=`<div class="formbtns" style="justify-content:flex-start;align-items:center;gap:16px">${S.canWrite&&!big?'<button class="btn ghost" data-act="editp">Modifier la fiche</button>':''}${docBtns(id,false,!big)}${big?'':'<span id="dbox_cv"></span><span id="dbox_mut"></span>'}</div>`;
   if(!big) setTimeout(()=>fillDocDot(id));
   h+=`<div class="card"><h2>Soins ${S.canWrite?'<button class="linkbtn" data-act="newsoin">+ Ajouter un soin</button>':''}</h2>`;
   h+=ss.length?ss.map(([sid,s])=>{const o=ordo(s);return `<div class="soinitem">
@@ -1682,7 +1687,7 @@ async function delPatient(){
   const id=M.pid, sids=Object.keys(S.soins).filter(k=>S.soins[k].patientId===id);
   const bids=Object.keys(S.bilans).filter(k=>S.bilans[k].patientId===id);
   const ok=await w(sids.map(s=>({t:'del',path:'soins/'+s})).concat(bids.map(b=>({t:'del',path:'bilans/'+b})),[{t:'del',path:'patients/'+id}]));
-  if(ok){DOCS.delAll(id).catch(()=>{});closeModal();toast('Patient supprimé')}
+  if(ok){[id,id+'#cv',id+'#mut'].forEach(k=>DOCS.delAll(k).catch(()=>{}));closeModal();toast('Patient supprimé')}
 }
 async function resetAll(){
   S.confirmReset=false;
@@ -1816,7 +1821,7 @@ document.addEventListener('change',e=>{
   if(el.id==='datepick'&&el.value){setDate(el.value);return}
   if(el.dataset.photo&&el.files&&el.files[0]){const pid=el.dataset.photo,fs=[...el.files];el.value='';
     Promise.all(fs.map(f=>DOCS.add({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),pid,date:new Date().toISOString(),blob:f})))
-      .then(()=>{toast(fs.length>1?fs.length+' documents rangés dans le dossier du patient':'Document rangé dans le dossier du patient');if(M&&M.mode==='docs'&&M.dpid===pid){M.vid=null;drawModal()}else fillDocDot(pid)},()=>toast('Photo non enregistrée. Réessayez.'));return}
+      .then(()=>{toast(fs.length>1?fs.length+' documents rangés dans le dossier du patient':(pid.endsWith('#cv')?'Carte vitale enregistrée':pid.endsWith('#mut')?'Mutuelle enregistrée':'Document rangé dans le dossier du patient'));if(M&&M.mode==='docs'&&M.dpid===pid){M.vid=null;drawModal()}else fillDocDot(pid)},()=>toast('Photo non enregistrée. Réessayez.'));return}
   if(el.id==='f_cad'){const sem=el.value==='sem';document.getElementById('f_joursbox').hidden=!sem;document.getElementById('f_depbox').hidden=sem;return}
   if(el.id==='f_xcreneau'){const box=document.getElementById('f_xheures');if(box){const hs={};CRENEAUX.forEach(c=>{const i=document.getElementById('f_xh_'+c);if(i)hs[c]=i.value});box.innerHTML=xheuresFields(el.value.split('+'),hs)}return}
   if(el.id&&el.id.startsWith('f_jcon_')){const b=document.getElementById('f_jcd_'+el.id.slice(7));if(b)b.hidden=!el.checked;return}

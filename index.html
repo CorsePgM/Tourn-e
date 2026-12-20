@@ -75,6 +75,8 @@ main .wrap{display:flex;flex-direction:column;gap:16px}
 .mseg button[data-v=matin]{--c:var(--plaine);--cs:var(--plaine-soft)}
 .vseg button[aria-pressed="true"],.mseg button[aria-pressed="true"]{background:var(--c);color:var(--surface);border-color:var(--c);box-shadow:0 3px 10px color-mix(in srgb,var(--c) 35%,transparent)}
 .vseg button:active,.mseg button:active{transform:scale(.97)}
+/* bouton sélectionné encadré pour le repérer d'un coup d'œil */
+.vseg button[aria-pressed="true"],.mseg button[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:2px}
 .vseg .cnt{min-width:1.8em;padding:1px 7px;border-radius:999px;background:var(--c);color:var(--surface);font-variant-numeric:tabular-nums;font-size:.9em;text-align:center;line-height:1.45}
 .vseg button[aria-pressed="true"] .cnt{background:var(--surface);color:var(--c)}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
@@ -431,7 +433,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 02:25"</script>
+<script>window.__BUILD="20/12 11:00"</script>
 <script src="runtime.js?v=20120140"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>

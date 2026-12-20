@@ -421,7 +421,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 01:40"</script>
+<script>window.__BUILD="20/12 02:00"</script>
 <script src="runtime.js?v=20120140"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -987,6 +987,18 @@ function resetHours(){
   ops.unshift(...accOps(acc));
   if(ops.length)w(ops).then(ok=>{if(ok)toast('Horaires remis en quarts d\'heure, dans l\'ordre actuel, pour tous les jours.')});
 }
+/* choix « seulement ce jour » ou « tous les jours » après un déplacement ; Annuler remet l'ordre d'avant */
+function pickScope(title,onDay,onAll){
+  let o=document.getElementById('hrp');if(!o){o=document.createElement('div');o.id='hrp';document.body.appendChild(o)}
+  o.innerHTML=`<div class="overlay" style="z-index:45;align-items:center"><div class="sheet" style="border-radius:20px;max-width:420px;gap:12px" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <b style="font-size:1.05rem">${esc(title)}</b>
+    <div class="formbtns" style="flex-direction:column;align-items:stretch"><button class="btn" id="sc_day">Seulement le ${esc(fmtShort(S.date))}</button><button class="btn ghost" id="sc_all">Tous les jours</button><button class="btn ghost" id="sc_no">Annuler</button></div></div></div>`;
+  const close=f=>{o.innerHTML='';f()};
+  o.querySelector('.overlay').onclick=e=>{if(e.target===e.currentTarget)close(render)};
+  document.getElementById('sc_no').onclick=()=>close(render);
+  document.getElementById('sc_day').onclick=()=>close(onDay);
+  document.getElementById('sc_all').onclick=()=>close(onAll);
+}
 /* changer l'heure d'un passage à la main (6h09 au lieu des quarts d'heure) */
 function openHourPick(vid){
   const d=S.date,x=visitesDu(d,'Toutes').find(v=>v.id===vid);if(!x)return;
@@ -996,16 +1008,17 @@ function openHourPick(vid){
     <b style="font-size:1.05rem">${esc(name)} · ${esc(c)}</b>
     <label class="field"><span>Heure de passage</span><input type="time" id="hr_t" step="60" value="${esc(x.s.heure||BASE[c])}"></label>
     
-    <div style="font-size:.85rem;color:var(--muted)">L'heure s'applique tous les jours pour ce passage.</div>
-    <div class="formbtns" style="flex-wrap:wrap"><button class="btn" id="hr_all">Valider</button></div>
+    <div class="formbtns" style="flex-wrap:wrap"><button class="btn" id="hr_day">Seulement le ${esc(fmtShort(d))}</button><button class="btn" id="hr_all">Tous les jours</button></div>
     <div class="formbtns" style="flex-wrap:wrap">${x.fix?'<button class="btn ghost" id="hr_reset">Revenir aux quarts d\'heure</button>':''}<button class="btn ghost" id="hr_no">Annuler</button></div></div></div>`;
   const close=()=>{o.innerHTML=''},get=()=>{const v=document.getElementById('hr_t').value;if(!/^\d\d:\d\d$/.test(v)){toast('Choisissez une heure.');return null}return v};
   o.querySelector('.overlay').onclick=e=>{if(e.target===e.currentTarget)close()};
   document.getElementById('hr_no').onclick=close;
+  document.getElementById('hr_day').onclick=()=>{const h=get();if(!h)return;close();
+    w([{t:'heure',date:d,id:vid,val:h+'!'}]).then(ok=>{if(ok)toast(name+' à '+h+' le '+fmtShort(d)+' seulement')})};
   document.getElementById('hr_all').onclick=()=>{const h=get();if(!h)return;close();
     w(soinHourOps(x,c,h,'set').concat(clearDayH(vid))).then(ok=>{if(ok)toast(name+' à '+h+' tous les jours ('+c.toLowerCase()+')')})};
   const r=document.getElementById('hr_reset');if(r)r.onclick=()=>{close();
-    w(soinHourOps(x,c,null,'clear').concat(clearDayH(vid))).then(ok=>{if(ok)toast(name+' : retour aux quarts d\'heure')})};
+    w(x.fix.day?[{t:'heure',date:d,id:vid,val:null}]:soinHourOps(x,c,null,'clear').concat(clearDayH(vid))).then(ok=>{if(ok)toast(name+' : retour aux quarts d\'heure')})};
   setTimeout(()=>{const t=document.getElementById('hr_t');if(t)t.focus()},50);
 }
 function copyText(txt,ok){
@@ -1976,9 +1989,13 @@ function dgEnd(e){
   /* nouvel ordre pour la tournée du patient déplacé : 6h00, 6h15, 6h30… */
   /* les heures changées à la main ne bougent jamais : seuls les autres passages sont renumérotés */
   const grp=arts.filter(a=>a.dataset.t===art.dataset.t&&!a.querySelector('.num.fixed'));
-  const vm={};visitesDu(S.date,'Toutes').forEach(v=>vm[v.id]=v);
-  const ops=[],acc={};grp.forEach((a,i)=>{const x=vm[a.dataset.vid];if(x){soinHourOps(x,c,fromMin(toMin(base)+15*i),null,acc);ops.push(...clearDayH(x.id))}});ops.unshift(...accOps(acc));
-  if(ops.length){w(ops);toast('Ordre modifié pour tous les jours')} else render();
+  const d=S.date,vm={};visitesDu(d,'Toutes').forEach(v=>vm[v.id]=v);
+  const xs=grp.map(a=>vm[a.dataset.vid]).filter(Boolean);
+  if(!xs.length){render();return}
+  pickScope('Nouvel ordre de passage',
+    ()=>w(xs.map((x,i)=>({t:'heure',date:d,id:x.id,val:fromMin(toMin(base)+15*i)}))).then(ok=>{if(ok)toast('Ordre modifié pour le '+fmtShort(d)+' seulement')}),
+    ()=>{const ops=[],acc={};xs.forEach((x,i)=>{soinHourOps(x,c,fromMin(toMin(base)+15*i),null,acc);ops.push(...clearDayH(x.id))});ops.unshift(...accOps(acc));
+      w(ops).then(ok=>{if(ok)toast('Ordre modifié pour tous les jours')})});
 }
 document.addEventListener('pointerup',dgEnd);
 document.addEventListener('pointercancel',dgEnd);

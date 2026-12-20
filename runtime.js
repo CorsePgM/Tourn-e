@@ -128,14 +128,14 @@
      Extension .txt car Android refuse de partager un .gz ou un .json. */
   const MAGIC = 'TRN1';
   const gz = (blob, pack) => new Response(blob.stream().pipeThrough(pack ? new CompressionStream('gzip') : new DecompressionStream('gzip'))).blob();
-  /* photos réduites à 1600 px (assez pour lire une carte ou une ordonnance) ; les originales restent sur l'appareil */
+  /* photos réduites à 2500 px, JPEG 0,9 : différence invisible à l'œil ; les originales restent sur l'appareil */
   async function shrink(b){
     try {
-      const im = await createImageBitmap(b), k = Math.min(1, 1600 / Math.max(im.width, im.height));
-      if(k === 1 && b.size < 600e3){ im.close(); return b; }
+      const im = await createImageBitmap(b), k = Math.min(1, 2500 / Math.max(im.width, im.height));
+      if(k === 1 && b.size < 1.5e6){ im.close(); return b; }
       const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
       c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); im.close();
-      const o = await new Promise(r => c.toBlob(r, 'image/jpeg', .8));
+      const o = await new Promise(r => c.toBlob(r, 'image/jpeg', .9));
       return o && o.size < b.size ? o : b;
     } catch(_){ return b; }
   }

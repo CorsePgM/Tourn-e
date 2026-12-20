@@ -1,5 +1,5 @@
 /* Service worker : l'appli s'ouvre même sans réseau. */
-const VERSION = 'tournee-1797729000';
+const VERSION = 'tournee-1797730200';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './runtime.js', './pdf.js'];
 const CDN = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -20,7 +20,7 @@ self.addEventListener('fetch', e => {
       try {
         const form = await req.formData(), f = form.get('fichier');
         const c = await caches.open('partage');
-        if (f && f.size) await c.put('fichier', new Response(await f.text()));
+        if (f && f.size) await c.put('fichier', new Response(f));
         else if (form.get('text')) await c.put('fichier', new Response(form.get('text')));
       } catch (_) {}
       return Response.redirect('./?partage=1', 303);

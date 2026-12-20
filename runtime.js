@@ -122,6 +122,44 @@
   };
   window.claude = { use: name => (caps[name] ? caps[name]() : Promise.resolve(null)) };
 
+  /* ---------- sauvegarde complète compressée ----------
+     Format : gzip( "TRN1" + longueur du JSON sur 4 octets + JSON + photos à la suite ).
+     Compression gzip native du navigateur : aucune appli tierce pour compresser ni décompresser.
+     Extension .txt car Android refuse de partager un .gz ou un .json. */
+  const MAGIC = 'TRN1';
+  const gz = (blob, pack) => new Response(blob.stream().pipeThrough(pack ? new CompressionStream('gzip') : new DecompressionStream('gzip'))).blob();
+  /* photos réduites à 1600 px (assez pour lire une carte ou une ordonnance) ; les originales restent sur l'appareil */
+  async function shrink(b){
+    try {
+      const im = await createImageBitmap(b), k = Math.min(1, 1600 / Math.max(im.width, im.height));
+      if(k === 1 && b.size < 600e3){ im.close(); return b; }
+      const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); im.close();
+      const o = await new Promise(r => c.toBlob(r, 'image/jpeg', .8));
+      return o && o.size < b.size ? o : b;
+    } catch(_){ return b; }
+  }
+  window.packBackup = async (obj, name) => {
+    const docs = window.DOCS_ALL ? await window.DOCS_ALL() : [], parts = [];
+    obj.docs = [];
+    for(const d of docs){ const b = await shrink(d.blob), m = Object.assign({}, d); delete m.blob; m.size = b.size; m.type = b.type; obj.docs.push(m); parts.push(b); }
+    const head = new TextEncoder().encode(JSON.stringify(obj)), len = new Uint8Array(4);
+    new DataView(len.buffer).setUint32(0, head.length);
+    return new File([await gz(new Blob([MAGIC, len, head, ...parts]), true)], name, {type:'text/plain'});
+  };
+  /* lit une sauvegarde compressée, ou un ancien fichier JSON en clair */
+  async function unpack(buf){
+    let u = new Uint8Array(buf);
+    if(u[0] === 0x1f && u[1] === 0x8b) u = new Uint8Array(await (await gz(new Blob([u]), false)).arrayBuffer());
+    if(String.fromCharCode(...u.subarray(0, 4)) !== MAGIC) return JSON.parse(new TextDecoder().decode(u));
+    const n = new DataView(u.buffer, u.byteOffset).getUint32(4), obj = JSON.parse(new TextDecoder().decode(u.subarray(8, 8 + n)));
+    let o = 8 + n;
+    for(const d of obj.docs || []){ d.blob = new Blob([u.subarray(o, o + d.size)], {type: d.type}); delete d.size; delete d.type; o += d.blob.size; }
+    if(o !== u.length) throw 0; /* fichier tronqué */
+    return obj;
+  }
+  window.unpackBackup = unpack;
+
   /* ---------- sauvegarde / restauration (onglet Patients) ---------- */
   const LAST = 'tournee.lastbackup';
   const daysSince = () => { const t = +localStorage.getItem(LAST) || 0; return t ? Math.floor((Date.now() - t) / 864e5) : null; };
@@ -141,23 +179,26 @@
     const el = e.target.closest && e.target.closest('[data-act="pwa-export"]'); if(!el) return;
     const out = {app:'tournee', exported: new Date().toISOString(), data:{}};
     Object.keys(DATA).forEach(p => { const [c, id] = p.split('/'); if(id && p.split('/').length === 2){ (out.data[c] = out.data[c] || {})[id] = DATA[p]; } });
-    const name = 'tournee-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json';
-    try { await shareOrSave(new File([JSON.stringify(out, null, 1)], name, {type:'application/json'}), name, 'Sauvegarde de la tournée');
+    const name = 'tournee-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.txt';
+    toastMsg('Préparation de la sauvegarde (photos comprises)…');
+    try { await shareOrSave(await window.packBackup(out, name), name, 'Sauvegarde de la tournée');
       localStorage.setItem(LAST, String(Date.now())); toastMsg('Sauvegarde prête.'); notify(); } catch(_){}
   });
-  function importText(txt){
+  async function importText(buf){
     try{
-      const j = JSON.parse(txt), data = j.data || j;
+      const j = await unpack(buf), data = j.data || j;
       if(!data || typeof data !== 'object' || !(data.patients || data.soins)) throw 0;
       let n = 0;
       for(const c of Object.keys(data)){ for(const [id, d] of Object.entries(data[c] || {})){ DATA[c + '/' + id] = clone(d); n++; } }
+      const ph = (j.docs || []).length;
+      if(ph && window.DOCS_PUT) await window.DOCS_PUT(j.docs);
       persist(); notify();
-      toastMsg(n + ' éléments importés.');
+      toastMsg(n + ' éléments importés' + (ph ? ' et ' + ph + ' photo' + (ph > 1 ? 's' : '') : '') + '.');
     } catch(err2){ toastMsg('Import impossible : fichier non reconnu.'); }
   }
   document.addEventListener('change', async e => {
     if(e.target.id !== 'pwa_import' || !e.target.files[0]) return;
-    importText(await e.target.files[0].text());
+    await importText(await e.target.files[0].arrayBuffer());
     e.target.value = '';
   });
   /* fichier reçu par « Partager → Tournée » (WhatsApp, Gmail…) */
@@ -166,7 +207,7 @@
     window.addEventListener('load', async () => {
       try{
         const c = await caches.open('partage'), r = await c.match('fichier');
-        if(r){ const txt = await r.text(); await c.delete('fichier'); setTimeout(() => importText(txt), 400); }
+        if(r){ const buf = await r.arrayBuffer(); await c.delete('fichier'); setTimeout(() => importText(buf), 400); }
         else toastMsg('Aucun fichier reçu.');
       } catch(_){ toastMsg('Import impossible.'); }
     });

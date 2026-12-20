@@ -421,8 +421,8 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 01:30"</script>
-<script src="runtime.js?v=12112306"></script>
+<script>window.__BUILD="20/12 01:50"</script>
+<script src="runtime.js?v=20120150"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
 (function(){
@@ -1130,7 +1130,8 @@ function patDue(){const t=today(),last=addDays(t,1).slice(8)==='01',done=store.g
   return (last&&done<cur)||(!!done&&done<prev)}
 async function patExport(mode){
   const data={patients:S.patients,soins:S.soins,bilans:S.bilans,typesoins:S.typesoins||{}};
-  const txt=mode==='share',name='tournee-patients-'+today()+(txt?'.txt':'.json'),file=new File([JSON.stringify({app:'tournee',type:'patients',exported:new Date().toISOString(),data},null,1)],name,{type:txt?'text/plain':'application/json'}); /* Android refuse de partager un .json : même contenu en .txt, réimportable */
+  toast('Préparation du fichier (photos comprises)…');
+  const name='tournee-patients-'+today()+'.txt',file=await window.packBackup({app:'tournee',type:'patients',exported:new Date().toISOString(),data},name); /* compressé, photos comprises ; .txt car Android refuse de partager un .gz ou un .json */
   if(mode==='share'&&navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file],title:'Sauvegarde des patients',text:'Sauvegarde des patients de la tournée du '+fmtShort(today())+' (fichier à importer dans l\'appli Tournée).'})}catch(e){if(e&&e.name==='AbortError')return}
   }else{const dl=window.claude&&await window.claude.use('downloads');if(!dl){toast('Téléchargement indisponible ici.');return}try{await dl.save({filename:name,data:file})}catch(e){return}}
@@ -1149,7 +1150,7 @@ function vAdmin(){
     ${patDue()?`<div class="banner warn patdue"><b>Fin de mois : sauvegarde des patients à envoyer</b><span>Touchez « Envoyer par mail », puis choisissez Gmail et l'adresse de votre femme.</span></div>`:''}
     <div class="formbtns" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ${patDue()?'':'ghost'}" data-act="patexp" data-m="share">📧 Envoyer par mail</button><button class="btn ghost" data-act="patexp" data-m="save">⬇ Exporter le fichier</button>
     <label class="btn ghost" style="cursor:pointer">⬆ Importer un fichier<input type="file" id="pwa_import" accept="application/json,.json,text/plain,.txt" hidden></label></div>
-    <small class="gpshint">Le fichier contient toutes les fiches (adresse, téléphones, point GPS, accès, médecin, remarques), tous les soins et ordonnances, les bilans et la liste des soins. Sur une nouvelle tablette : installez l'appli puis « Importer un fichier ».${store.get('patexp')?' Dernier envoi : '+esc(store.get('patexp')):''}</small><div class="plist admpl">${ps.map(([id,p])=>`<div class="prow" role="button" tabindex="0" style="cursor:pointer" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span><span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap">${dboxes(id)}<span data-dbox="${esc(id)}"></span></span></div>`).join('')}</div></section>`;
+    <small class="gpshint">Le fichier, compressé, contient toutes les fiches (adresse, téléphones, point GPS, accès, médecin, remarques), tous les soins et ordonnances, les bilans, la liste des soins et toutes les photos (cartes vitales, mutuelles, documents). Sur une nouvelle tablette : installez l'appli puis « Importer un fichier ».${store.get('patexp')?' Dernier envoi : '+esc(store.get('patexp')):''}</small><div class="plist admpl">${ps.map(([id,p])=>`<div class="prow" role="button" tabindex="0" style="cursor:pointer" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span><span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap">${dboxes(id)}<span data-dbox="${esc(id)}"></span></span></div>`).join('')}</div></section>`;
 }
 function vPatients(){return vPatients0()+(window.pwaTools&&!BIG.matches?pwaTools():'')} /* tablette : la sauvegarde est dans Admin */
 function vPatients0(){
@@ -1183,6 +1184,8 @@ const DOCS={db:null,
   add(d){return this.tx('readwrite',s=>s.put(d))},
   del(id){return this.tx('readwrite',s=>s.delete(id))},
   async delAll(pid){for(const d of await this.list(pid)) await this.del(d.id)}};
+/* pour la sauvegarde complète (runtime.js) : toutes les photos, et leur remise en place à l'import */
+window.DOCS_ALL=()=>DOCS.tx('readonly',s=>s.getAll());window.DOCS_PUT=async ds=>{for(const d of ds) await DOCS.add(d)};
 /* pastille verte/rouge à côté de « Documents » dans la fiche patient */
 /* dossiers « Carte vitale » et « Mutuelle » : rangés dans la même base, sous la clé « P01#cv » / « P01#mut » */
 const DFOLD={cv:['Carte vitale','💳 Carte vitale','📷 Photo CV','💳 CV','📷 CV'],mut:['Mutuelle','🛡️ Mutuelle','📷 Photo mut.','🛡️ Mut.','📷 Mut.']};

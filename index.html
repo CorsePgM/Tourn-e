@@ -436,7 +436,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 12:10"</script>
+<script>window.__BUILD="20/12 12:15"</script>
 <script src="runtime.js?v=20121140"></script>
 <script src="pdf.js?v=20121140"></script>
 <script>
@@ -862,8 +862,8 @@ function vJour(){
   const nbVu=all.filter(v=>S.vus[v.id]===true).length, nbAbs=all.filter(v=>S.vus[v.id]==='absent').length;
   const list=all.filter(v=>S.vuFilter==='tous'||(S.vuFilter==='vus'?S.vus[v.id]===true:!S.vus[v.id]));
   const al=alertes(), nbBad=al.filter(a=>a.o.k==='bad').length;
-  const linked=new Set(visitesDu(S.date,'Toutes').map(v=>v.bil).filter(Boolean)); /* bilans rattachés à un passage : cochés avec le passage, pas dans l'encart */
-  const bil=Object.entries(S.bilans).filter(([id,b])=>b.date===S.date&&!linked.has(id)).filter(([,b])=>S.tournee==='Toutes'||tourOf(b.patientId,S.date)===S.tournee).sort((a,b)=>String(a[1].heure||'99').localeCompare(String(b[1].heure||'99')));
+  const linked=new Set(visitesDu(S.date,'Toutes').map(v=>v.bil).filter(Boolean)); /* bilans rattachés à un passage : affichés, mais cochés seulement avec le passage */
+  const bil=Object.entries(S.bilans).filter(([,b])=>b.date===S.date).filter(([,b])=>S.tournee==='Toutes'||tourOf(b.patientId,S.date)===S.tournee).sort((a,b)=>String(a[1].heure||'99').localeCompare(String(b[1].heure||'99')));
   const ex=exempleBanner(),ta=vTaches();
   const sum=`<div class="summary"><div><div class="count">${nbVu}<span> / ${all.length}</span></div><div class="lbl">passages faits${nbAbs?` · <b style="color:var(--warn)">${nbAbs} absent${nbAbs>1?'s':''}</b>`:''}${S.tournee!=='Toutes'?' · '+esc(S.tournee):''}</div></div>
     ${al.length?`<button class="alertchip ${nbBad?'bad':''}" data-act="goalerts">⚠ ${al.length} ordonnance${al.length>1?'s':''}</button>`:'<span class="status ok">Ordonnances à jour</span>'}
@@ -873,7 +873,8 @@ function vJour(){
   const nbAv=vis.filter(v=>!S.vus[v.id]).length,cnt=n=>` <b class="cnt">${n}</b>`;
   const vseg=seg('vuFilter',[['tous','Tous'+cnt(vis.length)],['avoir','À voir'+cnt(nbAv)],['vus','Vus'+cnt(vis.filter(v=>S.vus[v.id]===true).length)]],S.vuFilter).replace('class="seg"','class="seg vseg"');
   const segs=`<div class="jsegs" style="display:flex;flex-direction:column;gap:8px">${tourneeSeg('tournee',S.tournee)}${vseg}</div>`;
-  const bilH=!bil.length?'':`<div class="banner"><h3>Bilans du jour</h3>${bil.map(([id,b])=>`<label class="checkrow bilrow ${b.fait?'done':''}"><input type="checkbox" data-act="bilan" data-id="${id}" ${b.fait?'checked':''} ${S.canWrite?'':'disabled'}>${bhSelect(id,b.heure)}<span class="t"><b>${esc(fullName(S.patients[b.patientId]))}</b>${b.detail?' · '+esc(b.detail):''}</span></label>`).join('')}</div>`;
+  const bilH=!bil.length?'':`<div class="banner"><h3>Bilans du jour</h3>${bil.map(([id,b])=>{const lk=linked.has(id),t=`${bhSelect(id,b.heure)}<span class="t"><b>${esc(fullName(S.patients[b.patientId]))}</b>${b.detail?' · '+esc(b.detail):''}${lk?`<small style="display:block;color:var(--muted)">${b.fait?'✓ Fait avec le passage':'Se coche avec le passage du patient'}</small>`:''}</span>`;
+    return lk?`<div class="checkrow bilrow ${b.fait?'done':''}"><span aria-hidden="true" style="flex:none;width:22px;text-align:center">🩸</span>${t}</div>`:`<label class="checkrow bilrow ${b.fait?'done':''}"><input type="checkbox" data-act="bilan" data-id="${id}" ${b.fait?'checked':''} ${S.canWrite?'':'disabled'}>${t}</label>`}).join('')}</div>`;
   let empty='';
   if(!all.length) empty=`<div class="empty"><b>Aucun passage prévu</b><span>Rien n'est programmé ce ${esc(fmtLong(S.date))}${S.tournee!=='Toutes'?' sur la tournée '+esc(S.tournee):''}.</span></div>`;
   else if(!list.length) empty=`<div class="empty"><b>${S.vuFilter==='vus'?'Aucun patient vu pour l\'instant':'Tous les patients ont été vus'}</b></div>`;

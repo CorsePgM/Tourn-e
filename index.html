@@ -107,6 +107,9 @@ main .wrap{display:flex;flex-direction:column;gap:16px}
 .slot>h2 em{font-style:normal;font-weight:600;color:var(--muted);font-family:var(--f-body);text-transform:none;letter-spacing:0;font-size:.85rem}
 .slot{gap:8px}
 .visit{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+/* passage avec bilan sanguin : liseré rouge */
+.visit.bilv{border:2px solid var(--bad)}
+.abstag.biltag{background:var(--bad-soft);color:var(--bad)}
 .line{display:flex;align-items:center;gap:8px;padding-right:10px}
 .grip{flex:none;width:30px;align-self:stretch;display:grid;place-items:center;color:var(--muted);margin-left:6px}
 .visit .line{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -433,7 +436,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 11:40"</script>
+<script>window.__BUILD="20/12 12:00"</script>
 <script src="runtime.js?v=20121140"></script>
 <script src="pdf.js?v=20121140"></script>
 <script>
@@ -605,6 +608,9 @@ function tourOps(pid,d,to,c){
    à l'export et à l'archive il compte comme fait, les jours où au moins un passage a été coché « vu ». */
 const isGhost=x=>!x.s.exceptionnel&&(x.sids||[x.sid]).some(id=>{const o=S.soins[id];return o&&o.ghost&&o.ghost[x.s.creneau||'Matin']});
 const dayWorked=(d,vus,rp)=>!!((rp!==undefined?rp:(S.dayR||{})[d])||{}).on||visitesDu(d,'Toutes').some(x=>!isGhost(x)&&vus[x.id]===true); /* journée travaillée : une coche « vu », ou faite par la remplaçante */
+/* bilan sanguin rattaché au passage du patient ce jour-là, sur le créneau de l'heure du bilan (sans heure : le matin) */
+const crOfH=h=>{const n=+(String(h||'').split(':')[0]);return !h||n<11?'Matin':n<15?'Midi':'Soir'};
+const bilOf=(pid,d,c)=>Object.entries(S.bilans||{}).find(([,b])=>b.patientId===pid&&b.date===d&&crOfH(b.heure)===c);
 function visitesDu(d,tournee){
   const wd=wdIdx(d);
   const list=Object.entries(S.soins).filter(([id,s])=>{
@@ -628,7 +634,10 @@ function visitesDu(d,tournee){
      return acc},{map:{},list:[]}).list
    .map(x=>{const dh=((S.dayH||{})[d]||{})[x.id],c=x.s.creneau||'Matin';
      /* heure fixée à la main : « HH:MM! » pour ce jour seulement, ou hfix dans le soin pour tous les jours */
+     const bl=bilOf(x.s.patientId,d,c);if(bl)x=Object.assign({},x,{bil:bl[0]});
+     /* priorité : heure fixée à la main pour ce jour, puis l'heure du bilan (actes faits en même temps), puis l'heure fixée tous les jours */
      let fix=null;if(dh&&/!$/.test(dh))fix={h:dh.slice(0,-1),day:true};
+     else if(bl&&bl[1].heure)fix={h:bl[1].heure,day:true,bil:true};
      else if(!dh){const sf=x.sids.map(id=>S.soins[id]).find(o=>o&&o.hfix&&o.hfix[c]);if(sf)fix={h:sf.hfix[c],day:false}}
      const h=fix?fix.h:dh;return h?Object.assign({},x,{s:Object.assign({},x.s,{heure:h}),moved:!!dh,fix}):x})
    .sort((a,b)=>(CRENEAUX.indexOf(a.s.creneau)-CRENEAUX.indexOf(b.s.creneau))||String(a.s.heure||'99:99').localeCompare(String(b.s.heure||'99:99'))||fullName(a.p).localeCompare(fullName(b.p)));
@@ -1041,17 +1050,17 @@ function copyText(txt,ok){
     let r=false;try{r=document.execCommand('copy')}catch(_){}ta.remove();toast(r?ok:'Copie impossible ici : la tournée ne peut pas être copiée.')};
   try{navigator.clipboard.writeText(txt).then(()=>toast(ok),fb)}catch(_){fb()}
 }
-function visitCard({id,sid,excSids,s,p,fix}){
+function visitCard({id,sid,excSids,s,p,fix,bil}){
   const vu=S.vus[id]===true, abs=S.vus[id]==='absent', soins=(s.soins||[]).filter(Boolean);
   const notes=[p.acces,p.remarques].filter(Boolean);
   const addr=[p.adresse,p.commune].filter(Boolean).join(', ');
   const maps=mapsUrl(p);
   const tel=(p.tel||'').replace(/[^\d+]/g,''),fixe=(p.fixe||'').replace(/[^\d+]/g,'');
   const open=S.open===id;
-  return `<article class="visit ${tclass(p.tournee)} ${vu?'vu':''} ${abs?'abs':''} ${open?'open':''}" data-vid="${esc(id)}" data-h="${esc(s.heure||'')}" data-t="${esc(p.tournee||'')}" data-c="${esc(s.creneau||'Matin')}">
+  return `<article class="visit ${tclass(p.tournee)} ${bil?'bilv':''} ${vu?'vu':''} ${abs?'abs':''} ${open?'open':''}" data-vid="${esc(id)}" data-h="${esc(s.heure||'')}" data-t="${esc(p.tournee||'')}" data-c="${esc(s.creneau||'Matin')}">
     <div class="line">
       ${S.canWrite?`<span class="grip" aria-label="Faire glisser pour changer l'ordre" title="Faire glisser">${ICON.grip}</span>`:''}
-      <button class="vname" data-act="expand" data-id="${id}" aria-expanded="${open}"><span class="num ${fix?'fixed':''}" ${S.canWrite?`data-act="sethour" data-id="${esc(id)}" role="button" aria-label="Changer l'heure"`:''}>${esc(s.heure||'--:--')}</span><b>${esc(fullName(p))}${estAnniv(p,S.date)?' <span class="cake" title="Anniversaire : '+ageDe(p.naissance)+' ans">🎂</span>':''}</b>${s.exceptionnel?'<span class="abstag exctag">Exc.</span>':''}${abs?'<span class="abstag">Absent</span>':''}${ICON.chev}</button>
+      <button class="vname" data-act="expand" data-id="${id}" aria-expanded="${open}"><span class="num ${fix?'fixed':''}" ${S.canWrite?`data-act="sethour" data-id="${esc(id)}" role="button" aria-label="Changer l'heure"`:''}>${esc(s.heure||'--:--')}</span><b>${esc(fullName(p))}${estAnniv(p,S.date)?' <span class="cake" title="Anniversaire : '+ageDe(p.naissance)+' ans">🎂</span>':''}</b>${s.exceptionnel?'<span class="abstag exctag">Exc.</span>':''}${bil?'<span class="abstag biltag">🩸 Bilan</span>':''}${abs?'<span class="abstag">Absent</span>':''}${ICON.chev}</button>
       <button class="vcheck ${vu?'is':''} ${abs?'absent':''}" data-act="vu" data-id="${id}" ${S.canWrite?'':'disabled'} aria-pressed="${vu||abs}" aria-label="${vu?'Vu, appuyer pour annuler':abs?'Absent, appuyer pour annuler':'Marquer comme vu (appui long : absent)'}">${vu?ICON.check:abs?ICON.close:''}</button>
     </div>
     ${open?`<div class="detail">
@@ -1146,7 +1155,7 @@ function vSoins(){
 function archiveData(d){
   const vus=d===S.date?S.vus:{},wk=dayWorked(d,vus),all=visitesDu(d,'Toutes'),rp=(S.dayR||{})[d]||null;
   const pas=all.map(v=>({creneau:v.s.creneau||'Matin',heure:v.s.heure||'',patient:fullName(v.p),pid:v.s.patientId||'',tournee:tourOf(v.s.patientId,d)||(v.p||{}).tournee||'',soins:(v.s.soins||[]).filter(Boolean),exc:!!v.s.exceptionnel,statut:vus[v.id]===true||(wk&&isGhost(v))?'vu':vus[v.id]==='absent'?'absent':'non fait'}));
-  const bil=Object.values(S.bilans).filter(b=>b.date===d).map(b=>({patient:fullName(S.patients[b.patientId]),heure:b.heure||'',analyses:b.analyses||'',fait:!!b.fait}));
+  const bil=Object.values(S.bilans).filter(b=>b.date===d).map(b=>({patient:fullName(S.patients[b.patientId]),heure:b.heure||'',analyses:b.analyses||b.detail||'',fait:!!b.fait}));
   return {date:d,cree:new Date().toISOString(),passages:pas,bilans:bil,rempl:rp&&rp.on?(rp.prenom||'oui'):'',transmission:(rp&&rp.trans)||'',
     nb:{total:pas.length,vu:pas.filter(x=>x.statut==='vu').length,absent:pas.filter(x=>x.statut==='absent').length}};
 }
@@ -1459,7 +1468,7 @@ function archDay(d){
     r.n[c]++; if(x.exc){r.ne++;r.obs.push('Exc. '+c+(x.soins&&x.soins.length?' : '+x.soins.join(' + '):''))}});
   const byName=new Map([...P.values()].map(r=>[r.name,r]));
   let nbBil=0;
-  (a.bilans||[]).filter(b=>b.fait).forEach(b=>{nbBil++;const t='+ BS'+(b.analyses?' ('+b.analyses+')':'');let r=byName.get(b.patient);
+  (a.bilans||[]).filter(b=>b.fait).forEach(b=>{nbBil++;const t='+ Bilan sanguin'+(b.analyses?' ('+b.analyses+')':'');let r=byName.get(b.patient);
     if(!r){/* bilan chez un patient sans passage ce jour : c'est un passage à part entière */
       const h=+(String(b.heure||'').split(':')[0])||8,c=h<11?'Matin':h<15?'Midi':'Soir';r=row('bil:'+b.patient,b.patient||'','',true);r.n[c]++;r.ne++;byName.set(b.patient,r)}
     r.obs.push(t)});
@@ -1676,7 +1685,9 @@ function askConfirm(msg,yes,lbl){
   document.getElementById('cfm_yes').onclick=()=>{close();yes()};
   document.getElementById('cfm_no').focus();
 }
-function setVu(id,val){w([{t:'vu',date:S.date,id,val}])}
+function setVu(id,val){const v=visitesDu(S.date,'Toutes').find(x=>x.id===id),ops=[{t:'vu',date:S.date,id,val}];
+  if(v&&v.bil)ops.push({t:'update',path:'bilans/'+v.bil,data:{fait:val===true}}); /* bilan fait en même temps que le passage */
+  w(ops)}
 function nextPid(){let m=0;Object.keys(S.patients).forEach(k=>{const n=/^P(\d+)$/.exec(k);if(n)m=Math.max(m,+n[1])});return 'P'+pad(m+1)}
 const val=id=>{const el=document.getElementById(id);return el?el.value.trim():''};
 

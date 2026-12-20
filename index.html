@@ -383,7 +383,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   .archh{width:112px;border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--surface);font:inherit}
   button.status{border:0;cursor:pointer;min-height:36px;padding:6px 14px}
   .archrow{display:grid;grid-template-columns:120px 1fr auto;column-gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.archrow small{grid-column:2;color:var(--muted)}.archrow .status{grid-column:3;grid-row:1/3}
-  .admpl{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+  .admpl{display:block} /* une ligne par patient : Carte vitale, Mutuelle et Doc sur la même ligne */
   .rotbtn{background:#F7C6DA!important;color:#8E1B4F!important;border-color:#F7C6DA!important}.rotbtn[aria-pressed="true"]{background:#E0457B!important;color:#fff!important;border-color:#E0457B!important}
   .day.rpl{background:#FCE4EE;border-color:#E0457B}
   .rplbadge{background:#F7C6DA;color:#8E1B4F;border-radius:8px;padding:2px 8px;font-size:.75rem;font-weight:700;margin:2px 0}
@@ -421,7 +421,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 01:25"</script>
+<script>window.__BUILD="20/12 01:30"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -1149,7 +1149,7 @@ function vAdmin(){
     ${patDue()?`<div class="banner warn patdue"><b>Fin de mois : sauvegarde des patients à envoyer</b><span>Touchez « Envoyer par mail », puis choisissez Gmail et l'adresse de votre femme.</span></div>`:''}
     <div class="formbtns" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ${patDue()?'':'ghost'}" data-act="patexp" data-m="share">📧 Envoyer par mail</button><button class="btn ghost" data-act="patexp" data-m="save">⬇ Exporter le fichier</button>
     <label class="btn ghost" style="cursor:pointer">⬆ Importer un fichier<input type="file" id="pwa_import" accept="application/json,.json,text/plain,.txt" hidden></label></div>
-    <small class="gpshint">Le fichier contient toutes les fiches (adresse, téléphones, point GPS, accès, médecin, remarques), tous les soins et ordonnances, les bilans et la liste des soins. Sur une nouvelle tablette : installez l'appli puis « Importer un fichier ».${store.get('patexp')?' Dernier envoi : '+esc(store.get('patexp')):''}</small><div class="plist admpl">${ps.map(([id,p])=>`<button class="prow" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span></button>`).join('')}</div></section>${cvMutCard(ps)}`;
+    <small class="gpshint">Le fichier contient toutes les fiches (adresse, téléphones, point GPS, accès, médecin, remarques), tous les soins et ordonnances, les bilans et la liste des soins. Sur une nouvelle tablette : installez l'appli puis « Importer un fichier ».${store.get('patexp')?' Dernier envoi : '+esc(store.get('patexp')):''}</small><div class="plist admpl">${ps.map(([id,p])=>`<div class="prow" role="button" tabindex="0" style="cursor:pointer" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span><span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap">${dboxes(id)}<span data-dbox="${esc(id)}"></span></span></div>`).join('')}</div></section>`;
 }
 function vPatients(){return vPatients0()+(window.pwaTools&&!BIG.matches?pwaTools():'')} /* tablette : la sauvegarde est dans Admin */
 function vPatients0(){
@@ -1190,7 +1190,7 @@ const DFOLD={cv:['Carte vitale','💳 Carte vitale','📷 Photo CV','💳 CV','�
 function fillDBoxes(){document.querySelectorAll('[data-dbox]').forEach(box=>{const k=box.dataset.dbox,f=DFOLD[k.split('#')[1]],c=box.hasAttribute('data-short')?2:0;
   DOCS.count(k).then(n=>{box.innerHTML=!f?`<button class="linkbtn" data-act="docs" data-pid="${esc(k)}">📁 Doc <i class="dot" style="width:10px;height:10px;vertical-align:middle;background:var(--${n?'ok':'bad'})"></i></button>`:n?`<button class="linkbtn" data-act="docs" data-pid="${esc(k)}">${f[1+c]}</button>`:S.canWrite?`<label class="linkbtn" style="cursor:pointer">${f[2+c]}<input type="file" accept="image/*" capture="environment" data-photo="${esc(k)}" hidden></label>`:''},()=>{})})}
 const dboxes=(id,sh)=>`<span data-dbox="${esc(id)}#cv"${sh?' data-short':''}></span><span data-dbox="${esc(id)}#mut"${sh?' data-short':''}></span>`;
-/* rubrique « Cartes vitales et mutuelles » (onglet Patients, et Admin sur la tablette) */
+/* rubrique « Cartes vitales et mutuelles » (onglet Patients du téléphone) */
 const cvMutCard=ps=>ps.length?`<section class="card"><h2>Cartes vitales et mutuelles</h2><div>${ps.map(([id,p])=>`<div style="display:flex;align-items:center;gap:${BIG.matches?16:10}px;padding:8px 0;border-top:1px solid var(--line)"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fullName(p))}</b>${dboxes(id,!BIG.matches)}</div>`).join('')}</div></section>`:'';
 function fillDocDot(pid){pid=String(pid).split('#')[0];fillDBoxes();
   const el=document.getElementById('docdot');if(!el)return;DOCS.count(pid).then(n=>{el.style.background=n?'var(--ok)':'var(--bad)';el.title=n?n+' document'+(n>1?'s':''):'Aucun document'},()=>{})}

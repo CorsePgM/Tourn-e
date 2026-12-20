@@ -421,7 +421,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 01:20"</script>
+<script>window.__BUILD="20/12 01:25"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -1169,7 +1169,7 @@ function vPatients0(){
     const ss=Object.values(S.soins).filter(s=>s.patientId===id);
     const worst=ss.map(ordo).sort((a,b)=>rank[a.k]-rank[b.k])[0];
     const tag=BIG.matches?'div':'button';
-    return `<${tag} class="prow ${p.inactif&&BIG.matches?'inact':''}" data-act="openpatient" data-id="${esc(id)}"${BIG.matches?' role="button" tabindex="0" style="cursor:pointer"':''}><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}${p.inactif&&BIG.matches?' <span class="status none">Inactif</span>':''}</b><small>${esc(p.commune||'')}${ss.length?' · '+ss.length+' soin'+(ss.length>1?'s':''):' · aucun soin'}</small></span>${BIG.matches?`<span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap"><span data-dbox="${esc(id)}"></span>${dboxes(id)}</span>`:''}${worst?`<span class="status ${worst.k}">${esc(worst.k==='ok'?'En cours':worst.k==='none'?worst.label:worst.label.split(' ·')[0])}</span>`:''}</${tag}>`;}).join('')}</div>`;
+    return `<${tag} class="prow ${p.inactif&&BIG.matches?'inact':''}" data-act="openpatient" data-id="${esc(id)}"${BIG.matches?' role="button" tabindex="0" style="cursor:pointer"':''}><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}${p.inactif&&BIG.matches?' <span class="status none">Inactif</span>':''}</b><small>${esc(p.commune||'')}${ss.length?' · '+ss.length+' soin'+(ss.length>1?'s':''):' · aucun soin'}</small></span>${BIG.matches?`<span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap">${dboxes(id)}<span data-dbox="${esc(id)}"></span></span>`:''}${worst?`<span class="status ${worst.k}">${esc(worst.k==='ok'?'En cours':worst.k==='none'?worst.label:worst.label.split(' ·')[0])}</span>`:''}</${tag}>`;}).join('')}</div>`;
   if(!BIG.matches) h+=cvMutCard(ps); /* tablette : Doc / CV / Mut. sont directement sur chaque ligne patient */
   return h;
 }

@@ -421,7 +421,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 02:00"</script>
+<script>window.__BUILD="20/12 02:15"</script>
 <script src="runtime.js?v=20120140"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -846,7 +846,10 @@ function vJour(){
   const sum=`<div class="summary"><div><div class="count">${nbVu}<span> / ${all.length}</span></div><div class="lbl">passages faits${nbAbs?` · <b style="color:var(--warn)">${nbAbs} absent${nbAbs>1?'s':''}</b>`:''}${S.tournee!=='Toutes'?' · '+esc(S.tournee):''}</div></div>
     ${al.length?`<button class="alertchip ${nbBad?'bad':''}" data-act="goalerts">⚠ ${al.length} ordonnance${al.length>1?'s':''}</button>`:'<span class="status ok">Ordonnances à jour</span>'}
     <div class="bar"><i style="width:${all.length?Math.round((nbVu+nbAbs)/all.length*100):0}%"></i></div></div>`;
-  const vseg=seg('vuFilter',[['tous','Tous'],['avoir','À voir'],['vus','Vus']],S.vuFilter);
+  /* compteurs des boutons : sur la tablette, seulement la partie affichée (matin + midi, ou soir) */
+  const vis=BIG.matches?all.filter(v=>TCPART[TCPART[S.moment]?S.moment:'matin'].includes(v.s.creneau||'Matin')):all;
+  const nbAv=vis.filter(v=>!S.vus[v.id]).length,cnt=n=>` <b style="font-variant-numeric:tabular-nums">${n}</b>`;
+  const vseg=seg('vuFilter',[['tous','Tous'+cnt(vis.length)],['avoir','À voir'+cnt(nbAv)],['vus','Vus'+cnt(vis.filter(v=>S.vus[v.id]===true).length)]],S.vuFilter);
   const segs=`<div class="jsegs" style="display:flex;flex-direction:column;gap:8px">${tourneeSeg('tournee',S.tournee)}${vseg}</div>`;
   const bilH=!bil.length?'':`<div class="banner"><h3>Bilans du jour</h3>${bil.map(([id,b])=>`<label class="checkrow bilrow ${b.fait?'done':''}"><input type="checkbox" data-act="bilan" data-id="${id}" ${b.fait?'checked':''} ${S.canWrite?'':'disabled'}>${bhSelect(id,b.heure)}<span class="t"><b>${esc(fullName(S.patients[b.patientId]))}</b>${b.detail?' · '+esc(b.detail):''}</span></label>`).join('')}</div>`;
   let empty='';

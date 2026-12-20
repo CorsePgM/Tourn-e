@@ -433,9 +433,9 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 11:15"</script>
-<script src="runtime.js?v=20120140"></script>
-<script src="pdf.js?v=12112306"></script>
+<script>window.__BUILD="20/12 11:40"</script>
+<script src="runtime.js?v=20121140"></script>
+<script src="pdf.js?v=20121140"></script>
 <script>
 (function(){
 const JOURS=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
@@ -1450,17 +1450,44 @@ function formExport(){
     <div class="formbtns"><button class="btn ghost" data-act="expdl" ${m.busy?'disabled':''}>Télécharger le fichier</button><button class="btn" data-act="expsend" ${m.busy?'disabled':''}>${m.busy?'Envoi en cours…':'Envoyer par mail'}</button></div></div>`;
 }
 function selectedDays(){return (M.days||[]).filter(x=>M.checked[x.d]).map(x=>x.d)}
+/* une journée archivée → une ligne par patient vu (Matin / Midi / Soir cochés, nombre de passages, soins en plus),
+   comme la feuille papier : patients habituels d'abord, passages exceptionnels ensuite */
+function archDay(d){
+  const a=(S.archives||{})[d]||{},CR=['Matin','Midi','Soir'],P=new Map();
+  const row=(key,name,tour,exc)=>{if(!P.has(key))P.set(key,{name,tour,exc,ne:0,n:{Matin:0,Midi:0,Soir:0},obs:[]});const r=P.get(key);if(!exc)r.exc=false;return r};
+  (a.passages||[]).filter(x=>x.statut==='vu').forEach(x=>{const r=row(x.pid||x.patient,x.patient||'',x.tournee||'',!!x.exc),c=CR.includes(x.creneau)?x.creneau:'Matin';
+    r.n[c]++; if(x.exc){r.ne++;r.obs.push('Exc. '+c+(x.soins&&x.soins.length?' : '+x.soins.join(' + '):''))}});
+  const byName=new Map([...P.values()].map(r=>[r.name,r]));
+  let nbBil=0;
+  (a.bilans||[]).filter(b=>b.fait).forEach(b=>{nbBil++;const t='+ BS'+(b.analyses?' ('+b.analyses+')':'');let r=byName.get(b.patient);
+    if(!r){/* bilan chez un patient sans passage ce jour : c'est un passage à part entière */
+      const h=+(String(b.heure||'').split(':')[0])||8,c=h<11?'Matin':h<15?'Midi':'Soir';r=row('bil:'+b.patient,b.patient||'','',true);r.n[c]++;r.ne++;byName.set(b.patient,r)}
+    r.obs.push(t)});
+  const rs=[...P.values()],tours=[...new Set(rs.map(r=>r.tour).filter(Boolean))];
+  const nb=r=>CR.reduce((s,c)=>s+r.n[c],0),cell=k=>k?'X'+(k>1?' x'+k:''):'';
+  const line=r=>[r.name,cell(r.n.Matin),cell(r.n.Midi),cell(r.n.Soir),nb(r),r.obs.join(' · ')];
+  const hab=rs.filter(r=>!r.exc),exc=rs.filter(r=>r.exc);
+  const rows=hab.map(line).concat(exc.length?[['— Passages exceptionnels —','','','','','']]:[],exc.map(line));
+  const rp=a.rempl?(a.rempl==='oui'?'(prénom non indiqué)':a.rempl):'';
+  return {d,rows,rp,tour:tours.length?tours.join(' + '):'',patients:rs.length,passages:rs.reduce((s,r)=>s+nb(r),0),exc:rs.reduce((s,r)=>s+r.ne,0),bilans:nbBil};
+}
 function buildWorkbook(dates){
-  /* seuls les passages cochés « vu » et les bilans faits sont exportés */
-  const X=window.XLSX, wb=X.utils.book_new(), sheets=[];
-  dates.forEach(d=>{
-    const a=(S.archives||{})[d]||{};
-    const rows=(a.passages||[]).filter(x=>x.statut==='vu').map(x=>[x.creneau||'',x.patient||'',x.tournee||'',(x.soins||[]).join(' + '),x.exc?'Exceptionnel':'Habituel']);
-    (a.bilans||[]).filter(b=>b.fait).forEach(b=>rows.push([b.heure||'',b.patient||'','','Bilan'+(b.analyses?' : '+b.analyses:''),'Bilan']));
-    const ws=X.utils.aoa_to_sheet([['Tournée du '+fmtLong(d)+' '+parse(d).getFullYear()],[a.rempl?'Faite par la remplaçante : '+(a.rempl==='oui'?'(prénom non indiqué)':a.rempl):''],['Créneau','Patient','Tournée','Soins','Type'],...rows]);
-    ws['!cols']=[8,24,10,40,12].map(w=>({wch:w}));
-    sheets.push([ws,d+' '+parse(d).toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')]);
+  /* seuls les passages cochés « vu » et les bilans faits sont exportés ; une feuille par jour puis un récapitulatif */
+  const X=window.XLSX, wb=X.utils.book_new(), sheets=[], days=[...dates].sort().map(archDay);
+  const big=d=>{const s=fmtLong(d)+' '+parse(d).getFullYear();return s[0].toUpperCase()+s.slice(1)};
+  days.forEach(k=>{
+    const ws=X.utils.aoa_to_sheet([[big(k.d)+(k.tour?' · Tournée '+k.tour.toUpperCase():'')],[k.rp?'REMPLAÇANTE : '+k.rp.toUpperCase():''],['Patient','Matin','Midi','Soir','Passages','Soins / Observations'],...k.rows,
+      ['TOTAL : '+k.patients+' patient'+(k.patients>1?'s':''),'','','',k.passages,k.bilans?k.bilans+' bilan'+(k.bilans>1?'s':''):'']]);
+    ws['!cols']=[26,8,8,8,9,44].map(w=>({wch:w}));
+    sheets.push([ws,k.d+' '+parse(k.d).toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')]);
   });
+  const T=f=>days.reduce((s,k)=>s+k[f],0);
+  const rec=X.utils.aoa_to_sheet([['Récapitulatif du '+fmtShort(days[0].d)+(days.length>1?' au '+fmtShort(days[days.length-1].d):'')],[days.length+' journée'+(days.length>1?'s':'')],
+    ['Date','Tournée','Remplaçante','Patients','Passages','dont exceptionnels','Bilans'],
+    ...days.map(k=>[fmtShort(k.d),k.tour,k.rp,k.patients,k.passages,k.exc,k.bilans]),
+    ['TOTAL','','',T('patients'),T('passages'),T('exc'),T('bilans')]]);
+  rec['!cols']=[12,16,18,10,10,18,8].map(w=>({wch:w}));
+  sheets.push([rec,'Récapitulatif']);
   sheets.forEach(([ws,n])=>X.utils.book_append_sheet(wb,ws,n.slice(0,31)));
   return wb;
 }

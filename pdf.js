@@ -47,10 +47,12 @@
       y -= h;
     };
     txt(M, y - 14, title, true, 15); y -= 24;
-    if(subtitle){ txt(M, y - 11, subtitle, true, 11); y -= 20; }
+    /* journée faite par une remplaçante : bandeau rouge bien visible en haut de page */
+    if(/^REMPLA/.test(subtitle||'')){ ops.push(`0.69 0.2 0.16 rg ${M} ${(y-26).toFixed(1)} ${avail.toFixed(1)} 24 re f 1 1 1 rg`); txt(M + 8, y - 19, subtitle, true, 13); ops.push('0 0 0 rg'); y -= 34; }
+    else if(subtitle){ txt(M, y - 11, subtitle, true, 11); y -= 20; }
     y -= 4; drawRow(head, true, true);
     if(!rows.length){ txt(M + PAD, y - 16, 'Aucun passage coché ce jour-là.', false); y -= 20; }
-    rows.forEach(r => drawRow(r, false, false));
+    rows.forEach(r => { const k = /^(— |TOTAL)/.test(r[0]); drawRow(r, k, k); });
     newPage();
     // assemblage
     const objs = [];

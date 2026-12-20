@@ -436,7 +436,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 12:00"</script>
+<script>window.__BUILD="20/12 12:10"</script>
 <script src="runtime.js?v=20121140"></script>
 <script src="pdf.js?v=20121140"></script>
 <script>
@@ -862,7 +862,8 @@ function vJour(){
   const nbVu=all.filter(v=>S.vus[v.id]===true).length, nbAbs=all.filter(v=>S.vus[v.id]==='absent').length;
   const list=all.filter(v=>S.vuFilter==='tous'||(S.vuFilter==='vus'?S.vus[v.id]===true:!S.vus[v.id]));
   const al=alertes(), nbBad=al.filter(a=>a.o.k==='bad').length;
-  const bil=Object.entries(S.bilans).filter(([,b])=>b.date===S.date).filter(([,b])=>S.tournee==='Toutes'||tourOf(b.patientId,S.date)===S.tournee).sort((a,b)=>String(a[1].heure||'99').localeCompare(String(b[1].heure||'99')));
+  const linked=new Set(visitesDu(S.date,'Toutes').map(v=>v.bil).filter(Boolean)); /* bilans rattachés à un passage : cochés avec le passage, pas dans l'encart */
+  const bil=Object.entries(S.bilans).filter(([id,b])=>b.date===S.date&&!linked.has(id)).filter(([,b])=>S.tournee==='Toutes'||tourOf(b.patientId,S.date)===S.tournee).sort((a,b)=>String(a[1].heure||'99').localeCompare(String(b[1].heure||'99')));
   const ex=exempleBanner(),ta=vTaches();
   const sum=`<div class="summary"><div><div class="count">${nbVu}<span> / ${all.length}</span></div><div class="lbl">passages faits${nbAbs?` · <b style="color:var(--warn)">${nbAbs} absent${nbAbs>1?'s':''}</b>`:''}${S.tournee!=='Toutes'?' · '+esc(S.tournee):''}</div></div>
     ${al.length?`<button class="alertchip ${nbBad?'bad':''}" data-act="goalerts">⚠ ${al.length} ordonnance${al.length>1?'s':''}</button>`:'<span class="status ok">Ordonnances à jour</span>'}

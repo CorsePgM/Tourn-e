@@ -58,6 +58,13 @@ main .wrap{display:flex;flex-direction:column;gap:16px}
 .datebar{display:flex;align-items:center;gap:8px}
 .datebar .d{flex:1;min-width:0;position:relative}
 .datebar .d label{display:block;font-family:var(--f-display);font-weight:600;font-size:1.15rem;text-transform:capitalize;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.datebar .d label.dlab{display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;white-space:normal}
+.dlab .dtxt{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* pas la place (téléphone) : les pastilles passent sous la date */
+.dpills{display:inline-flex;gap:4px;flex:none}
+.daypill{flex:none;font-family:var(--f-body);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border-radius:999px;padding:3px 9px}
+.dppl{background:var(--plaine-soft);color:var(--plaine)}.dpmo{background:var(--montagne-soft);color:var(--montagne)}
+.dprp{background:var(--bad);color:var(--surface)}.dpco{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+@media (max-width:420px){.daypill{padding:2px 6px;font-size:.64rem;letter-spacing:0}}
 .datebar .d input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .iconbtn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;flex:none}
 .iconbtn svg{width:18px;height:18px}
@@ -436,7 +443,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 12:15"</script>
+<script>window.__BUILD="20/12 12:25"</script>
 <script src="runtime.js?v=20121140"></script>
 <script src="pdf.js?v=20121140"></script>
 <script>
@@ -827,10 +834,13 @@ function mapsUrl(p){
   const dest=g||[p.adresse,p.commune].filter(Boolean).join(', ');
   return dest?'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dest):'';
 }
+/* à côté de la date : tournée du jour selon la rotation, remplaçante, ou congé */
+function dayPills(d){const rp=((S.dayR||{})[d]||{}).on,t=rotInfo(d),pl=(c,l)=>`<span class="daypill ${c}">${l}</span>`;
+  return `<span class="dpills">${(rp?pl('dprp','Remplaçante'):'')+(t?pl(t==='Plaine'?'dppl':'dpmo',t):rp?'':pl('dpco','Congé'))}</span>`}
 function hdr(){
   if(S.tab==='jour') return `<div class="datebar">
     <button class="iconbtn" data-act="day" data-n="-1" aria-label="Jour précédent">${ICON.prev}</button>
-    <div class="d"><label for="datepick">${esc(fmtLong(S.date))}</label><input type="date" id="datepick" value="${S.date}" aria-label="Choisir la date"></div>
+    <div class="d"><label for="datepick" class="dlab"><span class="dtxt">${esc(fmtLong(S.date))}</span>${dayPills(S.date)}</label><input type="date" id="datepick" value="${S.date}" aria-label="Choisir la date"></div>
     ${S.date!==today()?'<button class="pillbtn" data-act="today" aria-label="Revenir à aujourd\'hui">Retour</button>':''}
     <button class="iconbtn" data-act="day" data-n="1" aria-label="Jour suivant">${ICON.next}</button></div>`;
   if(S.tab==='semaine'){const end=addDays(S.week,6);return `<div class="datebar">

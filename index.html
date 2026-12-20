@@ -433,7 +433,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 11:00"</script>
+<script>window.__BUILD="20/12 11:15"</script>
 <script src="runtime.js?v=20120140"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -1435,28 +1435,15 @@ function afterExc(date,pid,msg){
 }
 /* ---------- envoi par mail / fichier Excel ---------- */
 function exportCta(){return S.dbState==='ok'&&Object.keys(S.patients).length?`<div class="exportcta"><button class="btn ghost" data-act="openexport">${ICON.mail} Envoyer des journées par mail</button></div>`:''}
-function openExport(){const to=today();M={mode:'export',from:monday(to),to,days:null,checked:{},vus:{},email:store.get('mail')||'',msg:null};drawModal();loadExportDays()}
-async function loadExportDays(){
-  const m=M; m.days=null; m.msg=null; drawModal();
-  const map={};
-  const rmap={};
-  Object.keys(SV.days).forEach(d=>{if(d>=m.from&&d<=m.to){map[d]=SV.days[d];rmap[d]=(SV.dayR||{})[d]||null}});
-  try{const q=await S.db.collection('passages').where('date','>=',m.from).where('date','<=',m.to).get();q.docs.forEach(d=>{const x=d.data()||{};map[x.date||d.id]=x.vus||{};rmap[x.date||d.id]=x.rempl||null})}catch(e){}
-  if(M!==m) return;
-  m.vus=map; m.rempl=rmap; m.days=[]; m.checked={};
-  for(let d=m.from;d<=m.to;d=addDays(d,1)){
-    const v=visitesDu(d,'Toutes'),vu=map[d]||{};
-    const wk=dayWorked(d,vu,rmap[d]),nVu=v.filter(x=>vu[x.id]===true||(wk&&isGhost(x))).length,nAbs=v.filter(x=>vu[x.id]==='absent').length;
-    m.days.push({d,tot:v.length,nVu,nAbs}); m.checked[d]=nVu>0;
-  }
-  drawModal();
-}
+/* l'envoi par mail ne propose que les journées archivées (Admin), aucune cochée d'avance ; le fichier reprend l'archive telle qu'elle est (modifications comprises) */
+function openExport(){
+  const days=Object.values(S.archives||{}).filter(a=>a&&a.date).sort((a,b)=>b.date.localeCompare(a.date)).map(a=>({d:a.date,tot:(a.nb||{}).total||0,nVu:(a.passages||[]).filter(x=>x.statut==='vu').length,nAbs:(a.passages||[]).filter(x=>x.statut==='absent').length}));
+  M={mode:'export',days,checked:{},email:store.get('mail')||'',msg:null};drawModal()}
 function formExport(){
   const m=M;
   let list='<span style="color:var(--muted)">Chargement des journées…</span>';
-  if(m.days) list=m.days.length?m.days.map(x=>`<label class="checkrow expday"><input type="checkbox" data-act="expday" data-d="${x.d}" ${m.checked[x.d]?'checked':''}><span class="t"><b>${esc(parse(x.d).toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'2-digit'}))}</b> <span style="color:var(--muted)">· ${x.nVu} vu${x.nVu>1?'s':''}${x.nAbs?' · '+x.nAbs+' absent'+(x.nAbs>1?'s':''):''} sur ${x.tot}</span></span></label>`).join(''):'Aucune journée.';
+  if(m.days) list=m.days.length?m.days.map(x=>`<label class="checkrow expday"><input type="checkbox" data-act="expday" data-d="${x.d}" ${m.checked[x.d]?'checked':''}><span class="t"><b>${esc(parse(x.d).toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'2-digit',year:'2-digit'}))}</b> <span style="color:var(--muted)">· ${x.nVu} vu${x.nVu>1?'s':''}${x.nAbs?' · '+x.nAbs+' absent'+(x.nAbs>1?'s':''):''} sur ${x.tot}</span></span></label>`).join(''):'<span style="color:var(--muted)">Aucune journée archivée. Dans « Tournée du jour », touchez « Archiver la journée » une fois la tournée faite.</span>';
   return `<div class="f" style="display:flex;flex-direction:column;gap:12px">
-    <div class="grid2">${fld('f_efrom','Du',m.from,'date')}${fld('f_eto','Au',m.to,'date')}</div>
     <div class="card" style="gap:6px"><h2>Journées à envoyer <span><button class="linkbtn" data-act="expall">Tout</button> · <button class="linkbtn" data-act="expnone">Aucun</button></span></h2>${list}</div>
     <small style="color:var(--muted)">Un onglet par jour, avec uniquement les passages cochés « vu », les bilans faits et, s'il y a lieu, la remplaçante.</small>
     ${m.msg?`<div class="${m.msg.ok?'okmsg':'err'}">${esc(m.msg.t)}</div>`:''}
@@ -1467,12 +1454,10 @@ function buildWorkbook(dates){
   /* seuls les passages cochés « vu » et les bilans faits sont exportés */
   const X=window.XLSX, wb=X.utils.book_new(), sheets=[];
   dates.forEach(d=>{
-    const vu=M.vus[d]||{},wk=dayWorked(d,vu,(M.rempl||{})[d]),v=visitesDu(d,'Toutes').filter(x=>vu[x.id]===true||(wk&&isGhost(x)));
-    const rows=v.map(x=>[x.s.creneau||'',fullName(x.p),x.p.tournee||'',(x.s.soins||[]).filter(Boolean).join(' + '),x.s.exceptionnel?'Exceptionnel':'Habituel']);
-    const bl=Object.values(S.bilans).filter(b=>b.date===d&&b.fait);
-    bl.forEach(b=>{const p=S.patients[b.patientId]||{};rows.push([b.heure||'',fullName(p),tourOf(b.patientId,d)||'','Bilan'+(b.detail?' : '+b.detail:''),'Bilan'])});
-    const rp=(M.rempl||{})[d];
-    const ws=X.utils.aoa_to_sheet([['Tournée du '+fmtLong(d)+' '+parse(d).getFullYear()],[rp&&rp.on?'Faite par la remplaçante : '+(rp.prenom||'(prénom non indiqué)'):''],['Créneau','Patient','Tournée','Soins','Type'],...rows]);
+    const a=(S.archives||{})[d]||{};
+    const rows=(a.passages||[]).filter(x=>x.statut==='vu').map(x=>[x.creneau||'',x.patient||'',x.tournee||'',(x.soins||[]).join(' + '),x.exc?'Exceptionnel':'Habituel']);
+    (a.bilans||[]).filter(b=>b.fait).forEach(b=>rows.push([b.heure||'',b.patient||'','','Bilan'+(b.analyses?' : '+b.analyses:''),'Bilan']));
+    const ws=X.utils.aoa_to_sheet([['Tournée du '+fmtLong(d)+' '+parse(d).getFullYear()],[a.rempl?'Faite par la remplaçante : '+(a.rempl==='oui'?'(prénom non indiqué)':a.rempl):''],['Créneau','Patient','Tournée','Soins','Type'],...rows]);
     ws['!cols']=[8,24,10,40,12].map(w=>({wch:w}));
     sheets.push([ws,d+' '+parse(d).toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')]);
   });
@@ -1868,11 +1853,6 @@ document.addEventListener('change',e=>{
     const jb=document.getElementById('f_jcbox');if(jb){const jc={};CRENEAUX.forEach(c=>{const o=document.getElementById('f_jcon_'+c);if(o&&o.checked)jc[c]=JOURS.map((j,i)=>document.getElementById('f_jc_'+c+'_'+i).checked?1:0)});
       jb.innerHTML=jcFields(el.value.split('+'),jc,JOURS.map((j,i)=>document.getElementById('f_j'+i).checked?1:0))}
     return}
-  if((el.id==='f_efrom'||el.id==='f_eto')&&M&&el.value){
-    M[el.id==='f_efrom'?'from':'to']=el.value;
-    if(M.from>M.to){const t=M.from;M.from=M.to;M.to=t}
-    if(diffDays(M.from,M.to)>61) M.from=addDays(M.to,-61);
-    loadExportDays();return}
   if(el.dataset.act==='expday'&&M){M.checked[el.dataset.d]=el.checked;return}
   if(el.id==='f_bpat'&&el.value==='__new'&&M){openModal({pid:null,mode:'editp',bilDraft:{date:val('f_bdate')||M.date||S.date,detail:val('f_bdetail'),heure:val('f_bheure')}});return}
   if(el.id==='f_xpat'&&el.value==='__new'&&M){

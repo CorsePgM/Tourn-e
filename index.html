@@ -67,6 +67,16 @@ main .wrap{display:flex;flex-direction:column;gap:16px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:700;display:inline-flex;align-items:center;gap:6px}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* boutons Tous / À voir / Vus et Matin + midi / Soir : chacun sa couleur, compteur en pastille */
+.vseg button,.mseg button{--c:var(--accent);--cs:var(--accent-soft);background:var(--cs);color:var(--c);border:1.5px solid color-mix(in srgb,var(--c) 25%,transparent);transition:background .15s,color .15s,box-shadow .15s,transform .1s}
+.vseg button[data-v=tous],.mseg button[data-v=soir]{--c:var(--montagne);--cs:var(--montagne-soft)}
+.vseg button[data-v=avoir]{--c:var(--warn);--cs:var(--warn-soft)}
+.vseg button[data-v=vus]{--c:var(--ok);--cs:var(--ok-soft)}
+.mseg button[data-v=matin]{--c:var(--plaine);--cs:var(--plaine-soft)}
+.vseg button[aria-pressed="true"],.mseg button[aria-pressed="true"]{background:var(--c);color:var(--surface);border-color:var(--c);box-shadow:0 3px 10px color-mix(in srgb,var(--c) 35%,transparent)}
+.vseg button:active,.mseg button:active{transform:scale(.97)}
+.vseg .cnt{min-width:1.8em;padding:1px 7px;border-radius:999px;background:var(--c);color:var(--surface);font-variant-numeric:tabular-nums;font-size:.9em;text-align:center;line-height:1.45}
+.vseg button[aria-pressed="true"] .cnt{background:var(--surface);color:var(--c)}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
 .dot.plaine{background:var(--plaine)} .dot.montagne{background:var(--montagne)}
 
@@ -421,7 +431,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 02:15"</script>
+<script>window.__BUILD="20/12 02:25"</script>
 <script src="runtime.js?v=20120140"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -848,8 +858,8 @@ function vJour(){
     <div class="bar"><i style="width:${all.length?Math.round((nbVu+nbAbs)/all.length*100):0}%"></i></div></div>`;
   /* compteurs des boutons : sur la tablette, seulement la partie affichée (matin + midi, ou soir) */
   const vis=BIG.matches?all.filter(v=>TCPART[TCPART[S.moment]?S.moment:'matin'].includes(v.s.creneau||'Matin')):all;
-  const nbAv=vis.filter(v=>!S.vus[v.id]).length,cnt=n=>` <b style="font-variant-numeric:tabular-nums">${n}</b>`;
-  const vseg=seg('vuFilter',[['tous','Tous'+cnt(vis.length)],['avoir','À voir'+cnt(nbAv)],['vus','Vus'+cnt(vis.filter(v=>S.vus[v.id]===true).length)]],S.vuFilter);
+  const nbAv=vis.filter(v=>!S.vus[v.id]).length,cnt=n=>` <b class="cnt">${n}</b>`;
+  const vseg=seg('vuFilter',[['tous','Tous'+cnt(vis.length)],['avoir','À voir'+cnt(nbAv)],['vus','Vus'+cnt(vis.filter(v=>S.vus[v.id]===true).length)]],S.vuFilter).replace('class="seg"','class="seg vseg"');
   const segs=`<div class="jsegs" style="display:flex;flex-direction:column;gap:8px">${tourneeSeg('tournee',S.tournee)}${vseg}</div>`;
   const bilH=!bil.length?'':`<div class="banner"><h3>Bilans du jour</h3>${bil.map(([id,b])=>`<label class="checkrow bilrow ${b.fait?'done':''}"><input type="checkbox" data-act="bilan" data-id="${id}" ${b.fait?'checked':''} ${S.canWrite?'':'disabled'}>${bhSelect(id,b.heure)}<span class="t"><b>${esc(fullName(S.patients[b.patientId]))}</b>${b.detail?' · '+esc(b.detail):''}</span></label>`).join('')}</div>`;
   let empty='';
@@ -878,7 +888,7 @@ function vJour(){
   if(BIG.matches){
     /* tablette : à gauche une seule liste (matin puis midi, ou soir) ; à droite les tuiles */
     const part=TCPART[S.moment]?S.moment:'matin', bs=TCPART[part].map(slotH).join('');
-    const mseg=seg('moment',[['matin','Matin + midi'],['soir','Soir']],part);
+    const mseg=seg('moment',[['matin','☀️ Matin + midi'],['soir','🌙 Soir']],part).replace('class="seg"','class="seg mseg"');
     const t=(h,w)=>h?`<div class="jt${w?' jw':''}">${h}</div>`:'';
     return `<div class="jbig"><div class="jmain"><div class="jmom">${mseg}</div><div class="jvu">${vseg}</div>${empty||(bs?'':`<div class="empty"><b>Aucun passage ${part==='soir'?'le soir':'le matin ni le midi'}</b></div>`)}<div class="jslots">${bs}</div></div>`+
       `<aside class="jside">${t(tourneeSeg('tournee',S.tournee),1)}${t(ex,1)}${t(bilH,1)}${t(rempl,1)}${((S.dayR||{})[S.date]||{}).on?'':t(trans,1)}${t(reset,0)}${t(S.canWrite&&all.length?`<div class="exportcta"><button class="btn ghost archbtn" data-act="archive">🗄 ${S.archives&&S.archives[S.date]?'Archiver à nouveau':'Archiver la journée'}</button></div>`:'',0)}${t(copy,1)}${t(ta,1)}${t(hint,1)}</aside></div>`;}

@@ -446,7 +446,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 12:50"</script>
+<script>window.__BUILD="20/12 13:05"</script>
 <script src="runtime.js?v=20121140"></script>
 <script src="pdf.js?v=20121140"></script>
 <script>
@@ -683,7 +683,7 @@ function render(){
   if(r){const cw=colW(r);
     if(S.rollTo){r.scrollLeft=diffDays(S.rs,S.rollTo)*cw;S.rollTo=null}
     else if(prevSL!=null) r.scrollLeft=prevSL+(prevRS&&prevRS!==S.rs?diffDays(S.rs,prevRS)*cw:0);
-    else r.scrollLeft=diffDays(S.rs,S.week)*cw;
+    else r.scrollLeft=diffDays(S.rs,S.week===monday(today())?today():S.week)*cw; /* semaine en cours : aujourd'hui tout à gauche */
     S._rrs=S.rs;rollUpdate(r,true)} else S._rrs=null;
   if(keep){const el=document.getElementById(keep.id);if(el&&el.dataset.date===keep.dd){el.value=keep.v;el.focus();try{el.setSelectionRange(keep.s,keep.s)}catch(e){}}}
 }
@@ -1789,7 +1789,7 @@ async function resetAll(){
 
 /* ---------- événements ---------- */
 document.addEventListener('click',e=>{
-  const tab=e.target.closest('nav.tabs button[data-tab]'); if(tab){S.tab=tab.dataset.tab;store.set('tab',S.tab);render();window.scrollTo(0,0);return}
+  const tab=e.target.closest('nav.tabs button[data-tab]'); if(tab){S.tab=tab.dataset.tab;store.set('tab',S.tab);if(S.tab==='semaine')S.week=monday(today());render();window.scrollTo(0,0);return}
   const el=e.target.closest('[data-act]'); if(!el) return;
   const a=el.dataset.act;
   if(a==='overlay'){if(e.target===el) closeModal();return}
@@ -1799,7 +1799,7 @@ document.addEventListener('click',e=>{
     case 'week': if(!rollBy(+el.dataset.n)){S.week=addDays(S.week,+el.dataset.n);render()}break;
     case 'zoom': setZoom(+el.dataset.n);break;
     case 'rot': S.rot=!S.rot;store.set('rot',S.rot?'1':'0');render();break;
-    case 'thisweek': if(!rollToDate(monday(today()))){S.week=monday(today());render()}break;
+    case 'thisweek': if(!rollToDate(today())){S.week=monday(today());render()}break;
     case 'openday': S.tab='jour';store.set('tab','jour');setDate(el.dataset.d);window.scrollTo(0,0);break;
     case 'seg': S[el.dataset.k]=el.dataset.v; if(el.dataset.k!=='pfilter') store.set(el.dataset.k,el.dataset.v); render();break;
     case 'vu': if(LP.fired){LP.fired=false;break} toggleVu(el.dataset.id);break;

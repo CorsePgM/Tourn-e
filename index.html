@@ -421,7 +421,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 01:00"</script>
+<script>window.__BUILD="20/12 01:20"</script>
 <script src="runtime.js?v=12112306"></script>
 <script src="pdf.js?v=12112306"></script>
 <script>
@@ -1168,8 +1168,9 @@ function vPatients0(){
   h+=`<div class="plist">${ps.map(([id,p])=>{
     const ss=Object.values(S.soins).filter(s=>s.patientId===id);
     const worst=ss.map(ordo).sort((a,b)=>rank[a.k]-rank[b.k])[0];
-    return `<button class="prow ${p.inactif&&BIG.matches?'inact':''}" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}${p.inactif&&BIG.matches?' <span class="status none">Inactif</span>':''}</b><small>${esc(p.commune||'')}${ss.length?' · '+ss.length+' soin'+(ss.length>1?'s':''):' · aucun soin'}</small></span>${worst?`<span class="status ${worst.k}">${esc(worst.k==='ok'?'En cours':worst.k==='none'?worst.label:worst.label.split(' ·')[0])}</span>`:''}</button>`;}).join('')}</div>`;
-  h+=cvMutCard(ps);
+    const tag=BIG.matches?'div':'button';
+    return `<${tag} class="prow ${p.inactif&&BIG.matches?'inact':''}" data-act="openpatient" data-id="${esc(id)}"${BIG.matches?' role="button" tabindex="0" style="cursor:pointer"':''}><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}${p.inactif&&BIG.matches?' <span class="status none">Inactif</span>':''}</b><small>${esc(p.commune||'')}${ss.length?' · '+ss.length+' soin'+(ss.length>1?'s':''):' · aucun soin'}</small></span>${BIG.matches?`<span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap"><span data-dbox="${esc(id)}"></span>${dboxes(id)}</span>`:''}${worst?`<span class="status ${worst.k}">${esc(worst.k==='ok'?'En cours':worst.k==='none'?worst.label:worst.label.split(' ·')[0])}</span>`:''}</${tag}>`;}).join('')}</div>`;
+  if(!BIG.matches) h+=cvMutCard(ps); /* tablette : Doc / CV / Mut. sont directement sur chaque ligne patient */
   return h;
 }
 
@@ -1187,7 +1188,7 @@ const DOCS={db:null,
 const DFOLD={cv:['Carte vitale','💳 Carte vitale','📷 Photo CV','💳 CV','📷 CV'],mut:['Mutuelle','🛡️ Mutuelle','📷 Photo mut.','🛡️ Mut.','📷 Mut.']};
 /* remplit chaque <span data-dbox="P01#cv"> : bouton du dossier s'il y a une photo, sinon bouton pour la prendre */
 function fillDBoxes(){document.querySelectorAll('[data-dbox]').forEach(box=>{const k=box.dataset.dbox,f=DFOLD[k.split('#')[1]],c=box.hasAttribute('data-short')?2:0;
-  DOCS.count(k).then(n=>{box.innerHTML=n?`<button class="linkbtn" data-act="docs" data-pid="${esc(k)}">${f[1+c]}</button>`:S.canWrite?`<label class="linkbtn" style="cursor:pointer">${f[2+c]}<input type="file" accept="image/*" capture="environment" data-photo="${esc(k)}" hidden></label>`:''},()=>{})})}
+  DOCS.count(k).then(n=>{box.innerHTML=!f?`<button class="linkbtn" data-act="docs" data-pid="${esc(k)}">📁 Doc <i class="dot" style="width:10px;height:10px;vertical-align:middle;background:var(--${n?'ok':'bad'})"></i></button>`:n?`<button class="linkbtn" data-act="docs" data-pid="${esc(k)}">${f[1+c]}</button>`:S.canWrite?`<label class="linkbtn" style="cursor:pointer">${f[2+c]}<input type="file" accept="image/*" capture="environment" data-photo="${esc(k)}" hidden></label>`:''},()=>{})})}
 const dboxes=(id,sh)=>`<span data-dbox="${esc(id)}#cv"${sh?' data-short':''}></span><span data-dbox="${esc(id)}#mut"${sh?' data-short':''}></span>`;
 /* rubrique « Cartes vitales et mutuelles » (onglet Patients, et Admin sur la tablette) */
 const cvMutCard=ps=>ps.length?`<section class="card"><h2>Cartes vitales et mutuelles</h2><div>${ps.map(([id,p])=>`<div style="display:flex;align-items:center;gap:${BIG.matches?16:10}px;padding:8px 0;border-top:1px solid var(--line)"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fullName(p))}</b>${dboxes(id,!BIG.matches)}</div>`).join('')}</div></section>`:'';
@@ -1887,7 +1888,7 @@ document.addEventListener('submit',e=>{
   if(f==='bilan') saveBilan();
   if(f==='exc') saveExc();
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(PK)closePicker();else if(M)closeModal()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(PK)closePicker();else if(M)closeModal()}else if(e.key==='Enter'&&e.target.matches('div[role=button]'))e.target.click()});
 /* glisser horizontalement sur la semaine : semaine précédente / suivante */
 const SW={x:0,y:0,t:0,on:false,block:false};
 document.addEventListener('touchstart',e=>{

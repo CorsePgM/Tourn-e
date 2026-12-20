@@ -446,7 +446,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 12:40"</script>
+<script>window.__BUILD="20/12 12:50"</script>
 <script src="runtime.js?v=20121140"></script>
 <script src="pdf.js?v=20121140"></script>
 <script>
@@ -837,9 +837,9 @@ function mapsUrl(p){
   const dest=g||[p.adresse,p.commune].filter(Boolean).join(', ');
   return dest?'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dest):'';
 }
-/* à côté de la date : tournée du jour selon la rotation, remplaçante, ou congé */
+/* à côté de la date : tournée du jour selon la rotation, remplaçante, ou repos */
 function dayPills(d){const rp=((S.dayR||{})[d]||{}).on,t=rotDay(d),pl=(c,l)=>`<span class="daypill ${c}">${l}</span>`;
-  return `<span class="dpills">${(rp?pl('dprp','Remplaçante'):'')+(t?pl(t==='Plaine'?'dppl':'dpmo',t):rp?'':pl('dpco','Congé'))}</span>`}
+  return `<span class="dpills">${(rp?pl('dprp','Remplaçante'):'')+(t?pl(t==='Plaine'?'dppl':'dpmo',t):rp?'':pl('dpco','Repos'))}</span>`}
 function hdr(){
   if(S.tab==='jour') return `<div class="datebar">
     <button class="iconbtn" data-act="day" data-n="-1" aria-label="Jour précédent">${ICON.prev}</button>
@@ -1326,8 +1326,8 @@ function drawModal(){
   else if(M.mode==='rotcal'){title='Changer un jour';const m0=M.month,y=+m0.slice(0,4),mo=+m0.slice(5,7)-1,first=new Date(y,mo,1),nd=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7;
     let g=JOURS.map(j=>`<span class="rch">${j}</span>`).join('')+'<span></span>'.repeat(off);
     for(let i=1;i<=nd;i++){const d=m0.slice(0,8)+String(i).padStart(2,'0'),o=((S.dayR||{})[d]||{}).rot,rt=rotDay(d);
-      g+=`<button type="button" class="rcd ${rt==='Plaine'?'rpl':rt==='Montagne'?'rmo':'roff'} ${o?'ovr':''} ${d===today()?'tod':''}" data-act="rotset" data-d="${d}"><b>${i}</b><small>${rt?(rt==='Plaine'?'Plaine':'Mont.'):'Congé'}</small>${o?'<i class="rovr">modifié</i>':''}</button>`}
-    const tl=[['Plaine','Plaine'],['Montagne','Montagne'],['off','Congé / absente'],['reset','Comme prévu']];
+      g+=`<button type="button" class="rcd ${rt==='Plaine'?'rpl':rt==='Montagne'?'rmo':'roff'} ${o?'ovr':''} ${d===today()?'tod':''}" data-act="rotset" data-d="${d}"><b>${i}</b><small>${rt?(rt==='Plaine'?'Plaine':'Mont.'):'Repos'}</small>${o?'<i class="rovr">modifié</i>':''}</button>`}
+    const tl=[['Plaine','Plaine'],['Montagne','Montagne'],['off','Repos / absente'],['reset','Comme prévu']];
     body=`<div class="seg rottools" role="group">${tl.map(([k,l])=>`<button type="button" data-act="rottool" data-k="${k}" aria-pressed="${M.tool===k}">${l}</button>`).join('')}</div>
     <div class="rcnav"><button type="button" class="iconbtn" data-act="rotm" data-n="-1" aria-label="Mois précédent">${ICON.prev}</button><b>${first.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</b><button type="button" class="iconbtn" data-act="rotm" data-n="1" aria-label="Mois suivant">${ICON.next}</button></div>
     <div class="rcgrid">${g}</div><small class="gpshint">Choisissez en haut ce que devient le jour, puis touchez le jour. « Comme prévu » remet la rotation habituelle. Les autres jours de la rotation ne bougent pas.</small>
@@ -1850,7 +1850,7 @@ document.addEventListener('click',e=>{
     case 'rotm': {const d=parse(M.month);d.setMonth(d.getMonth()+ +el.dataset.n);M.month=iso(d).slice(0,8)+'01';drawModal();break;}
     case 'rotset': {if(!S.canWrite)break;const d=el.dataset.d,r=(S.dayR||{})[d]||{},t=M.tool,base=rotInfo(d)||'off';
       const rot=t==='reset'||t===base?null:t; /* identique à la rotation : pas besoin de le noter */
-      w([{t:'rempl',date:d,val:{on:!!r.on,prenom:r.prenom||'',trans:r.trans||'',rot}}]).then(ok=>{if(M&&M.mode==='rotcal')drawModal();if(ok)toast(fmtShort(d)+' : '+(rot?(rot==='off'?'congé':rot):'comme prévu'))});break;}
+      w([{t:'rempl',date:d,val:{on:!!r.on,prenom:r.prenom||'',trans:r.trans||'',rot}}]).then(ok=>{if(M&&M.mode==='rotcal')drawModal();if(ok)toast(fmtShort(d)+' : '+(rot?(rot==='off'?'repos':rot):'comme prévu'))});break;}
     case 'remplcal': openModal({pid:null,mode:'remplcal',month:S.week.slice(0,8)+'01',pn:''});break;
     case 'remplm': {const pn=val('rc_pn'),d=parse(M.month);d.setMonth(d.getMonth()+ +el.dataset.n);M.month=iso(d).slice(0,8)+'01';M.pn=pn;drawModal();break;}
     case 'rempltog': {if(!S.canWrite)break;if(document.activeElement)document.activeElement.blur();const d=el.dataset.d,r=(S.dayR||{})[d]||{},on=!r.on;M.pn=val('rc_pn');

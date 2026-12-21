@@ -446,8 +446,8 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="20/12 13:05"</script>
-<script src="runtime.js?v=20121140"></script>
+<script>window.__BUILD="21/12 21:00"</script>
+<script src="runtime.js?v=21122100"></script>
 <script src="pdf.js?v=20121140"></script>
 <script>
 (function(){
@@ -1240,6 +1240,7 @@ const DOCS={db:null,
   async delAll(pid){for(const d of await this.list(pid)) await this.del(d.id)}};
 /* pour la sauvegarde complète (runtime.js) : toutes les photos, et leur remise en place à l'import */
 window.DOCS_ALL=()=>DOCS.tx('readonly',s=>s.getAll());window.DOCS_PUT=async ds=>{for(const d of ds) await DOCS.add(d)};
+window.DOCS_REPLACE=ds=>DOCS.tx('readwrite',s=>{const r=s.clear();ds.forEach(d=>s.put(d));return r}); /* tout ou rien */
 /* pastille verte/rouge à côté de « Documents » dans la fiche patient */
 /* dossiers « Carte vitale » et « Mutuelle » : rangés dans la même base, sous la clé « P01#cv » / « P01#mut » */
 const DFOLD={cv:['Carte vitale','💳 Carte vitale','📷 Photo CV','💳 CV','📷 CV'],mut:['Mutuelle','🛡️ Mutuelle','📷 Photo mut.','🛡️ Mut.','📷 Mut.']};
@@ -1597,6 +1598,7 @@ let cacheT=null;
 function saveCache(){clearTimeout(cacheT);cacheT=setTimeout(()=>{try{
   const ds=Object.keys(SV.days).sort();ds.slice(0,Math.max(0,ds.length-40)).forEach(d=>{delete SV.days[d];if(SV.dayH)delete SV.dayH[d];if(SV.dayT)delete SV.dayT[d];if(SV.dayR)delete SV.dayR[d]});
   localStorage.setItem('ti.cache',JSON.stringify(SV))}catch(e){}},400)}
+window.CACHE_RESET=()=>{clearTimeout(cacheT);OUT.length=0;saveOut();try{localStorage.removeItem('ti.cache')}catch(e){}};
 function applyOp(v,op){
   if(op.t==='vu'){v.days[op.date]=Object.assign({},v.days[op.date]||{},{[op.id]:op.val});return}
   if(op.t==='day'){if(Object.keys(op.vus||{}).length)v.days[op.date]=Object.assign({},v.days[op.date]||{},op.vus);if(Object.keys(op.heures||{}).length)v.dayH[op.date]=Object.assign({},v.dayH[op.date]||{},op.heures);if(Object.keys(op.tournees||{}).length){v.dayT=v.dayT||{};v.dayT[op.date]=Object.assign({},v.dayT[op.date]||{},op.tournees)}if(op.rempl){v.dayR=v.dayR||{};v.dayR[op.date]=op.rempl}return}

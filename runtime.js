@@ -185,10 +185,46 @@
     try { await shareOrSave(await window.packBackup(out, name), name, 'Sauvegarde de la tournée');
       localStorage.setItem(LAST, String(Date.now())); toastMsg('Sauvegarde prête.'); notify(); } catch(_){}
   });
+  const nb = (n, un, des) => n + ' ' + (n > 1 ? des : un);
+  /* l'appareil contient déjà des données : proposer de les effacer avant l'import. Renvoie 'replace', 'add' ou null */
+  function askImport(data, j){
+    const count = c => Object.keys(DATA).filter(p => parent(p) === c).length;
+    if(!Object.keys(DATA).some(p => parent(p) !== 'config')) return Promise.resolve('add');
+    const here = nb(count('patients'), 'patient', 'patients') + ' et ' + nb(count('archives'), 'journée archivée', 'journées archivées');
+    const np = Object.keys(data.patients || {}).length, day = new Date(j.exported || NaN);
+    const file = nb(np, 'patient', 'patients') + ' et ' + nb((j.docs || []).length, 'photo', 'photos');
+    const o = document.createElement('div'); document.body.appendChild(o);
+    return new Promise(done => {
+      const show = (title, txt, btns) => {
+        o.innerHTML = `<div class="overlay" style="z-index:45;align-items:center"><div class="sheet" style="border-radius:20px;max-width:420px;gap:12px" role="alertdialog" aria-modal="true" aria-label="${title}">
+          <b style="font-size:1.05rem">${title}</b>${txt.map(t => `<span>${t}</span>`).join('')}
+          <div class="formbtns" style="flex-direction:column;align-items:stretch">${btns.map(b => `<button class="btn ${b[1]}">${b[0]}</button>`).join('')}</div></div></div>`;
+        const els = o.querySelectorAll('button'); els.forEach((el, i) => el.onclick = btns[i][2]); els[els.length - 1].focus();
+      };
+      const end = v => { o.remove(); done(v); }, cancel = ['Annuler', 'ghost', () => end(null)];
+      const sure = () => show('Effacer définitivement ?', ['Seront effacés de cet appareil : ' + here + ', avec les soins, bilans, coches et toutes les photos.', 'Ils seront remplacés par le fichier : ' + file + '.'],
+        [['Oui, tout effacer et importer', 'danger', () => end('replace')], cancel]);
+      show('Enlever d\'abord les patients fictifs ?', ['Cet appareil contient déjà ' + here + '. Si ce sont des données de test, effacez-les, sinon elles se mélangeront aux vrais patients.',
+        'Le fichier' + (isNaN(day) ? '' : ' du ' + day.toLocaleDateString('fr-FR')) + ' contient ' + file + '.'],
+        [...(np ? [['Tout effacer, puis importer', 'danger', sure]] : []), ['Garder et ajouter le fichier', 'ghost', () => end('add')], cancel]);
+    });
+  }
+  /* en cas d'échec, les anciennes données sont remises : jamais d'appareil à moitié vidé */
+  async function replaceAll(data, docs){
+    const old = DATA, next = {};
+    for(const c of Object.keys(data)) for(const [id, d] of Object.entries(data[c] || {})) next[c + '/' + id] = clone(d);
+    clearTimeout(saveT);
+    try { localStorage.setItem(KEY, JSON.stringify(next)); DATA = next; await window.DOCS_REPLACE(docs); }
+    catch(e){ DATA = old; persist(); toastMsg('Import impossible : mémoire insuffisante. Rien n\'a été effacé.'); return; }
+    window.CACHE_RESET(); location.reload();
+  }
   async function importText(buf){
     try{
       const j = await unpack(buf), data = j.data || j;
       if(!data || typeof data !== 'object' || !(data.patients || data.soins)) throw 0;
+      const mode = await askImport(data, j);
+      if(!mode) return;
+      if(mode === 'replace'){ await replaceAll(data, j.docs || []); return; }
       let n = 0;
       for(const c of Object.keys(data)){ for(const [id, d] of Object.entries(data[c] || {})){ DATA[c + '/' + id] = clone(d); n++; } }
       const ph = (j.docs || []).length;
@@ -218,7 +254,7 @@
   /* mises à jour : vérifiées à chaque retour dans l'appli, appliquées toutes seules */
   if('serviceWorker' in navigator){
     const hadCtrl = !!navigator.serviceWorker.controller; let reloading = false, pendingReload = false;
-    const busy = () => { const a = document.activeElement; return (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || !!(document.getElementById('modal')||{}).innerHTML; };
+    const busy = () => { const a = document.activeElement; return (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || !!document.querySelector('.overlay'); };
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if(!hadCtrl || reloading) return;
       if(busy()){ pendingReload = true; toastMsg('Nouvelle version prête : elle s\'applique à la prochaine ouverture.'); return; }

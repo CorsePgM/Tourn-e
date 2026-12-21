@@ -1,11 +1,11 @@
 /* Service worker : l'appli s'ouvre même sans réseau. */
-const VERSION = 'tournee-1797883157';
+const VERSION = 'tournee-1797891009';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './runtime.js', './pdf.js'];
 const CDN = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
@@ -30,12 +30,10 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === location.origin) {
-    // pages et fichiers de l'appli : réseau d'abord (pour les mises à jour), sinon la copie gardée
-    // GitHub garde les pages 10 min en cache : on redemande toujours la dernière version
-    e.respondWith(fetch(url.href, {cache: 'no-cache', credentials: 'same-origin'}).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
-      return res;
-    }).catch(() => caches.match(req, {ignoreSearch: true}).then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))));
+    // copie gardée d'abord : attendre un réseau faible bloquait l'ouverture sur l'icône
+    // les mises à jour passent par VERSION ci-dessus : à changer à chaque publication
+    if (req.cache === 'no-store') return; // vérification de la dernière version : toujours le réseau
+    e.respondWith(caches.open(VERSION).then(c => c.match(req, {ignoreSearch: true})).then(hit => hit || fetch(req)));
     return;
   }
   if (CDN.includes(url.hostname)) {

@@ -446,7 +446,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="21/12 21:00"</script>
+<script>window.__BUILD="21/12 23:15"</script>
 <script src="runtime.js?v=21122100"></script>
 <script src="pdf.js?v=20121140"></script>
 <script>
@@ -1819,7 +1819,7 @@ document.addEventListener('click',e=>{
     case 'newpatient': openModal({pid:null,mode:'editp'});break;
     case 'plus': openModal({pid:null,mode:'plus'});checkLatest();break;
     case 'plusphoto': case 'plusnote': case 'plustache': openModal({pid:null,mode:a});break;
-    case 'majapp': location.reload();break; // le service worker sert la dernière version du réseau : pas besoin de tuer l'appli
+    case 'majapp': location.reload();break; // au chargement, sw.js est revérifié et la nouvelle version s'applique toute seule
     case 'openpatient': openModal({pid:el.dataset.id,mode:'view'});break;
     case 'close': closeModal();break;
     case 'backview': openModal({pid:M.pid,mode:'view'});break;

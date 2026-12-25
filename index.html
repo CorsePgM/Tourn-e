@@ -189,6 +189,9 @@ textarea{resize:vertical;min-height:60px}
 .daylist dt{color:var(--muted);font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding-top:3px}
 .daylist dd{margin:0;display:flex;flex-wrap:wrap;gap:4px 6px;min-width:0}
 .mini{display:inline-flex;align-items:center;gap:5px;border-radius:7px;padding:2px 7px;background:var(--surface-2);border:1px solid var(--line);font-size:.84rem}
+.mini .st{flex:none;display:inline-grid;place-items:center;width:1.25em;height:1.25em;border-radius:.3em;color:#fff;margin-left:auto;align-self:center}
+.mini .st svg{width:.95em;height:.95em;stroke-width:3.4}
+.mini .st.vu{background:var(--accent);color:var(--accent-ink)}.mini .st.abs{background:var(--warn)}
 .bil{color:var(--warn);font-weight:700;font-size:.85rem}
 .card.rempl{gap:8px}
 .card.trans{gap:8px}.transbtn{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:0;text-align:left;font-size:1rem;color:inherit;cursor:pointer}.transbtn .transprev{flex:1;min-width:0;color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.transbtn .chev{margin-left:auto;font-size:.7rem;color:var(--muted)}
@@ -446,7 +449,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="21/12 23:15"</script>
+<script>window.__BUILD="25/12 16:20"</script>
 <script src="runtime.js?v=21122100"></script>
 <script src="pdf.js?v=20121140"></script>
 <script>
@@ -1120,8 +1123,19 @@ function rotInfo(d){
 }
 /* jour changé à la main (échange avec une collègue, absence, jour fait pour une collègue) : dayR[d].rot = 'Plaine' | 'Montagne' | 'off' */
 function rotDay(d){const o=((S.dayR||{})[d]||{}).rot;return o?(o==='off'?null:o):rotInfo(d)}
+/* passages d'une journée archivée : l'archive fait foi (patients et état figés), plus les exceptionnels ajoutés après l'archivage */
+function archVisites(d,a){
+  const live=new Map(visitesDu(d,'Toutes').map(x=>[x.id,x])),seen=new Set();
+  const hors=(pid,c)=>Object.values(S.soins).some(s=>s.patientId===pid&&s.ghost&&s.ghost[c]);
+  const l=(a.passages||[]).filter(x=>x.exc||!hors(x.pid,x.creneau)).map(x=>{const id=x.pid+'@'+x.creneau,o=live.get(id);seen.add(id);
+    return {id,s:{creneau:x.creneau,exceptionnel:x.exc},p:o?o.p:Object.assign({},S.patients[x.pid]||{nom:x.patient},{tournee:x.tournee}),st:x.statut}});
+  live.forEach((x,id)=>{if(x.s.exceptionnel&&!seen.has(id)){const u=((S.days||{})[d]||{})[id];l.push(Object.assign({},x,{st:u===true?'vu':u}))}});
+  return l.filter(x=>S.tournee==='Toutes'||x.p.tournee===S.tournee);
+}
+const stIcon=st=>st==='vu'?`<i class="st vu" role="img" aria-label="Fait">${ICON.check}</i>`:st==='absent'?`<i class="st abs" role="img" aria-label="Absent">${ICON.close}</i>`:'';
 function dayCol(d){
-  let h='';const v=visitesDu(d,S.tournee).filter(x=>!isGhost(x));
+  const ar=(S.archives||{})[d];
+  let h='';const v=ar?archVisites(d,ar):visitesDu(d,S.tournee).filter(x=>!isGhost(x));
     const bil=Object.values(S.bilans).filter(b=>b.date===d&&(S.tournee==='Toutes'||tourOf(b.patientId,d)===S.tournee)).sort((a,b)=>String(a.heure||'99').localeCompare(String(b.heure||'99')));
     const short=p=>p?esc((p.nom||'').toUpperCase())+(p.prenom?' '+esc(p.prenom[0])+'.':''):'?';
     const dl=parse(d);
@@ -1130,7 +1144,7 @@ function dayCol(d){
     {const rp=(S.dayR||{})[d];if(BIG.matches&&rp&&rp.on)h+=`<div class="rplbadge">Remplaçante${rp.prenom?' : '+esc(rp.prenom):''}</div>`}
     if(bil.length) h+=`<div class="bil">⚠ Bilan : <span class="lfull">${bil.map(b=>(b.heure?esc(b.heure)+' ':'')+esc(fullName(S.patients[b.patientId]))).join(', ')}</span><span class="lshort">${bil.map(b=>(b.heure?esc(b.heure)+' ':'')+short(S.patients[b.patientId])).join(', ')}</span></div>`;
     if(v.length){h+='<dl class="daylist">';CRENEAUX.forEach(c=>{const it=v.filter(x=>(x.s.creneau||'Matin')===c);if(!it.length)return;
-      h+=`<dt>${c}</dt><dd>${it.map(x=>`<span class="mini" title="${esc(fullName(x.p))}"><i class="dot ${tclass(x.p.tournee)}"></i><span class="full">${esc(fullName(x.p))}</span><span class="short">${esc((x.p.nom||'').toUpperCase())}${x.p.prenom?' '+esc(x.p.prenom[0])+'.':''}</span>${x.s.exceptionnel?'<em class="exc">exc.</em>':''}${estAnniv(x.p,d)?'<span class="cake" title="Anniversaire">🎂</span>':''}</span>`).join('')}</dd>`;});h+='</dl>';}
+      h+=`<dt>${c}</dt><dd>${it.map(x=>`<span class="mini" title="${esc(fullName(x.p))}"><i class="dot ${tclass(x.p.tournee)}"></i><span class="full">${esc(fullName(x.p))}</span><span class="short">${esc((x.p.nom||'').toUpperCase())}${x.p.prenom?' '+esc(x.p.prenom[0])+'.':''}</span>${x.s.exceptionnel?'<em class="exc">exc.</em>':''}${estAnniv(x.p,d)?'<span class="cake" title="Anniversaire">🎂</span>':''}${stIcon(x.st)}</span>`).join('')}</dd>`;});h+='</dl>';}
     else h+='<span class="none" style="color:var(--muted);font-size:.9rem">Aucun passage</span>';
   return h+'</div>';
 }
@@ -1616,7 +1630,7 @@ function recompute(){
   OUT.forEach(op=>applyOp(v,op));
   const bil={};Object.entries(v.bilans).forEach(([k,b])=>{if(b&&v.patients[b.patientId])bil[k]=b});
   S.patients=v.patients;S.soins=v.soins;S.bilans=bil;S.taches=v.taches;S.typesoins=v.typesoins;S.archives=v.archives;S.config=v.config||{};
-  S.vus=v.days[S.date]||{};S.dayH=v.dayH;S.dayT=v.dayT||{};S.dayR=v.dayR||{};
+  S.days=v.days;S.vus=v.days[S.date]||{};S.dayH=v.dayH;S.dayT=v.dayT||{};S.dayR=v.dayR||{};
 }
 function w(ops){
   if(!S.canWrite) return Promise.resolve(false);

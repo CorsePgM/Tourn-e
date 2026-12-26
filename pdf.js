@@ -1,5 +1,5 @@
 /* Petit générateur PDF (texte seul, tableau avec retour à la ligne), sans bibliothèque externe.
-   window.makeTablePdf({title, subtitle, head:[...], rows:[[...]], widths:[...]}) -> Blob PDF (A4 paysage) */
+   window.makeTablePdf([{title, subtitle, head:[...], rows:[[...]], widths:[...]}, ...]) -> Blob PDF (A4 paysage), chaque tableau commence sur une nouvelle page */
 (function(){
   // largeurs Helvetica (unités /1000) pour les caractères 32 à 126
   const W = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
@@ -29,17 +29,18 @@
       if(WIN[ch]) c = WIN[ch]; else if(c > 255) c = 63;
       const x = String.fromCharCode(c); o += (x === '(' || x === ')' || x === '\\') ? '\\' + x : x; } return o; };
 
-  window.makeTablePdf = function({title, subtitle, head, rows, widths}){
+  window.makeTablePdf = function(tables){
     const PW = 842, PH = 595, M = 28, FS = 10, LH = 12.5, PAD = 4;
-    const total = widths.reduce((a,b) => a+b, 0), avail = PW - 2*M;
-    const cols = widths.map(w => w * avail / total);
+    const avail = PW - 2*M;
     const pages = []; let ops = [], y = PH - M;
     const txt = (x, yy, s, bold, size) => ops.push(`BT /${bold?'F2':'F1'} ${size||FS} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td (${enc(s)}) Tj ET`);
     const newPage = () => { if(ops.length) pages.push(ops.join('\n')); ops = []; y = PH - M; };
+    tables.forEach(({title, subtitle, head, rows, widths}) => {
+    const total = widths.reduce((a,b) => a+b, 0), cols = widths.map(w => w * avail / total);
     const drawRow = (cells, bold, shade) => {
       const lines = cells.map((c, i) => wrap(c, cols[i] - 2*PAD, FS, bold));
       const h = Math.max(...lines.map(l => l.length)) * LH + 2*PAD - 2;
-      if(y - h < M){ newPage(); drawRow(head, true, true); }
+      if(y - h < M){ newPage(); txt(M, y - 11, title + ' (suite)', true, 11); y -= 20; drawRow(head, true, true); }
       if(shade) ops.push(`0.92 0.95 0.93 rg ${M} ${(y-h).toFixed(1)} ${avail.toFixed(1)} ${h.toFixed(1)} re f 0 0 0 rg`);
       let x = M;
       lines.forEach((ls, i) => { ls.forEach((l, k) => txt(x + PAD, y - PAD - FS + 1 - k*LH, l, bold)); x += cols[i]; });
@@ -54,6 +55,7 @@
     if(!rows.length){ txt(M + PAD, y - 16, 'Aucun passage coché ce jour-là.', false); y -= 20; }
     rows.forEach(r => { const k = /^(— |TOTAL)/.test(r[0]); drawRow(r, k, k); });
     newPage();
+    });
     // assemblage
     const objs = [];
     objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';

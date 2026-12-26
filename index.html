@@ -454,9 +454,9 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="26/12 23:05"</script>
-<script src="runtime.js?v=21122100"></script>
-<script src="pdf.js?v=20121140"></script>
+<script>window.__BUILD="26/12 23:12"</script>
+<script src="runtime.js?v=26122312"></script>
+<script src="pdf.js?v=26122312"></script>
 <script>
 (function(){
 const JOURS=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
@@ -1561,7 +1561,7 @@ function formExport(){
     ${m.msg?`<div class="${m.msg.ok?'okmsg':'err'}">${esc(m.msg.t)}</div>`:''}
     <div class="formbtns"><button class="btn ghost" data-act="expdl" ${m.busy?'disabled':''}>Télécharger le fichier</button><button class="btn" data-act="expsend" ${m.busy?'disabled':''}>${m.busy?'Envoi en cours…':'Envoyer par mail'}</button></div></div>`;
 }
-function selectedDays(){return (M.days||[]).filter(x=>M.checked[x.d]).map(x=>x.d)}
+function selectedDays(){return (M.days||[]).filter(x=>M.checked[x.d]).map(x=>x.d).sort()}
 /* une journée archivée → une ligne par patient vu (Matin / Midi / Soir cochés, nombre de passages, soins en plus),
    comme la feuille papier : patients habituels d'abord, passages exceptionnels ensuite */
 function archDay(d){
@@ -1632,7 +1632,7 @@ async function sendExport(){
     var RR=await mcp.callTool('Gmail','send_message',{to:[email],subject:'Tournées infirmières'+(x.dates.length>1?' du '+first+' au '+last:' du '+first),
       body:'',
       attachments:[{content:XLSX.write(x.wb,{bookType:'xlsx',type:'base64'}),filename:x.fname,mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}]});
-    store.set('mail',email); M.msg={ok:true,t:window.__PWA?(((RR||{}).payload||{}).how==='mailto'?'Le mail s\'ouvre : joignez le fichier Excel qui vient d\'être téléchargé.':'Choisissez Outlook (ou votre messagerie) : un PDF par jour est joint, il reste à ajouter le destinataire.'):'Envoyé à '+email+' ('+x.dates.length+' journée'+(x.dates.length>1?'s':'')+').'};
+    store.set('mail',email); M.msg={ok:true,t:window.__PWA?(((RR||{}).payload||{}).how==='mailto'?'Le mail s\'ouvre : joignez le fichier Excel qui vient d\'être téléchargé.':'Choisissez Outlook (ou votre messagerie) : un seul PDF est joint, avec toutes les journées. Il reste à ajouter le destinataire.'):'Envoyé à '+email+' ('+x.dates.length+' journée'+(x.dates.length>1?'s':'')+').'};
   }catch(e){
     const c=e&&e.code;
     if(c==='declined'){M.busy=false;drawModal();return}

@@ -285,6 +285,7 @@ form.f{display:flex;flex-direction:column;gap:12px}
 .soinpick::after{content:"▾";position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--muted)}
 .soinpick.empty{color:var(--muted);font-weight:400}
 .overlay.pk{z-index:40}
+.overlay.pk.pat{align-items:flex-start;height:var(--vvh,100%);padding-top:env(safe-area-inset-top,0px)}.pk.pat .sheet{border-radius:0 0 20px 20px}.pkrow .tag{float:right}
 .tcsec{display:flex;flex-direction:column;gap:8px}.tchead{display:flex;justify-content:space-between;align-items:center;font-size:.95rem;color:var(--muted)}.tchead em{font-style:normal;font-weight:800;color:var(--ink,inherit);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:1px 10px;min-width:2.2em;text-align:center}
 .tclist{display:flex;flex-direction:column;gap:6px}.tcname{display:block;width:100%;text-align:left;background:var(--surface,#fff);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:700;cursor:pointer}.tcname.static{cursor:default;font-weight:600}
 .tcname.plaine{border-left-color:var(--plaine)}.tcname.montagne{border-left-color:var(--montagne)}.tcitem.on .tcname{box-shadow:0 0 0 2px var(--accent)}
@@ -302,7 +303,7 @@ form.f{display:flex;flex-direction:column;gap:12px}
 .pksheet{max-height:88%;overflow:hidden;display:flex;flex-direction:column}
 .pksheet .pklist{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;flex:1;min-height:0;touch-action:pan-y}
 .pksheet form{overflow:auto}
-#pk_q{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 12px;width:100%;font-size:1rem}
+#pk_q,.patq{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 12px;width:100%;font-size:1rem}
 .pklist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
 .pkrow{border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:12px 14px;font-size:.95rem}
 .pkrow:last-child{border-bottom:0}
@@ -453,7 +454,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="26/12 22:54"</script>
+<script>window.__BUILD="26/12 23:05"</script>
 <script src="runtime.js?v=21122100"></script>
 <script src="pdf.js?v=20121140"></script>
 <script>
@@ -478,10 +479,20 @@ function allTypes(){
 function soinSelect(id,v,req){
   return `<input type="hidden" id="${id}" value="${esc(v||'')}"><button type="button" class="soinpick ${v?'':'empty'}" data-act="pick" data-for="${id}" data-req="${req?1:0}">${v?esc(v):(req?'Choisir un soin…':'— Aucun autre soin —')}</button>`;
 }
+/* choix d'un patient : même fenêtre que les soins, avec recherche. isNew : propose « Nouveau patient » ; skip : patient à ne pas proposer */
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const nameMatch=(n,q)=>norm(q).split(/\s+/).every(w=>norm(n).includes(w)); /* sans accents, mots dans n'importe quel ordre */
+const patList=(q,skip)=>Object.entries(S.patients).filter(([id,p])=>id!==skip&&nameMatch(fullName(p),q||'')).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1]),'fr'));
+const patLabel=id=>{const p=S.patients[id];return p?fullName(p)+(p.tournee?' · '+p.tournee:''):'🔍 Rechercher un patient…'};
+function patSelect(id,v,isNew,skip){
+  return `<div class="field"><span>Patient</span><input type="hidden" id="${id}" value="${esc(v||'')}"><button type="button" class="soinpick ${S.patients[v]?'':'empty'}" data-act="pickpat" data-for="${id}" data-new="${isNew?1:''}" data-skip="${esc(skip||'')}">${esc(patLabel(v))}</button></div>`;
+}
 let PK=null;
 function openPicker(id,req){PK={id,req,q:'',adding:false};drawPicker()}
 function closePicker(){PK=null;document.getElementById('picker').innerHTML=''}
 function pkListHtml(){
+  if(PK.pat)return (PK.isNew?'<button type="button" class="pkrow pknew" data-act="pkset" data-v="__new">＋ Nouveau patient…</button>':'')
+    +(patList(PK.q,PK.skip).map(([id,p])=>`<button type="button" class="pkrow ${id===val(PK.id)?'on':''}" data-act="pkset" data-v="${esc(id)}">${esc(fullName(p))}${p.tournee?`<span class="tag ${tclass(p.tournee)}">${esc(p.tournee)}</span>`:''}</button>`).join('')||'<span style="color:var(--muted);padding:10px">Aucun patient trouvé.</span>');
   const cur=val(PK.id),q=PK.q.trim().toLowerCase();
   const list=allTypes().filter(t=>!q||t.toLowerCase().includes(q));
   return `<button type="button" class="pkrow pknew" data-act="pknew">＋ Nouveau soin…</button>
@@ -490,17 +501,19 @@ function pkListHtml(){
 }
 function drawPicker(focus){
   if(!PK){closePicker();return}
-  document.getElementById('picker').innerHTML=`<div class="overlay pk" data-act="pkoverlay"><div class="sheet pksheet" role="dialog" aria-modal="true" aria-label="Choisir un soin">
-    <div class="head"><h2>Choisir un soin</h2><button class="iconbtn" data-act="pkclose" aria-label="Fermer">${ICON.close}</button></div>
+  const ti=PK.pat?'Choisir un patient':'Choisir un soin';
+  document.getElementById('picker').innerHTML=`<div class="overlay pk ${PK.pat?'pat':''}" data-act="pkoverlay"><div class="sheet pksheet" role="dialog" aria-modal="true" aria-label="${ti}">
+    <div class="head"><h2>${ti}</h2><button class="iconbtn" data-act="pkclose" aria-label="Fermer">${ICON.close}</button></div>
     ${PK.adding?`<form class="f" data-form="newtype"><label class="field"><span>Nom du nouveau soin</span><input type="text" id="pk_new" value="${esc(PK.q)}" autocomplete="off" placeholder="Ex. Soins de trachéotomie" enterkeyhint="done"></label>
       <div class="err" id="pkerr" hidden></div><div class="formbtns"><button type="button" class="btn ghost" data-act="pkback">Retour</button><button class="btn">Ajouter et choisir</button></div></form>`
-    :`<input type="search" id="pk_q" value="${esc(PK.q)}" placeholder="🔍 Rechercher un soin" autocomplete="off" enterkeyhint="search">
+    :`<input type="search" id="pk_q" value="${esc(PK.q)}" placeholder="🔍 ${PK.pat?'Tapez le nom du patient':'Rechercher un soin'}" autocomplete="off" enterkeyhint="search">
     <div class="pklist">${pkListHtml()}</div>`}</div></div>`;
   const f=focus&&document.getElementById(focus); if(f){f.focus();try{f.setSelectionRange(f.value.length,f.value.length)}catch(_){}}
 }
 function pickSet(v){
   const inp=document.getElementById(PK.id),btn=document.querySelector(`[data-act=pick][data-for="${PK.id}"]`);
   if(inp) inp.value=v;
+  if(PK.pat){if(btn){btn.textContent=patLabel(v);btn.classList.toggle('empty',!S.patients[v])}closePicker();if(inp)inp.dispatchEvent(new Event('change',{bubbles:true}));return}
   if(btn){btn.textContent=v||(PK.req?'Choisir un soin…':'— Aucun autre soin —');btn.classList.toggle('empty',!v)}
   closePicker();
 }
@@ -821,6 +834,8 @@ function fitWeek(){
   while(over()&&fs>5){fs-=.25;wk.style.fontSize=fs+'px'}
   if(wk.id==='roll'&&fs!==S.fs7){S.fs7=fs;store.set('fs7',String(fs))}
 }
+/* hauteur visible au-dessus du clavier, pour la recherche de patient */
+if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>document.documentElement.style.setProperty('--vvh',window.visualViewport.height+'px'));
 let fitT;const refit=()=>{clearTimeout(fitT);fitT=setTimeout(fitWeek,120)};window.addEventListener('resize',refit);if(window.visualViewport)window.visualViewport.addEventListener('resize',refit);
 const BIG=window.matchMedia('(orientation:landscape) and (min-width:1000px) and (min-height:600px)');
 try{BIG.addEventListener('change',()=>render())}catch(e){}
@@ -1304,7 +1319,7 @@ async function fillDocs(){const box=document.getElementById('docgrid');if(!box||
   const mn=M.menu&&ds.find(d=>d.id===M.menu.id);let h='';
   if(mn){const st=M.menu.step;h+=`<div class="docmenu"><b>${esc(mn.nom||'Document du '+quand(mn))}</b>`+(
     st==='nom'?`<label class="field"><span>Nom du document</span><input type="text" id="f_docnom" value="${esc(mn.nom||'')}" placeholder="Ex. Ordonnance, Carte Vitale…" autocomplete="off"></label><div class="formbtns"><button class="btn ghost" data-act="docmenuno">Annuler</button><button class="btn" data-act="docnomok">Enregistrer</button></div>`
-    :st==='move'?`<label class="field"><span>Déplacer vers</span><select id="f_docpat">${Object.entries(S.patients).filter(([k])=>k!==M.dpid).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1]),'fr')).map(([k,p])=>`<option value="${esc(k)}">${esc(fullName(p))}</option>`).join('')}</select></label><div class="formbtns"><button class="btn ghost" data-act="docmenuno">Annuler</button><button class="btn" data-act="docmoveok">Déplacer</button></div>`
+    :st==='move'?`${patSelect('f_docpat','',false,M.dpid).replace('>Patient<','>Déplacer vers<')}<div class="formbtns"><button class="btn ghost" data-act="docmenuno">Annuler</button><button class="btn" data-act="docmoveok">Déplacer</button></div>`
     :`<div class="formbtns" style="flex-wrap:wrap;justify-content:flex-start"><button class="btn ghost" data-act="docstep" data-s="nom">✏️ Renommer</button><button class="btn ghost" data-act="docstep" data-s="move">↪ Déplacer vers un autre patient</button><button class="btn ghost" data-act="docorder">⇄ Changer l'ordre</button><button class="btn ghost" data-act="docmenuno">Annuler</button></div>`)+'</div>'}
   if(M.order) h+=`<div class="docmenu"><span>Touchez ◀ ou ▶ pour avancer ou reculer un document.</span><div class="formbtns"><button class="btn" data-act="docorderok">Terminé</button></div></div>`;
   const lbl=d=>`<span class="dl">${esc(d.nom||quand(d))}</span>`;
@@ -1344,8 +1359,8 @@ function drawModal(){
   else if(M.mode==='docs'){{const [bp,bf]=String(M.dpid).split('#');title=(DFOLD[bf]?DFOLD[bf][0]:'Documents')+' · '+fullName(S.patients[bp]||{})};body=`<div id="docgrid">Chargement…</div><div class="formbtns" style="justify-content:space-between;align-items:center"><button type="button" class="btn ghost" data-act="${M.pid?'backview':'close'}">${M.pid?'Retour à la fiche':'Fermer'}</button>${M.vid?'':docBtns(M.dpid,true)}</div>`;setTimeout(fillDocs)}
   else if(M.mode==='plus'){title='Ajouter';const it=(a,ic,l,x='')=>`<button type="button" class="btn ghost plusit" data-act="${a}" ${x}><span aria-hidden="true">${ic}</span>${l}</button>`;
     body=`<div class="pluslist">${it('addimprevu','✓','Passage imprévu (déjà fait) · '+fmtShort(S.date))}${it('addexc','＋','Passage exceptionnel à prévoir',`data-d="${S.date}"`)}${it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusnote','📝','Note rapide sur un patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${it('plustache','🗒','Note en vrac')}${it('majapp','🔄','Mettre à jour l\'appli'+`<small class="majv">Version ${window.__BUILD||'?'}${!M.latest?' · vérification…':M.latest==='?'?' · vérification impossible (pas de réseau)':M.latest===window.__BUILD?' · à jour ✓':' · nouvelle version : '+esc(M.latest)}</small>`)}</div>`}
-  else if(M.mode==='plusphoto'||M.mode==='plusnote'){const ph=M.mode==='plusphoto';title=ph?'Photo pour…':'Note pour…';const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
-    body=`<div class="pluslist">${ps.map(([id,pp])=>`<button type="button" class="btn ghost plusit" data-act="${ph?'docs':'quicknote'}" data-pid="${id}">${esc(fullName(pp))}</button>`).join('')||'<span style="color:var(--muted)">Aucun patient.</span>'}</div>`}
+  else if(M.mode==='plusphoto'||M.mode==='plusnote'){const ph=M.mode==='plusphoto';title=ph?'Photo pour…':'Note pour…';const ps=patList();
+    body=`<input type="search" id="plusq" class="patq" placeholder="🔍 Tapez le nom du patient" aria-label="Rechercher un patient" autocomplete="off" enterkeyhint="search"><div class="pluslist">${ps.map(([id,pp])=>`<button type="button" class="btn ghost plusit" data-act="${ph?'docs':'quicknote'}" data-pid="${id}">${esc(fullName(pp))}</button>`).join('')||'<span style="color:var(--muted)">Aucun patient.</span>'}</div>`}
   else if(M.mode==='archview'){if(!M.a)M.a=JSON.parse(JSON.stringify((S.archives||{})[M.d]||{}));const a=M.a,ed=S.canWrite;title='Journée du '+fmtLong(M.d)+' '+M.d.slice(0,4);
     const lab={vu:'Fait',absent:'Absent','non fait':'Pas fait'},cls={vu:'ok',absent:'warn','non fait':'bad'};
     body=`<small class="gpshint">Archivée le ${esc(new Date(a.cree||0).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}${a.modifie?' · modifiée le '+esc(new Date(a.modifie).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})):''}${ed?' · touchez un état pour le corriger':''}</small>
@@ -1389,7 +1404,7 @@ function drawModal(){
   else {if(!p){closeModal();return} title=fullName(p);body=viewPatient(M.pid,p)}
   document.getElementById('modal').innerHTML=`<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="head"><h2>${esc(title)}</h2><button class="iconbtn" data-act="close" aria-label="Fermer">${ICON.close}</button></div>${body}</div></div>`;
-  const f=document.querySelector(M.mode==='exc'?'#f_xpat':'#modal input, #modal select');
+  const f=document.querySelector(M.mode==='exc'?'#modal [data-act=pickpat]':'#modal input, #modal select');
   if(M.mode!=='view'&&M.mode!=='export'&&M.mode!=='docs'&&M.mode!=='remplcal'&&M.mode!=='rotcal'&&M.mode!=='archview'&&!(M.mode==='editp'&&BIG.matches)&&f) f.focus(); /* calendrier : pas de clavier tant qu'on ne touche pas la case du prénom */ else document.querySelector('#modal [data-act=close]').focus();
 }
 function viewPatient(id,p){
@@ -1498,11 +1513,10 @@ function prefillExc(pid,cs){
   drawModal();
 }
 function formExc(d,dr){
-  const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
   const xs=(dr.soins||[]).concat('');while(xs.length<3)xs.push('');
   return `<form class="f" data-form="exc"><datalist id="types">${TYPES.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
     ${fld('f_xdate','Date du passage',d,'date','required')}
-    <label class="field"><span>Patient</span><select id="f_xpat" required><option value="">Choisir un patient…</option><option value="__new">＋ Nouveau patient…</option>${ps.map(([id,p])=>`<option value="${esc(id)}" ${dr.pid===id?'selected':''}>${esc(fullName(p))}${p.tournee?' · '+esc(p.tournee):''}</option>`).join('')}</select></label>
+    ${patSelect('f_xpat',dr.pid,true)}
     <div class="field"><span>Soins</span>${xs.map((x,i)=>soinSelect('f_xs'+i,x,i===0)).join('')}</div>
     ${(()=>{const cs=dr.creneaux||[dr.creneau||'Matin'],key=cs.join('+'),hs=dr.heures||{};
       return `<label class="field"><span>Créneau(x)</span><select id="f_xcreneau">${COMBOS.map(k=>`<option value="${k.join('+')}" ${k.join('+')===key?'selected':''}>${k.join(' + ')}</option>`).join('')}</select></label>
@@ -1632,10 +1646,9 @@ async function sendExport(){
 }
 function formBilan(){
   const d0=M.date||S.date;
-  const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
   const bh=(M.bdraft||{}).heure||'';let hopts='<option value="">— Sans heure —</option>';for(let m=6*60;m<=20*60;m+=15){const h=fromMin(m);hopts+=`<option ${h===bh?'selected':''}>${h}</option>`}
   return `<form class="f" data-form="bilan"><div class="grid2">${fld('f_bdate','Date du bilan',d0,'date','required')}<label class="field"><span>Heure</span><select id="f_bheure">${hopts}</select></label></div>
-    ${M.pid?'':`<label class="field"><span>Patient</span><select id="f_bpat" required><option value="">Choisir un patient…</option><option value="__new">＋ Nouveau patient…</option>${ps.map(([id,p])=>`<option value="${esc(id)}" ${(M.bdraft||{}).pid===id?'selected':''}>${esc(fullName(p))}${p.tournee?' · '+esc(p.tournee):''}</option>`).join('')}</select></label>`}
+    ${M.pid?'':patSelect('f_bpat',(M.bdraft||{}).pid,true)}
     <div class="err" id="ferr" hidden></div>
     <label class="field"><span>Détail (facultatif)</span><input type="text" id="f_bdetail" value="${esc((M.bdraft||{}).detail||'')}" placeholder="Ex. NFS, glycémie à jeun" autocomplete="off"></label>
     <div class="formbtns"><button type="button" class="btn ghost" data-act="${M.pid?'backview':'close'}">Annuler</button><button class="btn">Programmer</button></div></form>`;
@@ -1938,6 +1951,7 @@ document.addEventListener('click',e=>{
     case 'quicknote': openModal({pid:null,mode:'note',npid:el.dataset.pid});setTimeout(()=>{const t=document.getElementById('f_note');if(t)t.focus()},50);break;
     case 'quickexc': {const c=el.dataset.c;openModal({pid:null,mode:'exc',date:S.date,quick:true,draft:{pid:el.dataset.pid,creneau:c,creneaux:[c]}});break;}
     case 'pick': openPicker(el.dataset.for,el.dataset.req==='1');break;
+    case 'pickpat': PK={pat:true,id:el.dataset.for,isNew:!!el.dataset.new,skip:el.dataset.skip,q:''};drawPicker('pk_q');break;
     case 'pkclose': closePicker();break;
     case 'pkoverlay': if(e.target===el) closePicker();break;
     case 'pkset': pickSet(el.dataset.v);break;
@@ -1970,7 +1984,7 @@ document.addEventListener('click',e=>{
     case 'docmenuno': M.menu=null;fillDocs();break;
     case 'docstep': M.menu.step=el.dataset.s;fillDocs().then(()=>{const i=document.getElementById('f_docnom');if(i)i.focus()});break;
     case 'docnomok': {const d=DOCLIST.find(x=>x.id===M.menu.id);if(d)docSave(Object.assign({},d,{nom:val('f_docnom').trim()}),'Document renommé');break;}
-    case 'docmoveok': {const d=DOCLIST.find(x=>x.id===M.menu.id),to=val('f_docpat');if(!d||!to)break;const c=Object.assign({},d,{pid:to});delete c.ord;docSave(c,'Document déplacé vers '+fullName(S.patients[to]));break;}
+    case 'docmoveok': {const d=DOCLIST.find(x=>x.id===M.menu.id),to=val('f_docpat');if(!d)break;if(!to){toast('Choisissez un patient.');break}const c=Object.assign({},d,{pid:to});delete c.ord;docSave(c,'Document déplacé vers '+fullName(S.patients[to]));break;}
     case 'docorder': M.menu=null;M.order=true;fillDocs();break;
     case 'docorderok': M.order=false;fillDocs();break;
     case 'docmv': {const a=DOCLIST.slice(),i=a.findIndex(x=>x.id===el.dataset.id),j=i+(+el.dataset.n);if(i<0||j<0||j>=a.length)break;[a[i],a[j]]=[a[j],a[i]];
@@ -2009,6 +2023,7 @@ document.addEventListener('change',e=>{
   if(el.dataset.act==='bilan'){const id=el.dataset.id;w([{t:'update',path:'bilans/'+id,data:{fait:el.checked}}])}
 });
 document.addEventListener('input',e=>{
+  if(e.target.id==='plusq'){document.querySelectorAll('#modal .plusit').forEach(b=>b.hidden=!nameMatch(b.textContent,e.target.value));return}
   if(e.target.id==='pk_q'&&PK){PK.q=e.target.value;const l=document.querySelector('#picker .pklist');if(l)l.innerHTML=pkListHtml();return}
   if(/^f_xh_/.test(e.target.id)&&e.target.value){const sel=document.getElementById('f_xcreneau');
     if(sel&&!sel.value.includes('+')){const h=e.target.value,c2=h<'11:30'?'Matin':h<'15:00'?'Midi':'Soir';

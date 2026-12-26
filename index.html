@@ -291,7 +291,6 @@ form.f{display:flex;flex-direction:column;gap:12px}
 .tcname.plaine{border-left-color:var(--plaine)}.tcname.montagne{border-left-color:var(--montagne)}.tcitem.on .tcname{box-shadow:0 0 0 2px var(--accent)}
 .tcmenu{display:flex;gap:8px;flex-wrap:wrap;padding:8px 0 4px}.tcmenu .btn{flex:1 1 auto}.tcname.moved{background:var(--accent-soft);border-color:var(--accent)}.tcname.moved.plaine{border-left-color:var(--plaine)}.tcname.moved.montagne{border-left-color:var(--montagne)}.tcname small{display:block;font-weight:600;font-size:.78rem;color:var(--accent)}
 .tcsub{font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:6px 2px 0}
-.tch{float:right;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;margin-left:10px}
 .tcbtnrow{gap:8px;flex-wrap:wrap}.tcbtnrow .btn{flex:1 1 140px}
 .tchidbtn{display:flex;align-items:center;gap:8px;align-self:flex-start;background:none;border:1px dashed var(--line);border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:700;color:var(--muted);cursor:pointer}.tchidbtn em{font-style:normal;color:inherit}.tchidbtn span{font-size:.7rem}
 .tcname.hid{opacity:.8;border-style:dashed}
@@ -454,7 +453,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="26/12 23:12"</script>
+<script>window.__BUILD="26/12 23:19"</script>
 <script src="runtime.js?v=26122312"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -952,7 +951,7 @@ function tourParts(d,pt){ /* chaque passage compte : un patient vu 3 fois appara
   const part=t=>all.filter(x=>(x.p.tournee||'')===t&&S.patients[x.s.patientId]&&!hid[x.id]).map(it);
   const cache=all.filter(x=>hid[x.id]&&S.patients[x.s.patientId]).map(it);
   const bil=Object.values(S.bilans).filter(x=>x.date===d&&S.patients[x.patientId]&&(!pt||((x.heure||'')<'15:00')===(pt==='matin'))).sort((x,y)=>String(x.heure||'99').localeCompare(String(y.heure||'99')))
-    .map(x=>{const tr=tourOf(x.patientId,d);return fullName(S.patients[x.patientId])+(x.heure?' – '+x.heure:'')+(tr?' ('+tr+')':'')});
+    .map(x=>{const tr=tourOf(x.patientId,d);const m=[x.heure&&crOfH(x.heure).toLowerCase(),tr].filter(Boolean).join(' · ');return fullName(S.patients[x.patientId])+(m?' ('+m+')':'')});
   return [['Montagne',part('Montagne')],['Plaine',part('Plaine')],['Sans tournée',part('')],['Bilans',bil],['Caché',cache]];
 }
 /* dossier caché : passages (patient + créneau) retirés du « Copier tout » tous les jours, jusqu'à ce qu'on les en sorte.
@@ -961,6 +960,8 @@ function tcHid(){try{return JSON.parse(store.get('tchid2')||'{}')||{}}catch(_){r
 function tcSetHid(vid,on){const h=tcHid();if(on)h[vid]=1;else delete h[vid];store.set('tchid2',JSON.stringify(h))}
 let TC=null;
 const TCK=['Montagne','Plaine','Sans tournée'];
+/* jamais d'heure dans le planning : le moment (matin, midi, soir), seulement si le patient y a plusieurs passages */
+const tcName=x=>x.n+(TCK.reduce((s,k)=>s+TC.L[k].filter(y=>y.id===x.id).length,0)>1?' ('+x.c.toLowerCase()+')':'');
 function openTourCopy(d,keep,part){
   part=part||(keep&&keep.part)||'matin';
   const P=tourParts(d,part);
@@ -975,9 +976,9 @@ function drawTC(){
   const keys=TCK.filter(k=>k!=='Sans tournée'||TC.L[k].length);
   const sec=k=>{let last='';const L=TC.L[k];
     return `<section class="tcsec"><div class="tchead"><b>${k.toUpperCase()}</b><em>${L.length} passage${L.length>1?'s':''}</em></div>
-    <div class="tclist">${L.map(({id,n,c:cr},i)=>{const on=TC.sel&&TC.sel.k===k&&TC.sel.i===i,def=defTour(id,cr)||'',mv=k!=='Sans tournée'&&def!==k;
+    <div class="tclist">${L.map(({id,c:cr},i)=>{const on=TC.sel&&TC.sel.k===k&&TC.sel.i===i,def=defTour(id,cr)||'',mv=k!=='Sans tournée'&&def!==k;
       const sub='';
-      return `${sub}<div class="tcitem ${on?'on':''}"><button class="tcname ${tclass(k)} ${mv?'moved':''}" data-tc="sel" data-k="${esc(k)}" data-i="${i}" aria-expanded="${on}">${esc(n)}<span class="tch">${esc(TC.L[k][i].h||'--:--')}</span>${mv?`<small>basculé${def?' · d\'habitude en '+esc(def):''}</small>`:''}</button>
+      return `${sub}<div class="tcitem ${on?'on':''}"><button class="tcname ${tclass(k)} ${mv?'moved':''}" data-tc="sel" data-k="${esc(k)}" data-i="${i}" aria-expanded="${on}">${esc(tcName(L[i]))}${mv?`<small>basculé${def?' · d\'habitude en '+esc(def):''}</small>`:''}</button>
       ${on?(()=>{const nb=visitesDu(TC.d,'Toutes').filter(v=>v.s.patientId===id).length;return `<div class="tcmenu">${['Montagne','Plaine'].filter(t=>t!==k).map(t=>nb>1?`<button class="btn" data-tc="move" data-to="${t}" data-one="1">Passer en ${t} : ce passage (${esc(cr.toLowerCase())})</button><button class="btn" data-tc="move" data-to="${t}">Passer en ${t} : toute la journée</button>`:`<button class="btn" data-tc="move" data-to="${t}" data-one="1">Passer en ${t}</button>`).join('')}${BIG.matches?'':'<button class="btn ghost" data-tc="hide">📁 Dossier caché</button>'}</div>`})():''}</div>`}).join('')||'<div class="tcnone">Personne</div>'}</div></section>`};
   const st=c.querySelector('.sheet'),y=st?st.scrollTop:0;
   c.innerHTML=`<div class="overlay" style="z-index:30" data-tc="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Planning tournée">
@@ -988,7 +989,7 @@ function drawTC(){
     ${TC.bil.length?`<section class="tcsec"><div class="tchead"><b>BILANS</b><em>${TC.bil.length}</em></div><div class="tclist">${TC.bil.map(n=>`<div class="tcname static">${esc(n)}</div>`).join('')}</div></section>`:''}
     ${BIG.matches?'':`<button class="tchidbtn" data-tc="showhid" aria-expanded="${TC.showH}">📁 Dossier caché <em>${TC.H.length}</em><span>${TC.showH?'▲':'▼'}</span></button>`}
     ${TC.showH&&!BIG.matches?`<div class="tclist tchidlist">${TC.H.map((x,i)=>{const on=TC.sel&&TC.sel.k==='Caché'&&TC.sel.i===i;
-      return `<div class="tcitem ${on?'on':''}"><button class="tcname hid ${tclass(x.t)}" data-tc="sel" data-k="Caché" data-i="${i}" aria-expanded="${on}">${esc(x.n)}<span class="tch">${esc(x.h||'--:--')}</span><small>${esc(x.c)}${x.t?' · '+esc(x.t):''}</small></button>
+      return `<div class="tcitem ${on?'on':''}"><button class="tcname hid ${tclass(x.t)}" data-tc="sel" data-k="Caché" data-i="${i}" aria-expanded="${on}">${esc(x.n)}<small>${esc(x.c)}${x.t?' · '+esc(x.t):''}</small></button>
       ${on?`<div class="tcmenu"><button class="btn" data-tc="unhide">Sortir du dossier caché</button></div>`:''}</div>`}).join('')||'<div class="tcnone">Le dossier caché est vide.</div>'}</div>`:''}
     <div class="tcbtns"><button class="btn" data-tc="copy">${ICON.copy} Copier tout</button><button class="btn ghost" data-tc="undo" ${Object.keys(TC.orig).length?'':'disabled'}>Annuler tous les changements</button></div></div></div>`;
   const s2=c.querySelector('.sheet');if(s2)s2.scrollTop=y;
@@ -1019,9 +1020,7 @@ function tcClick(e){
     if(ops.length) w(ops).then(done); else done();
     return}
   if(a==='copy'){
-    /* l'heure n'est utile que si le patient a plusieurs passages dans ce planning */
-    const nb={};TCK.forEach(k=>TC.L[k].forEach(x=>nb[x.id]=(nb[x.id]||0)+1));
-    const block=L=>L.map(x=>x.n+(x.h&&nb[x.id]>1?' – '+x.h:'')).join('\n');
+    const block=L=>L.map(tcName).join('\n');
     const txt=TCK.filter(k=>k!=='Sans tournée'||TC.L[k].length).map(k=>{const n=TC.L[k].length;return k.toUpperCase()+' ('+n+' passage'+(n>1?'s':'')+') :\n'+(block(TC.L[k])||'Personne')})
       .concat(TC.bil.length?['BILANS ('+TC.bil.length+') :\n'+TC.bil.join('\n')]:[]).join('\n\n');
     copyText('Tournée du '+fmtLong(TC.d)+(TC.part==='soir'?' – soir':' – matin')+'\n\n'+txt,'Liste copiée : collez-la dans le message à votre collègue.')}

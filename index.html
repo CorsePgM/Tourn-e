@@ -450,7 +450,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="26/12 21:27"</script>
+<script>window.__BUILD="26/12 21:34"</script>
 <script src="runtime.js?v=21122100"></script>
 <script src="pdf.js?v=20121140"></script>
 <script>
@@ -562,7 +562,7 @@ function ordo(s){
 const COMBOS=[['Matin'],['Midi'],['Soir'],['Matin','Soir'],['Midi','Soir'],['Matin','Midi'],['Matin','Midi','Soir']];
 function creneauxOf(s){return s&&s.creneaux&&s.creneaux.length?s.creneaux:[(s&&s.creneau)||'Matin']}
 function heureOf(s,c){return (s.heures&&s.heures[c])||(!s.creneaux||s.creneaux.length===1?s.heure:null)||null}
-function xheuresFields(cs,hs){return cs.map(c=>fld('f_xh_'+c,cs.length>1?'Heure du '+c.toLowerCase():'Heure de passage',hs[c]||'','time','step="300"')).join('')}
+function xheuresFields(cs,hs){return cs.map(c=>fld('f_xh_'+c,cs.length>1?'Heure du '+c.toLowerCase():'Heure de passage',hs[c]||'','time','step="60"')).join('')}
 function readX(){const cs=(val('f_xcreneau')||'Matin').split('+'),hs={};cs.forEach(c=>{const h=val('f_xh_'+c);if(h)hs[c]=h});return {creneaux:cs,heures:hs,creneau:cs[0],heure:hs[cs[0]]||null}}
 function exIds(pid,cs){return cs.map(c=>pid+'@'+c)}
 function heureExistante(pid,c,dates){for(const d of dates){const x=visitesDu(d,'Toutes').find(v=>v.s.patientId===pid&&(v.s.creneau||'Matin')===c&&v.s.heure);if(x)return x.s.heure}return null}
@@ -1456,13 +1456,34 @@ function formSoin(s){
     <div class="formbtns">${M.sid&&!M.add?'<button type="button" class="btn danger" data-act="delsoin" style="margin-right:auto">Supprimer</button>':''}<button type="button" class="btn ghost" data-act="backview">Annuler</button><button class="btn">Enregistrer</button></div>
     ${M.sid&&M.add?'<button type="button" class="linkbtn" data-act="newsoinsep" style="align-self:flex-start">Créer plutôt un soin séparé (autres jours ou horaires)</button>':''}</form>`;
 }
+/* passage exceptionnel d'un patient connu : ses soins, créneaux et heures habituels (cs : seulement pour ces créneaux).
+   Soins en cours à cette date, sinon la dernière ordonnance, sinon le dernier passage exceptionnel. */
+function usualExc(pid,d,cs){
+  const all=Object.values(S.soins).filter(s=>s.patientId===pid),reg=all.filter(s=>!s.exceptionnel);
+  const last=(a,k)=>{const m=a.reduce((x,s)=>(s[k]||'')>x?s[k]:x,'');return a.filter(s=>(s[k]||'')===m)};
+  let l=reg.filter(s=>(!s.debut||s.debut<=d)&&(!s.fin||s.fin>=d));
+  if(!l.length)l=reg.length?last(reg,'fin'):last(all,'date');
+  const slots=s=>creneauxOf(s).filter(c=>!(s.ghost&&s.ghost[c])&&(!cs||cs.includes(c))),soins=[],heures={};
+  l.forEach(s=>slots(s).forEach(c=>{(s.soins||[]).filter(Boolean).forEach(x=>{if(!soins.includes(x))soins.push(x)});
+    const h=(s.hfix&&s.hfix[c])||heureOf(s,c);if(!(c in heures)||(h&&(!heures[c]||h<heures[c])))heures[c]=h||''}));
+  return {soins,heures,creneaux:CRENEAUX.filter(c=>c in heures)};
+}
+const readXs=()=>[...document.querySelectorAll('#modal [id^="f_xs"]')].map(i=>i.value).filter(Boolean);
+/* changement de patient : les soins pré-remplis du précédent ne restent jamais ; changement de créneau : on ne touche pas aux soins corrigés à la main */
+function prefillExc(pid,cs){
+  const cur=readXs(),d=val('f_xdate')||M.date;if(cur.length&&(cs?cur.join('|')!==M.pre:!M.pre))return;
+  const u=usualExc(pid,d,cs);if(cs&&!u.soins.length)return;
+  M.date=d;M.pre=u.soins.join('|');
+  M.draft={pid,soins:u.soins,creneaux:cs||(u.creneaux.length?u.creneaux:['Matin']),heures:cs?Object.assign({},u.heures,readX().heures):u.heures,vu:!!(document.getElementById('f_xvu')||{}).checked};
+  drawModal();
+}
 function formExc(d,dr){
   const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
-  const xs=(dr.soins||[]).concat(['','','']);
+  const xs=(dr.soins||[]).concat('');while(xs.length<3)xs.push('');
   return `<form class="f" data-form="exc"><datalist id="types">${TYPES.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
     ${fld('f_xdate','Date du passage',d,'date','required')}
     <label class="field"><span>Patient</span><select id="f_xpat" required><option value="">Choisir un patient…</option><option value="__new">＋ Nouveau patient…</option>${ps.map(([id,p])=>`<option value="${esc(id)}" ${dr.pid===id?'selected':''}>${esc(fullName(p))}${p.tournee?' · '+esc(p.tournee):''}</option>`).join('')}</select></label>
-    <div class="field"><span>Soins</span>${[0,1,2].map(i=>soinSelect('f_xs'+i,xs[i],i===0)).join('')}</div>
+    <div class="field"><span>Soins</span>${xs.map((x,i)=>soinSelect('f_xs'+i,x,i===0)).join('')}</div>
     ${(()=>{const cs=dr.creneaux||[dr.creneau||'Matin'],key=cs.join('+'),hs=dr.heures||{};
       return `<label class="field"><span>Créneau(x)</span><select id="f_xcreneau">${COMBOS.map(k=>`<option value="${k.join('+')}" ${k.join('+')===key?'selected':''}>${k.join(' + ')}</option>`).join('')}</select></label>
       <div class="grid2" id="f_xheures">${xheuresFields(cs,hs)}</div><small class="gpshint">Heure laissée vide : placé à la suite des autres patients, par tranches de 15 min.</small>`})()}
@@ -1472,7 +1493,7 @@ function formExc(d,dr){
 }
 async function saveExc(){
   const date=val('f_xdate'),pid=val('f_xpat');
-  const soins=[0,1,2].map(i=>val('f_xs'+i)).filter(Boolean);
+  const soins=[...new Set(readXs())];
   if(!date){showErr('Choisissez une date.');return}
   if(!pid){showErr('Choisissez un patient.');return}
   if(!soins.length){showErr('Indiquez au moins un soin.');return}
@@ -1942,7 +1963,7 @@ document.addEventListener('change',e=>{
     Promise.all(fs.map(f=>DOCS.add({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),pid,date:new Date().toISOString(),blob:f})))
       .then(()=>{toast(fs.length>1?fs.length+' documents rangés dans le dossier du patient':(pid.endsWith('#cv')?'Carte vitale enregistrée':pid.endsWith('#mut')?'Mutuelle enregistrée':'Document rangé dans le dossier du patient'));if(M&&M.mode==='docs'&&M.dpid===pid){M.vid=null;drawModal()}else fillDocDot(pid)},()=>toast('Photo non enregistrée. Réessayez.'));return}
   if(el.id==='f_cad'){const sem=el.value==='sem';document.getElementById('f_joursbox').hidden=!sem;document.getElementById('f_depbox').hidden=sem;return}
-  if(el.id==='f_xcreneau'){const box=document.getElementById('f_xheures');if(box){const hs={};CRENEAUX.forEach(c=>{const i=document.getElementById('f_xh_'+c);if(i)hs[c]=i.value});box.innerHTML=xheuresFields(el.value.split('+'),hs)}return}
+  if(el.id==='f_xcreneau'){const box=document.getElementById('f_xheures');if(box){const hs={};CRENEAUX.forEach(c=>{const i=document.getElementById('f_xh_'+c);if(i)hs[c]=i.value});box.innerHTML=xheuresFields(el.value.split('+'),hs)}if(M&&M.pre)prefillExc(val('f_xpat'),el.value.split('+'));return}
   if(el.id&&el.id.startsWith('f_jcon_')){const b=document.getElementById('f_jcd_'+el.id.slice(7));if(b)b.hidden=!el.checked;return}
   if(el.id==='f_creneau'){const box=document.getElementById('f_heures');if(box){const hs={};CRENEAUX.forEach(c=>{const i=document.getElementById('f_h_'+c);if(i)hs[c]=i.value});box.innerHTML=heuresFields(el.value.split('+'),hs)}
     const jb=document.getElementById('f_jcbox');if(jb){const jc={};CRENEAUX.forEach(c=>{const o=document.getElementById('f_jcon_'+c);if(o&&o.checked)jc[c]=JOURS.map((j,i)=>document.getElementById('f_jc_'+c+'_'+i).checked?1:0)});
@@ -1951,8 +1972,10 @@ document.addEventListener('change',e=>{
   if(el.dataset.act==='expday'&&M){M.checked[el.dataset.d]=el.checked;return}
   if(el.id==='f_bpat'&&el.value==='__new'&&M){openModal({pid:null,mode:'editp',bilDraft:{date:val('f_bdate')||M.date||S.date,detail:val('f_bdetail'),heure:val('f_bheure')}});return}
   if(el.id==='f_xpat'&&el.value==='__new'&&M){
-    const dr={date:val('f_xdate')||M.date,soins:[0,1,2].map(i=>val('f_xs'+i)).filter(Boolean),...readX(),vu:!!(document.getElementById('f_xvu')||{}).checked};
+    const cur=readXs(),auto=!!M.pre; /* ne pas garder les soins pré-remplis d'un autre patient */
+    const dr={date:val('f_xdate')||M.date,soins:auto?[]:cur,...(auto?{}:readX()),vu:!!(document.getElementById('f_xvu')||{}).checked};
     openModal({pid:null,mode:'editp',excDraft:dr});return}
+  if(el.id==='f_xpat'&&M){prefillExc(el.value);return}
   if(el.dataset.act==='tache'){const id=el.dataset.id;w([{t:'update',path:'taches/'+id,data:{fait:el.checked}}])}
   if(el.classList&&el.classList.contains('bhsel')){const id=el.dataset.bid;w([{t:'update',path:'bilans/'+id,data:{heure:el.value}}]).then(ok=>{if(ok)toast(el.value?'Bilan à '+el.value:'Heure du bilan retirée')});return}
   if(el.id==='f_trans'){const v=el.value,dd=el.dataset.date;setTimeout(()=>saveTrans(v,false,dd),350);return} /* léger délai : le bouton touché juste après fonctionne du premier coup */

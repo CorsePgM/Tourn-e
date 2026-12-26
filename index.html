@@ -215,6 +215,13 @@ textarea{resize:vertical;min-height:60px}
 .zb:disabled{opacity:.35}
 .zl{font-size:.75rem;font-weight:700;color:var(--muted);min-width:24px;text-align:center;font-variant-numeric:tabular-nums}
 body[data-tab="semaine"] .datebar .d label{text-transform:none}
+.rcnav{display:flex;align-items:center;justify-content:space-between;text-transform:capitalize}
+.rcgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.rch{text-align:center;font-size:.8rem;font-weight:700;color:var(--muted)}
+.rcd{min-height:64px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px}
+.rcd small{font-size:.7rem;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rcd.rpl{background:var(--plaine-soft);color:var(--plaine)}.rcd.rmo{background:var(--montagne-soft);color:var(--montagne)}.rcd.roff small{color:var(--muted)}
+.rcd.on{background:#E0457B;border-color:#E0457B;color:#fff}.rcd.on small{color:#fff}.rcd.tod{outline:2px solid var(--ink)}
+.rcd.go{min-height:48px;font-size:1.05rem}.rcnav .pillbtn{text-transform:none;white-space:nowrap}
 .week{touch-action:pan-y}
 .week.slide-l{animation:slideL .28s ease-out}
 .week.slide-r{animation:slideR .28s ease-out}
@@ -413,14 +420,8 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   .rotbtn{background:#F7C6DA!important;color:#8E1B4F!important;border-color:#F7C6DA!important}.rotbtn[aria-pressed="true"]{background:#E0457B!important;color:#fff!important;border-color:#E0457B!important}
   .day.rpl{background:#FCE4EE;border-color:#E0457B}
   .rplbadge{background:#F7C6DA;color:#8E1B4F;border-radius:8px;padding:2px 8px;font-size:.75rem;font-weight:700;margin:2px 0}
-  .rcnav{display:flex;align-items:center;justify-content:space-between;text-transform:capitalize}
-  .rcgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.rch{text-align:center;font-size:.8rem;font-weight:700;color:var(--muted)}
-  .rcd{min-height:64px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px}
-  .rcd small{font-size:.7rem;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .rcd.rpl{background:var(--plaine-soft);color:var(--plaine)}.rcd.rmo{background:var(--montagne-soft);color:var(--montagne)}.rcd.roff small{color:var(--muted)}
   .rcd.ovr{border:2px dashed var(--ink)}.rovr{font-style:normal;font-size:.6rem;font-weight:700;text-transform:uppercase}
   .rottools{display:flex}.rottools button{flex:1;justify-content:center}
-  .rcd.on{background:#E0457B;border-color:#E0457B;color:#fff}.rcd.on small{color:#fff}.rcd.tod{outline:2px solid var(--ink)}
   .typelist{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
   .typecard{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}.typecard .prow{border-bottom:0}
   .typebody{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0 14px 12px}
@@ -450,7 +451,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="26/12 21:34"</script>
+<script>window.__BUILD="26/12 21:47"</script>
 <script src="runtime.js?v=21122100"></script>
 <script src="pdf.js?v=20121140"></script>
 <script>
@@ -511,6 +512,7 @@ async function pickAdd(){
   pickSet(n); toast('Soin ajouté à la liste : '+n);
 }
 const ICON={
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
   prev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>',
   next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>',
   go:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>',
@@ -804,7 +806,7 @@ function rollRelease(){
 document.addEventListener('touchend',rollRelease,{passive:true});
 document.addEventListener('touchcancel',rollRelease,{passive:true});
 function rollBy(n){const r=document.getElementById('roll');if(!r)return false;r.scrollBy({left:n*colW(r),behavior:'smooth'});return true}
-function rollToDate(d){const r=document.getElementById('roll');if(!r)return false;ensureRange(d);if(S.rs!==S._rrs){S.rollTo=d;render();return true}r.scrollTo({left:diffDays(S.rs,d)*colW(r),behavior:'smooth'});return true}
+function rollToDate(d){const r=document.getElementById('roll');if(!r)return false;ensureRange(d);if(S.rs!==S._rrs){S.week=S.rollTo=d;render();return true}r.scrollTo({left:diffDays(S.rs,d)*colW(r),behavior:'smooth'});return true}
 function fitWeek(){
   const wk=document.querySelector('.week'); if(!wk) return;
   wk.style.fontSize='';
@@ -852,7 +854,8 @@ function hdr(){
     <button class="iconbtn" data-act="day" data-n="1" aria-label="Jour suivant">${ICON.next}</button></div>`;
   if(S.tab==='semaine'){const end=addDays(S.week,6);return `<div class="datebar">
     <button class="iconbtn" data-act="week" data-n="-7" aria-label="Semaine précédente">${ICON.prev}</button>
-    <div class="d"><label>${LAND.matches?esc(rollLabel(S.week)):'Semaine du '+esc(parse(S.week).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}</label></div>
+    <button class="iconbtn" data-act="calopen" aria-label="Aller à une date">${ICON.search}</button>
+    <div class="d"><label>${LAND.matches?esc(rollLabel(S.week)):(otherYear(S.week)?'Sem. du ':'Semaine du ')+esc(parse(S.week).toLocaleDateString('fr-FR',otherYear(S.week)?{day:'numeric',month:'short',year:'numeric'}:{day:'numeric',month:'long'}))}</label></div>
     ${LAND.matches?'<button class="pillbtn" data-act="thisweek" aria-label="Revenir à aujourd\'hui">Retour</button>':S.week!==monday(today())?'<button class="pillbtn" data-act="thisweek" aria-label="Revenir à cette semaine">Retour</button>':''}
     <button class="iconbtn" data-act="week" data-n="7" aria-label="Semaine suivante">${ICON.next}</button></div><div class="hdrrow">${LAND.matches?`<span class="zoomgrp" role="group" aria-label="Zoom"><button class="iconbtn zb" data-act="zoom" data-n="-1" aria-label="Voir plus de jours">−</button><span class="zl">${String(Math.round(S.zoom*10)/10).replace('.',',')} j</span><button class="iconbtn zb" data-act="zoom" data-n="1" aria-label="Zoomer sur les jours">+</button></span>`:''}${tourneeSeg('tournee',S.tournee)}<button class="pillbtn rotbtn ${S.rot?'on':''}" data-act="${BIG.matches?'rotmenu':'rot'}" aria-pressed="${S.rot}" title="Afficher mes jours travaillés">ROT</button>${S.canWrite&&!BIG.matches?'<button class="bilbtn" data-act="newbilanw">＋ Bilan</button>':''}</div>`;}
   return `<div class="datebar"><div class="d"><label>${BIG.matches?(S.tab==='soins'?'Liste des soins':S.tab==='admin'?'Admin':'Patients'):'Patients, soins et ordonnances'}</label></div></div>`;
@@ -1155,7 +1158,16 @@ function dayCol(d){
     else h+='<span class="none" style="color:var(--muted);font-size:.9rem">Aucun passage</span>';
   return h+'</div>';
 }
-function rollLabel(first){const o={day:'numeric',month:'short'},n=Math.max(1,Math.round(S.zoom||7));return n===1?parse(first).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'}):'Du '+parse(first).toLocaleDateString('fr-FR',o)+' au '+parse(addDays(first,n-1)).toLocaleDateString('fr-FR',o)}
+const otherYear=d=>d.slice(0,4)!==today().slice(0,4); /* l'année n'est écrite que si ce n'est pas l'année en cours */
+function rollLabel(first){const o={day:'numeric',month:'short'},n=Math.max(1,Math.round(S.zoom||7)),end=addDays(first,n-1),y=d=>otherYear(d)?{year:'numeric'}:{};return n===1?parse(first).toLocaleDateString('fr-FR',{weekday:'long',...o,...y(first)}):'Du '+parse(first).toLocaleDateString('fr-FR',{...o,...(first.slice(0,4)!==end.slice(0,4)?y(first):{})})+' au '+parse(end).toLocaleDateString('fr-FR',{...o,...y(end)})}
+/* loupe de la Semaine : aller directement à une date */
+function goWeek(d){
+  S.week=LAND.matches?d:monday(d);S.flash=d;
+  if(LAND.matches){ensureRange(d);S.rollTo=d}
+  render();
+  if(!LAND.matches){const x=document.querySelector('.day.flash');if(x)x.scrollIntoView({block:'center'})}
+  setTimeout(()=>{if(S.flash===d){S.flash=null;render()}},2500);
+}
 /* tablette : fenêtre de jours plus courte (3 semaines avant, 5 après), sinon l'onglet Semaine met plusieurs secondes à s'ouvrir */
 const RNG=()=>BIG.matches?{back:21,n:56,step:28,max:84}:{back:84,n:182,step:56,max:1e9};
 function ensureRange(d){const g=RNG();if(!S.rs||d<addDays(S.rs,7)||d>addDays(S.rs,S.rn-14)||S.rn>g.max){S.rs=addDays(monday(d),-g.back);S.rn=g.n}}
@@ -1345,6 +1357,10 @@ function drawModal(){
     <div class="formbtns"><button type="button" class="btn ghost" data-act="close">Annuler</button></div>`}
   else if(M.mode==='rotmenu'){title='ROT';const it=(a,ic,l)=>`<button type="button" class="btn ghost plusit" data-act="${a}"><span aria-hidden="true">${ic}</span>${l}</button>`;
     body=`<div class="pluslist">${it('rotview','🔄',(S.rot?'Masquer':'Voir')+' la rotation des semaines')}${it('remplcal','📅','Jours de remplacement')}${it('rotcal','🔁','Changer un jour (échange, absence…)')}</div>`}
+  else if(M.mode==='goto'){title='Aller à une date';const m0=M.month,first=parse(m0),nd=new Date(first.getFullYear(),first.getMonth()+1,0).getDate(),off=wdIdx(m0),nav=(n,l,b)=>`<button type="button" class="${b?'pillbtn':'iconbtn'}" data-act="calm" data-n="${n}" aria-label="${l}">${b||(n<0?ICON.prev:ICON.next)}</button>`;
+    let g=JOURS.map(j=>`<span class="rch">${j}</span>`).join('')+'<span></span>'.repeat(off);
+    for(let i=1;i<=nd;i++){const d=m0.slice(0,8)+String(i).padStart(2,'0');g+=`<button type="button" class="rcd go ${d===today()?'tod':''}" data-act="calgo" data-d="${d}" aria-label="${esc(fmtLong(d))}"><b>${i}</b></button>`}
+    body=`<div class="rcnav">${nav(-12,'Un an avant','− 1 an')}${nav(-1,'Mois précédent')}<b>${first.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</b>${nav(1,'Mois suivant')}${nav(12,'Un an après','+ 1 an')}</div><div class="rcgrid">${g}</div>`}
   else if(M.mode==='rotcal'){title='Changer un jour';const m0=M.month,y=+m0.slice(0,4),mo=+m0.slice(5,7)-1,first=new Date(y,mo,1),nd=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7;
     let g=JOURS.map(j=>`<span class="rch">${j}</span>`).join('')+'<span></span>'.repeat(off);
     for(let i=1;i<=nd;i++){const d=m0.slice(0,8)+String(i).padStart(2,'0'),o=((S.dayR||{})[d]||{}).rot,rt=rotDay(d);
@@ -1843,6 +1859,9 @@ document.addEventListener('click',e=>{
     case 'week': if(!rollBy(+el.dataset.n)){S.week=addDays(S.week,+el.dataset.n);render()}break;
     case 'zoom': setZoom(+el.dataset.n);break;
     case 'rot': S.rot=!S.rot;store.set('rot',S.rot?'1':'0');render();break;
+    case 'calopen': openModal({pid:null,mode:'goto',month:S.week.slice(0,8)+'01'});break;
+    case 'calm': {const d=parse(M.month);d.setMonth(d.getMonth()+ +el.dataset.n);M.month=iso(d);drawModal();const b=document.querySelector(`#modal [data-act=calm][data-n="${el.dataset.n}"]`);if(b)b.focus();break;}
+    case 'calgo': closeModal();goWeek(el.dataset.d);break;
     case 'thisweek': if(!rollToDate(today())){S.week=monday(today());render()}break;
     case 'openday': S.tab='jour';store.set('tab','jour');setDate(el.dataset.d);window.scrollTo(0,0);break;
     case 'seg': S[el.dataset.k]=el.dataset.v; if(el.dataset.k!=='pfilter') store.set(el.dataset.k,el.dataset.v); render();break;

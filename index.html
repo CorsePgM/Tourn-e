@@ -450,7 +450,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="26/12 21:19"</script>
+<script>window.__BUILD="26/12 21:27"</script>
 <script src="runtime.js?v=21122100"></script>
 <script src="pdf.js?v=20121140"></script>
 <script>
@@ -1131,13 +1131,19 @@ function archVisites(d,a){
   const l=(a.passages||[]).filter(x=>x.exc||!hors(x.pid,x.creneau)).map(x=>{const id=x.pid+'@'+x.creneau,o=live.get(id);seen.add(id);
     return {id,s:{creneau:x.creneau,exceptionnel:x.exc},p:o?o.p:Object.assign({},S.patients[x.pid]||{nom:x.patient},{tournee:x.tournee}),st:x.statut}});
   live.forEach((x,id)=>{if(x.s.exceptionnel&&!seen.has(id)){const u=((S.days||{})[d]||{})[id];l.push(Object.assign({},x,{st:u===true?'vu':u}))}});
-  return l.filter(x=>S.tournee==='Toutes'||x.p.tournee===S.tournee);
+  return l;
 }
+/* journée passée ou archivée : chaque passage avec son état */
+function doneVisites(d,a){const u=(S.days||{})[d]||{};return a?archVisites(d,a):visitesDu(d,'Toutes').filter(x=>!isGhost(x)).map(x=>Object.assign({},x,{st:u[x.id]===true?'vu':u[x.id]}))}
+/* tournée travaillée ce jour-là : celle qui a le plus de passages cochés, sinon la rotation */
+function workedTour(d,l){const n=t=>l.filter(x=>(x.st==='vu'||x.st==='absent')&&x.p.tournee===t).length,a=n('Plaine'),b=n('Montagne');return a>b?'Plaine':b>a?'Montagne':rotDay(d)}
 const stIcon=st=>st==='vu'?`<i class="st vu" role="img" aria-label="Fait">${ICON.check}</i>`:st==='absent'?`<i class="st abs" role="img" aria-label="Absent">${ICON.close}</i>`:'';
 function dayCol(d){
   const ar=(S.archives||{})[d];
-  let h='';const v=ar?archVisites(d,ar):visitesDu(d,S.tournee).filter(x=>!isGhost(x));
-    const bil=Object.values(S.bilans).filter(b=>b.date===d&&(S.tournee==='Toutes'||tourOf(b.patientId,d)===S.tournee)).sort((a,b)=>String(a.heure||'99').localeCompare(String(b.heure||'99')));
+  let h='',v,tr=S.tournee;
+    if(ar||d<today()){v=doneVisites(d,ar);if(tr!=='Toutes'){tr=workedTour(d,v)||tr;v=v.filter(x=>x.p.tournee===tr||x.st==='vu'||x.st==='absent')}}
+    else v=visitesDu(d,tr).filter(x=>!isGhost(x));
+    const bil=Object.values(S.bilans).filter(b=>b.date===d&&(tr==='Toutes'||tourOf(b.patientId,d)===tr)).sort((a,b)=>String(a.heure||'99').localeCompare(String(b.heure||'99')));
     const short=p=>p?esc((p.nom||'').toUpperCase())+(p.prenom?' '+esc(p.prenom[0])+'.':''):'?';
     const dl=parse(d);
     const rt=S.rot?rotDay(d):null,rpl=BIG.matches&&((S.dayR||{})[d]||{}).on;

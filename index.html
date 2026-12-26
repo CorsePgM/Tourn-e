@@ -205,6 +205,8 @@ textarea{resize:vertical;min-height:60px}
 .day[data-act]{cursor:pointer}
 .day.rot{background:var(--rot);border-color:var(--rot-line)}
 .day.rot.today{border-color:var(--accent)}
+.day.chg{background:color-mix(in srgb,#FFD400 30%,var(--surface));border-color:#E3B505}.day.chg.today{border-color:var(--accent)}
+.chgbadge{background:#FFE066;color:#5C4400;border-radius:8px;padding:2px 8px;font-size:.75rem;font-weight:700;margin:2px 0;overflow-wrap:anywhere}
 .rottag{font-size:.72em;font-weight:800;text-transform:uppercase;letter-spacing:.05em;border-radius:5px;padding:.05em .4em;align-self:flex-start}
 .rottag.plaine{background:var(--plaine-soft);color:var(--plaine)}
 .rottag.montagne{background:var(--montagne-soft);color:var(--montagne)}
@@ -216,7 +218,7 @@ textarea{resize:vertical;min-height:60px}
 .zl{font-size:.75rem;font-weight:700;color:var(--muted);min-width:24px;text-align:center;font-variant-numeric:tabular-nums}
 body[data-tab="semaine"] .datebar .d label{text-transform:none}
 .rcnav{display:flex;align-items:center;justify-content:space-between;text-transform:capitalize}
-.rcgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.rch{text-align:center;font-size:.8rem;font-weight:700;color:var(--muted)}
+.rcgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.rch{text-align:center;font-size:.8rem;font-weight:700;color:var(--muted)}
 .rcd{min-height:64px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px}
 .rcd small{font-size:.7rem;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rcd.rpl{background:var(--plaine-soft);color:var(--plaine)}.rcd.rmo{background:var(--montagne-soft);color:var(--montagne)}.rcd.roff small{color:var(--muted)}
@@ -418,9 +420,9 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   .archrow{display:grid;grid-template-columns:120px 1fr auto;column-gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.archrow small{grid-column:2;color:var(--muted)}.archrow .status{grid-column:3;grid-row:1/3}
   .admpl{display:block} /* une ligne par patient : Carte vitale, Mutuelle et Doc sur la même ligne */
   .rotbtn{background:#F7C6DA!important;color:#8E1B4F!important;border-color:#F7C6DA!important}.rotbtn[aria-pressed="true"]{background:#E0457B!important;color:#fff!important;border-color:#E0457B!important}
-  .day.rpl{background:#FCE4EE;border-color:#E0457B}
+  .day.rpl{background:color-mix(in srgb,#E0457B 15%,var(--surface));border-color:#E0457B}
   .rplbadge{background:#F7C6DA;color:#8E1B4F;border-radius:8px;padding:2px 8px;font-size:.75rem;font-weight:700;margin:2px 0}
-  .rcd.ovr{border:2px dashed var(--ink)}.rovr{font-style:normal;font-size:.6rem;font-weight:700;text-transform:uppercase}
+  .rcd.ovr{border:2px solid #E3B505;background:color-mix(in srgb,#FFD400 30%,var(--surface))}.rcd.ovr.roff{background:var(--surface)}.rcd .rovr{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rovr{font-style:normal;font-size:.6rem;font-weight:700;text-transform:uppercase}
   .rottools{display:flex}.rottools button{flex:1;justify-content:center}
   .typelist{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
   .typecard{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}.typecard .prow{border-bottom:0}
@@ -451,7 +453,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="26/12 21:49"</script>
+<script>window.__BUILD="26/12 22:54"</script>
 <script src="runtime.js?v=21122100"></script>
 <script src="pdf.js?v=20121140"></script>
 <script>
@@ -1149,8 +1151,9 @@ function dayCol(d){
     const bil=Object.values(S.bilans).filter(b=>b.date===d&&(tr==='Toutes'||tourOf(b.patientId,d)===tr)).sort((a,b)=>String(a.heure||'99').localeCompare(String(b.heure||'99')));
     const short=p=>p?esc((p.nom||'').toUpperCase())+(p.prenom?' '+esc(p.prenom[0])+'.':''):'?';
     const dl=parse(d);
-    const rt=S.rot?rotDay(d):null,rpl=BIG.matches&&((S.dayR||{})[d]||{}).on;
-    h+=`<div class="day ${d===today()?'today':''} ${S.flash===d?'flash':''} ${rt?'rot':''} ${rpl?'rpl':''}" ${S.canWrite?`data-act="addexc" data-d="${d}" role="button" tabindex="0" aria-label="Ajouter un passage exceptionnel le ${esc(fmtLong(d))}"`:''}><header><button data-act="openday" data-d="${d}"><span class="lfull">${esc(fmtLong(d))}</span><span class="lshort">${esc(dl.toLocaleDateString('fr-FR',{weekday:'short'}))} ${dl.getDate()} ${MOIS3[dl.getMonth()]}</span></button><span class="n"><span class="lfull">${v.length} passage${v.length>1?'s':''}</span><span class="lshort">${v.length} pass.</span>${S.canWrite?' <b class="addx" aria-hidden="true">+</b>':''}</span>${rt?`<span class="rottag ${tclass(rt)}">${rt}</span>`:''}</header>`;
+    const rt=S.rot?rotDay(d):null,rpl=BIG.matches&&((S.dayR||{})[d]||{}).on,chg=((S.dayR||{})[d]||{}).rot;
+    h+=`<div class="day ${d===today()?'today':''} ${S.flash===d?'flash':''} ${rt?'rot':''} ${chg&&chg!=='off'?'chg':''} ${rpl?'rpl':''}" ${S.canWrite?`data-act="addexc" data-d="${d}" role="button" tabindex="0" aria-label="Ajouter un passage exceptionnel le ${esc(fmtLong(d))}"`:''}><header><button data-act="openday" data-d="${d}"><span class="lfull">${esc(fmtLong(d))}</span><span class="lshort">${esc(dl.toLocaleDateString('fr-FR',{weekday:'short'}))} ${dl.getDate()} ${MOIS3[dl.getMonth()]}</span></button><span class="n"><span class="lfull">${v.length} passage${v.length>1?'s':''}</span><span class="lshort">${v.length} pass.</span>${S.canWrite?' <b class="addx" aria-hidden="true">+</b>':''}</span>${rt?`<span class="rottag ${tclass(rt)}">${rt}</span>`:''}</header>`;
+    if(chg)h+=`<div class="chgbadge">${esc(S.dayR[d].motif||(chg==='off'?'Repos (jour changé)':'Jour changé'))}</div>`;
     {const rp=(S.dayR||{})[d];if(BIG.matches&&rp&&rp.on)h+=`<div class="rplbadge">Remplaçante${rp.prenom?' : '+esc(rp.prenom):''}</div>`}
     if(bil.length) h+=`<div class="bil">⚠ Bilan : <span class="lfull">${bil.map(b=>(b.heure?esc(b.heure)+' ':'')+esc(fullName(S.patients[b.patientId]))).join(', ')}</span><span class="lshort">${bil.map(b=>(b.heure?esc(b.heure)+' ':'')+short(S.patients[b.patientId])).join(', ')}</span></div>`;
     if(v.length){h+='<dl class="daylist">';CRENEAUX.forEach(c=>{const it=v.filter(x=>(x.s.creneau||'Matin')===c);if(!it.length)return;
@@ -1364,11 +1367,12 @@ function drawModal(){
   else if(M.mode==='rotcal'){title='Changer un jour';const m0=M.month,y=+m0.slice(0,4),mo=+m0.slice(5,7)-1,first=new Date(y,mo,1),nd=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7;
     let g=JOURS.map(j=>`<span class="rch">${j}</span>`).join('')+'<span></span>'.repeat(off);
     for(let i=1;i<=nd;i++){const d=m0.slice(0,8)+String(i).padStart(2,'0'),o=((S.dayR||{})[d]||{}).rot,rt=rotDay(d);
-      g+=`<button type="button" class="rcd ${rt==='Plaine'?'rpl':rt==='Montagne'?'rmo':'roff'} ${o?'ovr':''} ${d===today()?'tod':''}" data-act="rotset" data-d="${d}"><b>${i}</b><small>${rt?(rt==='Plaine'?'Plaine':'Mont.'):'Repos'}</small>${o?'<i class="rovr">modifié</i>':''}</button>`}
+      g+=`<button type="button" class="rcd ${rt==='Plaine'?'rpl':rt==='Montagne'?'rmo':'roff'} ${o?'ovr':''} ${d===today()?'tod':''}" data-act="rotset" data-d="${d}"><b>${i}</b><small>${rt?(rt==='Plaine'?'Plaine':'Mont.'):'Repos'}</small>${o?'<i class="rovr">'+esc(S.dayR[d].motif||'modifié')+'</i>':''}</button>`}
     const tl=[['Plaine','Plaine'],['Montagne','Montagne'],['off','Repos / absente'],['reset','Comme prévu']];
     body=`<div class="seg rottools" role="group">${tl.map(([k,l])=>`<button type="button" data-act="rottool" data-k="${k}" aria-pressed="${M.tool===k}">${l}</button>`).join('')}</div>
+    <label class="field"><span>Collègue ou motif (pour les jours touchés ensuite)</span><input type="text" id="ro_mo" value="${esc(M.mo||'')}" maxlength="40" placeholder="Ex. Jour de Julie, échange, formation…" autocomplete="off" autocapitalize="sentences"></label>
     <div class="rcnav"><button type="button" class="iconbtn" data-act="rotm" data-n="-1" aria-label="Mois précédent">${ICON.prev}</button><b>${first.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</b><button type="button" class="iconbtn" data-act="rotm" data-n="1" aria-label="Mois suivant">${ICON.next}</button></div>
-    <div class="rcgrid">${g}</div><small class="gpshint">Choisissez en haut ce que devient le jour, puis touchez le jour. « Comme prévu » remet la rotation habituelle. Les autres jours de la rotation ne bougent pas.</small>
+    <div class="rcgrid">${g}</div><small class="gpshint">Choisissez en haut ce que devient le jour, écrivez le collègue ou le motif si besoin, puis touchez le jour. Pour ajouter ou corriger le motif d'un jour déjà changé, écrivez-le et touchez le jour à nouveau. « Comme prévu » remet la rotation habituelle. Les autres jours de la rotation ne bougent pas.</small>
     <div class="formbtns"><button type="button" class="btn" data-act="close">Terminé</button></div>`}
   else if(M.mode==='remplcal'){title='Jours de remplacement';const m0=M.month,y=+m0.slice(0,4),mo=+m0.slice(5,7)-1,first=new Date(y,mo,1),nd=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7;
     let g=JOURS.map(j=>`<span class="rch">${j}</span>`).join('')+'<span></span>'.repeat(off);
@@ -1386,7 +1390,7 @@ function drawModal(){
   document.getElementById('modal').innerHTML=`<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="head"><h2>${esc(title)}</h2><button class="iconbtn" data-act="close" aria-label="Fermer">${ICON.close}</button></div>${body}</div></div>`;
   const f=document.querySelector(M.mode==='exc'?'#f_xpat':'#modal input, #modal select');
-  if(M.mode!=='view'&&M.mode!=='export'&&M.mode!=='docs'&&M.mode!=='remplcal'&&M.mode!=='archview'&&!(M.mode==='editp'&&BIG.matches)&&f) f.focus(); /* calendrier : pas de clavier tant qu'on ne touche pas la case du prénom */ else document.querySelector('#modal [data-act=close]').focus();
+  if(M.mode!=='view'&&M.mode!=='export'&&M.mode!=='docs'&&M.mode!=='remplcal'&&M.mode!=='rotcal'&&M.mode!=='archview'&&!(M.mode==='editp'&&BIG.matches)&&f) f.focus(); /* calendrier : pas de clavier tant qu'on ne touche pas la case du prénom */ else document.querySelector('#modal [data-act=close]').focus();
 }
 function viewPatient(id,p){
   const ex=Object.entries(S.soins).filter(([,s])=>s.patientId===id&&s.exceptionnel).sort((a,b)=>String(b[1].date).localeCompare(a[1].date));
@@ -1680,7 +1684,7 @@ function w(ops){
   if(!S.canWrite) return Promise.resolve(false);
   ops.forEach(o=>{
     /* les coches et l'ordre d'une même journée sont regroupés en un seul envoi */
-    if(o.t==='rempl'){if(!('rot' in o.val)){const cur=((S.dayR||{})[o.date]||{}).rot;if(cur)o.val=Object.assign({},o.val,{rot:cur})} /* garder le jour changé à la main */
+    if(o.t==='rempl'){if(!('rot' in o.val)){const cur=(S.dayR||{})[o.date]||{};if(cur.rot)o.val=Object.assign({},o.val,{rot:cur.rot,motif:cur.motif||''})} /* garder le jour changé à la main */
       const last=OUT[OUT.length-1];
       if(last&&last.t==='day'&&last.date===o.date&&last!==EXEC){last.rempl=o.val;return}
       OUT.push({t:'day',date:o.date,vus:{},heures:{},tournees:{},rempl:o.val});return}
@@ -1909,11 +1913,12 @@ document.addEventListener('click',e=>{
     case 'rotmenu': openModal({pid:null,mode:'rotmenu'});break;
     case 'rotview': closeModal();S.rot=!S.rot;store.set('rot',S.rot?'1':'0');render();break;
     case 'rotcal': openModal({pid:null,mode:'rotcal',month:S.date.slice(0,8)+'01',tool:'off'});break;
-    case 'rottool': M.tool=el.dataset.k;drawModal();break;
-    case 'rotm': {const d=parse(M.month);d.setMonth(d.getMonth()+ +el.dataset.n);M.month=iso(d).slice(0,8)+'01';drawModal();break;}
-    case 'rotset': {if(!S.canWrite)break;const d=el.dataset.d,r=(S.dayR||{})[d]||{},t=M.tool,base=rotInfo(d)||'off';
-      const rot=t==='reset'||t===base?null:t; /* identique à la rotation : pas besoin de le noter */
-      w([{t:'rempl',date:d,val:{on:!!r.on,prenom:r.prenom||'',trans:r.trans||'',rot}}]).then(ok=>{if(M&&M.mode==='rotcal')drawModal();if(ok)toast(fmtShort(d)+' : '+(rot?(rot==='off'?'repos':rot):'comme prévu'))});break;}
+    case 'rottool': M.mo=val('ro_mo');M.tool=el.dataset.k;drawModal();break;
+    case 'rotm': {M.mo=val('ro_mo');const d=parse(M.month);d.setMonth(d.getMonth()+ +el.dataset.n);M.month=iso(d).slice(0,8)+'01';drawModal();break;}
+    case 'rotset': {if(!S.canWrite)break;const d=el.dataset.d,r=(S.dayR||{})[d]||{},t=M.tool,base=rotInfo(d)||'off';M.mo=val('ro_mo');if(document.activeElement)document.activeElement.blur();
+      const rot=t==='reset'||(t===base&&!M.mo)?null:t; /* identique à la rotation et sans motif : pas besoin de le noter */
+      const motif=rot?(M.mo||r.motif||''):'';
+      w([{t:'rempl',date:d,val:{on:!!r.on,prenom:r.prenom||'',trans:r.trans||'',rot,motif}}]).then(ok=>{if(M&&M.mode==='rotcal')drawModal();if(ok)toast(fmtShort(d)+' : '+(rot?(rot==='off'?'repos':rot)+(motif?' · '+motif:''):'comme prévu'))});break;}
     case 'remplcal': openModal({pid:null,mode:'remplcal',month:S.week.slice(0,8)+'01',pn:''});break;
     case 'remplm': {const pn=val('rc_pn'),d=parse(M.month);d.setMonth(d.getMonth()+ +el.dataset.n);M.month=iso(d).slice(0,8)+'01';M.pn=pn;drawModal();break;}
     case 'rempltog': {if(!S.canWrite)break;if(document.activeElement)document.activeElement.blur();const d=el.dataset.d,r=(S.dayR||{})[d]||{},on=!r.on;M.pn=val('rc_pn');

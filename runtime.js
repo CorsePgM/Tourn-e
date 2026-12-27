@@ -213,6 +213,7 @@
   async function replaceAll(data, docs){
     const old = DATA, next = {};
     for(const c of Object.keys(data)) for(const [id, d] of Object.entries(data[c] || {})) next[c + '/' + id] = clone(d);
+    if(!data.config && old['config/app']) next['config/app'] = clone(old['config/app']); /* fichier sans rotation : garder celle de l'appareil */
     clearTimeout(saveT);
     try { localStorage.setItem(KEY, JSON.stringify(next)); DATA = next; await window.DOCS_REPLACE(docs); }
     catch(e){ DATA = old; persist(); toastMsg('Import impossible : mémoire insuffisante. Rien n\'a été effacé.'); return; }

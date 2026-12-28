@@ -455,8 +455,8 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="28/12 13:32"</script>
-<script src="runtime.js?v=27120207"></script>
+<script>window.__BUILD="28/12 14:37"</script>
+<script src="runtime.js?v=28121437"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
 (function(){
@@ -640,11 +640,11 @@ function tourOps(pid,d,to,c){
    à l'export et à l'archive il compte comme fait, les jours où au moins un passage a été coché « vu ». */
 const isGhost=x=>!x.s.exceptionnel&&(x.sids||[x.sid]).some(id=>{const o=S.soins[id];return o&&o.ghost&&o.ghost[x.s.creneau||'Matin']});
 const dayWorked=(d,vus,rp)=>!!((rp!==undefined?rp:(S.dayR||{})[d])||{}).on||visitesDu(d,'Toutes').some(x=>!isGhost(x)&&vus[x.id]===true); /* journée travaillée : une coche « vu », ou faite par la remplaçante */
-/* absences d'un patient : p.abs=[{du, au (jour du retour, '' = pas encore connu), motif}] ; ses passages disparaissent de du à la veille du retour,
+/* absences d'un patient : p.abs=[{du ('' = anciens inactifs, début inconnu), au (jour du retour, '' = pas encore connu), motif}] ; ses passages disparaissent de du à la veille du retour,
    sauf ceux déjà cochés (vu le matin, hospitalisé l'après-midi) */
 const absOf=(p,d)=>((p||{}).abs||[]).find(a=>a.du<=d&&(!a.au||d<a.au));
 const absCur=p=>((p||{}).abs||[]).find(a=>!a.au||a.au>today()); /* absence en cours ou à venir */
-const absTxt=a=>(a.du>today()?'à partir du ':'depuis le ')+fmtShort(a.du)+' · '+(a.au?'retour le '+fmtShort(a.au):'retour pas encore connu');
+const absTxt=a=>(!a.du?'· ':(a.du>today()?'à partir du ':'depuis le ')+fmtShort(a.du)+' · ')+(a.au?'retour le '+fmtShort(a.au):'retour pas encore connu');
 const absents=(d,tr)=>Object.entries(S.patients).filter(([id,p])=>!p.inactif&&absOf(p,d)&&(tr==='Toutes'||tourOf(id,d)===tr)).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
 /* bilan sanguin rattaché au passage du patient ce jour-là, sur le créneau de l'heure du bilan (sans heure : le matin) */
 const crOfH=h=>{const n=+(String(h||'').split(':')[0]);return !h||n<11?'Matin':n<15?'Midi':'Soir'};
@@ -1287,18 +1287,17 @@ function archiveData(d){
 }
 function archKeep(){if(!M||!M.a)return;document.querySelectorAll('#modal .archh').forEach(i=>{M.a.passages[+i.dataset.i].heure=i.value});
   const rp=document.getElementById('ar_rempl'),tr=document.getElementById('ar_trans');if(rp&&(rp.value.trim()||M.a.rempl!=='oui'))M.a.rempl=rp.value.trim();if(tr)M.a.transmission=tr.value}
-/* fichier des patients (réimportable) et rappel d'envoi chaque fin de mois */
+/* sauvegarde complète (réimportable) et rappel d'envoi chaque fin de mois */
 const monthKey=d=>d.slice(0,7);
 function patDue(){const t=today(),last=addDays(t,1).slice(8)==='01',done=store.get('patexp')||'',cur=monthKey(t),prev=monthKey(addDays(cur+'-01',-1));
   return (last&&done<cur)||(!!done&&done<prev)}
 async function patExport(mode){
-  const data={patients:S.patients,soins:S.soins,bilans:S.bilans,typesoins:S.typesoins||{},...(S.config.rots?{config:{app:S.config}}:{})};
   toast('Préparation du fichier (photos comprises)…');
-  const name='tournee-patients-'+today()+'.txt',file=await window.packBackup({app:'tournee',type:'patients',exported:new Date().toISOString(),data},name); /* compressé, photos comprises ; .txt car Android refuse de partager un .gz ou un .json */
+  const name='tournee-sauvegarde-'+today()+'.txt',file=await window.packBackup({app:'tournee',exported:new Date().toISOString(),data:window.backupData()},name); /* compressé, photos comprises ; .txt car Android refuse de partager un .gz ou un .json */
   if(mode==='share'&&navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],title:'Sauvegarde des patients',text:'Sauvegarde des patients de la tournée du '+fmtShort(today())+' (fichier à importer dans l\'appli Tournée).'})}catch(e){if(e&&e.name==='AbortError')return}
+    try{await navigator.share({files:[file],title:'Sauvegarde de la tournée',text:'Sauvegarde complète de la tournée du '+fmtShort(today())+' (fichier à importer dans l\'appli Tournée).'})}catch(e){if(!e||e.name!=='AbortError')toast('Envoi impossible : touchez « Exporter le fichier ».');return}
   }else{const dl=window.claude&&await window.claude.use('downloads');if(!dl){toast('Téléchargement indisponible ici.');return}try{await dl.save({filename:name,data:file})}catch(e){return}}
-  store.set('patexp',monthKey(today()));render();toast(mode==='share'?'Sauvegarde des patients prête à envoyer':'Fichier des patients enregistré dans Téléchargements');
+  store.set('patexp',monthKey(today()));render();toast(mode==='share'?'Sauvegarde complète prête à envoyer':'Sauvegarde complète enregistrée dans Téléchargements');
 }
 /* dernière version publiée : lue sur le réseau (sans cache) pour l'afficher dans le menu + */
 async function checkLatest(){try{const t=await (await fetch('./index.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/__BUILD="([^"]+)"/);
@@ -1311,10 +1310,10 @@ function vAdmin(){
   <section class="card"><h2>Envoi</h2>${exportCta()||'<span style="color:var(--muted)">Rien à envoyer pour l\'instant.</span>'}</section>
   ${S.canWrite&&ps.length?'<section class="card"><h2>Horaires</h2><div class="exportcta"><button class="btn ghost" data-act="resethours">Remettre les horaires en quarts d\'heure</button></div></section>':''}
   <section class="card"><h2>Tous les patients · ${ps.length}</h2>
-    ${patDue()?`<div class="banner warn patdue"><b>Fin de mois : sauvegarde des patients à envoyer</b><span>Touchez « Envoyer par mail », puis choisissez Gmail et l'adresse de votre femme.</span></div>`:''}
+    ${patDue()?`<div class="banner warn patdue"><b>Fin de mois : sauvegarde complète à envoyer</b><span>Touchez « Envoyer par mail », puis choisissez Gmail et l'adresse de votre femme.</span></div>`:''}
     <div class="formbtns" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ${patDue()?'':'ghost'}" data-act="patexp" data-m="share">📧 Envoyer par mail</button><button class="btn ghost" data-act="patexp" data-m="save">⬇ Exporter le fichier</button>
     <label class="btn ghost" style="cursor:pointer">⬆ Importer un fichier<input type="file" id="pwa_import" accept="application/json,.json,text/plain,.txt" hidden></label></div>
-    <small class="gpshint">Le fichier, compressé, contient toutes les fiches (adresse, téléphones, point GPS, accès, médecin, remarques), tous les soins et ordonnances, les bilans, la liste des soins et toutes les photos (cartes vitales, mutuelles, documents). Sur une nouvelle tablette : installez l'appli puis « Importer un fichier ».${store.get('patexp')?' Dernier envoi : '+esc(store.get('patexp')):''}</small><div class="plist admpl">${ps.map(([id,p])=>`<div class="prow" role="button" tabindex="0" style="cursor:pointer" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span><span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap">${dboxes(id)}<span data-dbox="${esc(id)}"></span></span></div>`).join('')}</div></section>`;
+    <small class="gpshint">Sauvegarde complète : le fichier, compressé, contient tout ce qu'il y a dans l'appli. Fiches patients, soins et ordonnances, bilans, photos, journées archivées, coches, transmissions, remplacements, jours changés, rotation et notes en vrac. Sur une nouvelle tablette : installez l'appli puis « Importer un fichier ».${store.get('patexp')?' Dernier envoi : '+esc(store.get('patexp')):''}</small><div class="plist admpl">${ps.map(([id,p])=>`<div class="prow" role="button" tabindex="0" style="cursor:pointer" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span><span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap">${dboxes(id)}<span data-dbox="${esc(id)}"></span></span></div>`).join('')}</div></section>`;
 }
 function vPatients(){return vPatients0()+(window.pwaTools&&!BIG.matches?pwaTools():'')} /* tablette : la sauvegarde est dans Admin */
 function vPatients0(){
@@ -1510,7 +1509,7 @@ const ABSM=['Hospitalisation','Vacances','Dans la famille','Autre absence'];
 function formAbs(){
   const a=absCur(S.patients[M.apid])||{du:today(),au:'',motif:ABSM[0]};
   return `<form class="f" data-form="absence"><label class="field"><span>Motif</span><select id="ab_m">${ABSM.map(m=>`<option ${m===a.motif?'selected':''}>${m}</option>`).join('')}</select></label>
-    <div class="grid2">${fld('ab_du','Absent à partir du',a.du,'date','required')}${fld('ab_au','Retour le (vide = pas encore connu)',a.au,'date')}</div>
+    <div class="grid2">${fld('ab_du','Absent à partir du',a.du,'date',a.du?'required':'')}${fld('ab_au','Retour le (vide = pas encore connu)',a.au,'date')}</div>
     <small class="gpshint">Ses passages disparaissent de la tournée et reviennent tout seuls le jour du retour. Un passage déjà coché reste. Sans date de retour, il reste affiché dans « Patients absents ».</small>
     <div class="err" id="ferr" hidden></div><div class="formbtns"><button type="button" class="btn ghost" data-act="close">Annuler</button><button class="btn">Enregistrer</button></div></form>`;
 }
@@ -2143,7 +2142,7 @@ document.addEventListener('submit',e=>{
     w([{t:'update',path:'patients/'+pid,data:{remarques:rem}}]).then(ok=>{if(ok){closeModal();toast('Note ajoutée aux remarques')}});return}
   if(f==='tache'){const inp=e.target.querySelector('input'),t=inp.value.trim();if(!t)return;inp.value='';w([{t:'set',path:'taches/'+uid(),data:{texte:t,fait:false,cree:new Date().toISOString()}}]);if(M&&M.mode==='plustache'){closeModal();toast('Note ajoutée')}}
   if(f==='patient') savePatient();
-  if(f==='absence'){const du=val('ab_du'),au=val('ab_au');if(!du){showErr('Choisissez la date de début.');return}
+  if(f==='absence'){const du=val('ab_du'),au=val('ab_au');if(!du&&(absCur(S.patients[M.apid])||{}).du!==''){showErr('Choisissez la date de début.');return}
     if(au&&au<=du){showErr('La date de retour doit être après le début de l\'absence.');return}
     saveAbs(M.apid,{du,au,motif:val('ab_m')},fullName(S.patients[M.apid])+' : absent'+(au?', retour le '+fmtShort(au):''))}
   if(f==='soin') saveSoin();

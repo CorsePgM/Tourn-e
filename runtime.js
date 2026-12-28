@@ -14,6 +14,16 @@
   }
   window.addEventListener('pagehide', () => { clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify(DATA)); } catch(e){} });
   function alertFull(){ const t = document.getElementById('toast'); if(t){ t.textContent = 'Mémoire du téléphone pleine : exportez une sauvegarde.'; t.hidden = false; } }
+  /* une seule fois (28/12/2026) : les patients « inactifs » deviennent absents sans date de retour ; du:'' = depuis toujours, comme quand ils étaient inactifs */
+  try {
+    if(!localStorage.getItem('tournee.absmig')){
+      for(const [k, p] of Object.entries(DATA)) if(k.startsWith('patients/') && p && p.inactif){
+        p.inactif = false;
+        if(!(p.abs || []).some(a => !a.au)) p.abs = (p.abs || []).concat({du:'', au:'', motif:'Autre absence'});
+      }
+      localStorage.setItem(KEY, JSON.stringify(DATA)); localStorage.setItem('tournee.absmig', '1');
+    }
+  } catch(e){}
   /* demande au téléphone de ne jamais effacer ces données tout seul */
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
 
@@ -176,10 +186,11 @@
     </div></section>`;
   };
   const toastMsg = m => { const t = document.getElementById('toast'); if(!t) return; t.textContent = m; t.hidden = false; clearTimeout(toastMsg.t); toastMsg.t = setTimeout(() => t.hidden = true, 3500); };
+  /* tout ce que contient l'appli : fiches, soins, bilans, journées (coches, transmissions, remplacements), archives, notes, réglages */
+  window.backupData = () => { const o = {}; Object.keys(DATA).forEach(p => { const [c, id] = p.split('/'); if(id && p.split('/').length === 2){ (o[c] = o[c] || {})[id] = DATA[p]; } }); return o; };
   document.addEventListener('click', async e => {
     const el = e.target.closest && e.target.closest('[data-act="pwa-export"]'); if(!el) return;
-    const out = {app:'tournee', exported: new Date().toISOString(), data:{}};
-    Object.keys(DATA).forEach(p => { const [c, id] = p.split('/'); if(id && p.split('/').length === 2){ (out.data[c] = out.data[c] || {})[id] = DATA[p]; } });
+    const out = {app:'tournee', exported: new Date().toISOString(), data: window.backupData()};
     const name = 'tournee-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.txt';
     toastMsg('Préparation de la sauvegarde (photos comprises)…');
     try { await shareOrSave(await window.packBackup(out, name), name, 'Sauvegarde de la tournée');
@@ -192,7 +203,7 @@
     if(!Object.keys(DATA).some(p => parent(p) !== 'config')) return Promise.resolve('add');
     const here = nb(count('patients'), 'patient', 'patients') + ' et ' + nb(count('archives'), 'journée archivée', 'journées archivées');
     const np = Object.keys(data.patients || {}).length, day = new Date(j.exported || NaN);
-    const file = nb(np, 'patient', 'patients') + ' et ' + nb((j.docs || []).length, 'photo', 'photos');
+    const file = nb(np, 'patient', 'patients') + ', ' + nb(Object.keys(data.archives || {}).length, 'journée archivée', 'journées archivées') + ' et ' + nb((j.docs || []).length, 'photo', 'photos');
     const o = document.createElement('div'); document.body.appendChild(o);
     return new Promise(done => {
       const show = (title, txt, btns) => {

@@ -454,7 +454,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="28/12 18:08"</script>
+<script>window.__BUILD="28/12 18:26"</script>
 <script src="runtime.js?v=28121437"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -652,7 +652,7 @@ function visitesDu(d,tournee){
   const wd=wdIdx(d);
   const list=Object.entries(S.soins).filter(([id,s])=>{
     const p=S.patients[s.patientId];
-    if(!p||p.inactif) return false;
+    if(!p||(p.inactif&&!s.exceptionnel)) return false; /* inactif : seulement ses passages exceptionnels (vu une fois tous les 3 ans) */
     if(s.exceptionnel){if(s.date!==d) return false}
     else if(!cadenceOk(s,d,wd)&&!(s.joursC&&(!s.cadence||s.cadence==='sem')&&Object.values(s.joursC).some(j=>j&&j[wd]))) return false;
     if(s.debut&&s.debut>d) return false;
@@ -1482,7 +1482,7 @@ function viewPatient(id,p){
     <dt>Médecin</dt><dd>${esc(p.medecin)||'—'}</dd>
     <dt>Remarques</dt><dd>${esc(p.remarques)||'—'}</dd>
   </dl>`;
-  {const a=absCur(p);h=(p.alerte?`<div class="palert">⚠ ${esc(p.alerte)}</div>`:'')+(a?`<div class="banner info"><b>🏥 ${esc(a.motif)} ${esc(absTxt(a))}</b><span>Ses passages sont retirés de la tournée pendant cette période.</span>${S.canWrite?`<div class="formbtns"><button class="btn ghost" data-act="absform" data-pid="${esc(id)}">Modifier</button><button class="btn" data-act="absback" data-pid="${esc(id)}">${a.du>today()?'Annuler l\'absence':'De retour aujourd\'hui'}</button></div>`:''}</div>`:'')+h+(S.canWrite&&!a?`<div><button class="btn ghost" data-act="absform" data-pid="${esc(id)}">🏥 Absent / hospitalisé</button></div>`:'')}
+  {const a=absCur(p);h=(p.alerte?`<div class="palert">⚠ ${esc(p.alerte)}</div>`:'')+(a?`<div class="banner info"><b>🏥 ${esc(a.motif)} ${esc(absTxt(a))}</b><span>Ses passages sont retirés de la tournée pendant cette période.</span>${S.canWrite?`<div class="formbtns"><button class="btn ghost" data-act="absform" data-pid="${esc(id)}">Modifier</button>${BIG.matches&&!p.inactif?'<button class="btn ghost" data-act="inactif">Inactif</button>':''}<button class="btn" data-act="absback" data-pid="${esc(id)}">${a.du>today()?'Annuler l\'absence':'De retour aujourd\'hui'}</button></div>`:''}</div>`:'')+h+(S.canWrite&&!a?`<div><button class="btn ghost" data-act="absform" data-pid="${esc(id)}">🏥 Absent / hospitalisé</button></div>`:'')}
   h+=`<div class="formbtns" style="justify-content:flex-start;align-items:center;gap:16px">${S.canWrite&&!big?'<button class="btn ghost" data-act="editp">Modifier la fiche</button>':''}${photoBtn(id)}<span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap">${folderBtn(id,true)}${dboxes(id)}</span></div>`;
   setTimeout(()=>fillDocDot(id));
   h+=`<div class="card"><h2>Soins ${S.canWrite?'<button class="linkbtn" data-act="newsoin">+ Ajouter un soin</button>':''}</h2>`;
@@ -1498,7 +1498,7 @@ function viewPatient(id,p){
   h+=bl.length?bl.map(([bid,b])=>`<div class="row" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><label class="checkrow bilrow ${b.fait?'done':''}"><input type="checkbox" data-act="bilan" data-id="${bid}" ${b.fait?'checked':''} ${S.canWrite?'':'disabled'}>${bhSelect(bid,b.heure)}<span class="t">${esc(fmtShort(b.date))}${b.detail?' · '+esc(b.detail):''}</span></label>${S.canWrite?`<button class="linkbtn" style="color:var(--bad)" data-act="delbilan" data-id="${bid}">Retirer</button>`:''}</div>`).join(''):'<span style="color:var(--muted)">Aucun bilan programmé.</span>';
   h+='</div>';
   if(S.canWrite) h+= M.confirm?`<div class="confirm"><b>Supprimer ${esc(fullName(p))} ?</b><span>La fiche, tous ses soins et ses bilans seront supprimés.</span><div class="formbtns"><button class="btn ghost" data-act="delno">Annuler</button><button class="btn danger" data-act="delyes">Supprimer</button></div></div>`
-    :`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><button class="linkbtn" style="color:var(--bad)" data-act="delp">Supprimer ce patient</button>${BIG.matches?`<button class="btn ${p.inactif?'':'ghost'} inactbtn" data-act="inactif">${p.inactif?'Réactiver':'Inactif'}</button>`:''}</div>`;
+    :`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><button class="linkbtn" style="color:var(--bad)" data-act="delp">Supprimer ce patient</button>${BIG.matches&&(p.inactif||!absCur(p))?`<button class="btn ${p.inactif?'':'ghost'} inactbtn" data-act="inactif">${p.inactif?'Réactiver':'Inactif'}</button>`:''}</div>`;
   return h;
 }
 const fld=(id,label,val,type='text',extra='')=>`<label class="field"><span>${label}</span><input type="${type}" id="${id}" name="${id}" value="${esc(val||'')}" ${extra}></label>`;
@@ -1991,7 +1991,9 @@ document.addEventListener('click',e=>{
       w([{t:'del',path:'typesoins/'+el.dataset.id}]);S.openType=null;toast('Soin supprimé de la liste : '+x.nom);break;}
     case 'archive': {const d=S.date,go=()=>w([{t:'set',path:'archives/'+d,data:archiveData(d)}]).then(ok=>{if(ok)toast('Journée du '+fmtShort(d)+' archivée dans Admin')});
       if(S.archives&&S.archives[d])askConfirm('Cette journée est déjà archivée. Remplacer l\'archive par l\'état actuel ?',go,'Remplacer');else go();break;}
-    case 'inactif': {const p=S.patients[M.pid];if(!p)break;const on=!p.inactif;w([{t:'update',path:'patients/'+M.pid,data:{inactif:on}}]).then(ok=>{if(ok){toast(on?fullName(p)+' : inactif, retiré de la tournée':fullName(p)+' : réactivé, de retour dans la tournée');drawModal()}});break;}
+    case 'inactif': {const p=S.patients[M.pid];if(!p)break;const on=!p.inactif,a=absCur(p),data={inactif:on};
+      if(on&&a)data.abs=p.abs.filter(x=>x!==a).concat(a.du<today()?Object.assign({},a,{au:today()}):[]); /* l'absence s'arrête : réactivé, il revient dans la tournée */
+      w([{t:'update',path:'patients/'+M.pid,data}]).then(ok=>{if(ok){toast(on?fullName(p)+' : inactif, retiré de la tournée':fullName(p)+' : réactivé, de retour dans la tournée');drawModal()}});break;}
     case 'patexp': patExport(el.dataset.m);break;
     case 'archview': openModal({pid:null,mode:'archview',d:el.dataset.d});break;
     case 'archst': {const x=M.a.passages[+el.dataset.i],nx={vu:'absent',absent:'non fait','non fait':'vu'};archKeep();x.statut=nx[x.statut]||'vu';drawModal();break;}

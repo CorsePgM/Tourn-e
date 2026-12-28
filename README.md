@@ -1,4 +1,4 @@
-# Tournée d'Annabelle la criminelle
+# Ordeto (organisateur de tournée)
 
 Appli web installable (PWA) pour organiser une tournée infirmière : passages du jour, vue semaine, patients et soins.
 

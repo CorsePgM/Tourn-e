@@ -112,7 +112,7 @@
           /* tout le texte s'affiche, les cellules longues passent à la ligne */
           const tables = wb.SheetNames.map(n => {
             const t = XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, defval:'', blankrows:true});
-            const head = (t[2]||[]).map(String), W = {'Patient':26,'Matin':8,'Midi':8,'Soir':8,'Passages':10,'Soins / Observations':44,'Date':12,'Tournée':16,'Remplaçante':18,'Patients':10,'dont exceptionnels':16,'Bilans':9};
+            const head = (t[2]||[]).map(String), W = {'Patient':26,'Matin':8,'Midi':8,'Soir':8,'Passages':10,'Soins / Observations':44,'Date':12,'Tournée':16,'Remplaçant(e)':18,'Patients':10,'dont exceptionnels':16,'Bilans':9};
             return {title: String((t[0]||[])[0]||n), subtitle: String((t[1]||[])[0]||''),
               head, rows: t.slice(3).filter(r => r.some(c => String(c).trim())).map(r => r.map(String)),
               widths: head.map(h => W[h] || 12)};
@@ -254,7 +254,7 @@
     await importText(await e.target.files[0].arrayBuffer());
     e.target.value = '';
   });
-  /* fichier reçu par « Partager → Tournée » (WhatsApp, Gmail…) */
+  /* fichier reçu par « Partager → Ordeto » (WhatsApp, Gmail…) */
   if(/[?&]partage=1/.test(location.search)){
     history.replaceState(null, '', location.pathname);
     window.addEventListener('load', async () => {

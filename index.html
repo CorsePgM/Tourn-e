@@ -459,7 +459,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="28/12 19:43"</script>
+<script>window.__BUILD="28/12 19:51"</script>
 <script src="runtime.js?v=28121437"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -954,7 +954,7 @@ function vJour(){
     const mseg=seg('moment',[['matin','☀️ Matin + midi'],['soir','🌙 Soir']],part).replace('class="seg"','class="seg mseg"');
     const t=(h,w)=>h?`<div class="jt${w?' jw':''}">${h}</div>`:'';
     return `<div class="jbig"><div class="jmain"><div class="jmom">${mseg}</div><div class="jvu">${vseg}</div>${empty||(bs?'':`<div class="empty"><b>Aucun passage ${part==='soir'?'le soir':'le matin ni le midi'}</b></div>`)}<div class="jslots">${bs}</div></div>`+
-      `<aside class="jside">${t(S.canWrite&&patDue()?`<section class="banner"><h3>Sauvegarde du jour à envoyer</h3><div class="formbtns" style="justify-content:space-between;align-items:center"><span>${patLast()?'Dernière : '+fmtShort(patLast()):'Aucune pour l\'instant'}</span><button class="btn" data-act="bkp">📧 Envoyer</button></div></section>`:'',1)}${t(tourneeSeg('tournee',S.tournee),1)}${t(ex,1)}${t(bilH,1)}${t(rempl,1)}${((S.dayR||{})[S.date]||{}).on?'':t(trans,1)}${t(S.canWrite&&all.length?`<div class="exportcta"><button class="btn ghost archbtn" data-act="archive">🗄 ${S.archives&&S.archives[S.date]?'Archiver à nouveau':'Archiver la journée'}</button></div>`:'',1)}${t(copy,1)}${t(ta,1)}${t(absH,1)}${t(hint,1)}</aside></div>`;}
+      `<aside class="jside">${t(locWarn()?`<section class="banner"><h3>Copie sur la tablette</h3><div class="formbtns" style="justify-content:space-between;align-items:center"><span>${locWarn()}</span><button class="btn" data-act="locnow">${LOC.ask?'Autoriser':'Réessayer'}</button></div></section>`:'',1)}${t(S.canWrite&&patDue()?`<section class="banner"><h3>Sauvegarde du jour à envoyer</h3><div class="formbtns" style="justify-content:space-between;align-items:center"><span>${patLast()?'Dernière : '+fmtShort(patLast()):'Aucune pour l\'instant'}</span><button class="btn" data-act="bkp">📧 Envoyer</button></div></section>`:'',1)}${t(tourneeSeg('tournee',S.tournee),1)}${t(ex,1)}${t(bilH,1)}${t(rempl,1)}${((S.dayR||{})[S.date]||{}).on?'':t(trans,1)}${t(S.canWrite&&all.length?`<div class="exportcta"><button class="btn ghost archbtn" data-act="archive">🗄 ${S.archives&&S.archives[S.date]?'Archiver à nouveau':'Archiver la journée'}</button></div>`:'',1)}${t(copy,1)}${t(ta,1)}${t(absH,1)}${t(hint,1)}</aside></div>`;}
   return ex+ta+absH+segs+bilH+empty+slots+imp+hint+sum+trans+rempl+reset+exp+copy;
 }
 /* liste pour la collègue : noms des patients, Montagne puis Plaine, chacun une seule fois ; les bilans à la fin */
@@ -1299,11 +1299,47 @@ const bkpDone=m=>{store.set('patexp',today());render();toast(m)};
 async function bkpSave(file){const dl=window.claude&&await window.claude.use('downloads');if(!dl){toast('Téléchargement indisponible ici.');return false}try{await dl.save({filename:file.name,data:file})}catch(e){return false}bkpDone('Sauvegarde complète enregistrée dans Téléchargements');return true}
 async function patExport(){toast('Préparation du fichier (photos comprises)…');bkpSave(await bkpPack())}
 /* le fichier est préparé d'abord, puis envoyé d'un seul toucher : Android refuse le partage si la préparation est trop longue après le toucher */
-async function bkpOpen(msg){
+async function bkpOpen(msg,pack){
   openModal({pid:null,mode:'bkp',msg:msg||''});const m=M;
-  try{m.file=await bkpPack()}catch(e){m.err='La sauvegarde n\'a pas pu être préparée. Réessayez.'}
+  try{m.file=await (pack||bkpPack())}catch(e){m.err='La sauvegarde n\'a pas pu être préparée. Réessayez.'}
   if(M===m)drawModal();
 }
+/* copie automatique dans un dossier de la tablette : un fichier par jour de la semaine, donc 7 jours gardés, le même jour écrase celui d'avant.
+   Une appli web fermée ne peut rien lancer à heure fixe : la copie part à l'archivage, à minuit si l'appli est ouverte, sinon à l'ouverture suivante. */
+const LOC={h:null,ask:false,retry:0,q:Promise.resolve(),
+  db(mode,fn){return new Promise((ok,ko)=>{const o=indexedDB.open('tournee-dossier',1);o.onupgradeneeded=()=>o.result.createObjectStore('h');o.onerror=()=>ko(o.error);
+    o.onsuccess=()=>{const t=o.result.transaction('h',mode),q=fn(t.objectStore('h'));t.oncomplete=()=>{o.result.close();ok(q.result)};t.onerror=t.onabort=()=>{o.result.close();ko(t.error)}}})}};
+const locLast=()=>{try{return JSON.parse(store.get('loc')||'null')||{}}catch(e){return {}}}; /* {d,h,err} de la dernière copie */
+/* tap : vrai après un toucher, seul moment où Android accepte de redemander l'accès au dossier */
+async function locSave(tap,pack){
+  if(!LOC.h||!Object.keys(window.backupData().patients||{}).length)return false; /* appli vide : ne jamais écraser une bonne copie */
+  const o={mode:'readwrite'};let ok=false;
+  try{ok=await LOC.h.queryPermission(o)==='granted'||(!!tap&&await LOC.h.requestPermission(o)==='granted')}catch(e){}
+  if(LOC.ask===ok){LOC.ask=!ok;render()}
+  if(!ok)return false;
+  const run=async()=>{const l=locLast(),d=new Date(),n=d.getDay();
+    try{
+      const file=await (pack||bkpPack()),f=await LOC.h.getFileHandle('tournee-sauvegarde-'+(n||7)+'-'+d.toLocaleDateString('fr-FR',{weekday:'long'})+'.txt',{create:true}),s=await f.createWritable();
+      await s.write(file);await s.close();
+      if((await f.getFile()).size!==file.size)throw 0; /* relecture : copie incomplète */
+      store.set('loc',JSON.stringify({d:iso(d),h:hm(d)}));LOC.retry=0;render();return true;
+    }catch(e){store.set('loc',JSON.stringify({d:l.d,h:l.h,err:1}));LOC.retry=Date.now()+3600000;render();return false}};
+  return LOC.q=LOC.q.then(run);
+}
+const locAuto=()=>{if(LOC.h&&!document.hidden&&locLast().d!==today()&&Date.now()>LOC.retry)locSave()};
+async function locPick(){
+  let h;try{h=await window.showDirectoryPicker({id:'tournee',mode:'readwrite',startIn:'documents'})}catch(e){if(e.name!=='AbortError')toast('Ce dossier est refusé par Android. Choisissez-en un autre.');return}
+  LOC.h=h;try{await LOC.db('readwrite',s=>s.put(h,'dir'))}catch(e){toast('Le dossier n\'a pas pu être retenu.')}
+  toast(await locSave(true)?'Première copie enregistrée dans « '+h.name+' »':'La copie n\'a pas pu être écrite. Choisissez un autre dossier.');
+}
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const locWarn=()=>!LOC.h?'':LOC.ask?'Android demande de réautoriser le dossier.':locLast().err?'La dernière copie n\'a pas pu être écrite.':'';
+function locCard(){const l=locLast(),w=locWarn();
+  if(!window.showDirectoryPicker)return '<section class="card"><h2>Copie automatique sur la tablette</h2><span>Indisponible dans ce navigateur : mettez Chrome à jour.</span></section>';
+  return `<section class="card"><h2>Copie automatique sur la tablette</h2><span>${LOC.h?'Dossier : <b>'+esc(LOC.h.name)+'</b>. '+(l.d?'Dernière copie : '+fmtShort(l.d)+' à '+l.h+'.':'Aucune copie pour l\'instant.'):'Choisissez un dossier : une copie complète y est écrite chaque jour, et les 7 derniers jours sont gardés.'}</span>
+    ${w?`<div class="banner warn"><b>${w}</b></div>`:''}
+    <div class="formbtns" style="justify-content:flex-start;flex-wrap:wrap">${LOC.h?`<button class="btn ${w?'':'ghost'}" data-act="locnow">${LOC.ask?'Autoriser et copier':'Copier maintenant'}</button>`:''}<button class="btn ${LOC.h?'ghost':''}" data-act="locpick">📁 ${LOC.h?'Changer de dossier':'Choisir le dossier'}</button></div>
+    <small class="gpshint">La copie se fait à l'archivage de la journée, puis à minuit si l'appli est ouverte, sinon à l'ouverture suivante. Elle reste dans la tablette : gardez aussi l'envoi vers Drive en cas de casse ou de vol.</small></section>`}
 async function bkpShare(file){
   if(!(navigator.canShare&&navigator.canShare({files:[file]}))){if(await bkpSave(file))closeModal();return}
   try{await navigator.share({files:[file],title:'Sauvegarde de la tournée',text:'Sauvegarde complète de la tournée du '+fmtShort(today())+' (fichier à importer dans l\'appli Tournée).'})}
@@ -1400,6 +1436,7 @@ function vAdmin(){
   <section class="card"><h2>Envoi</h2>${exportCta()||'<span style="color:var(--muted)">Rien à envoyer pour l\'instant.</span>'}</section>
   ${S.canWrite&&ps.length?'<section class="card"><h2>Horaires</h2><div class="exportcta"><button class="btn ghost" data-act="resethours">Remettre les horaires en quarts d\'heure</button></div></section>':''}
   ${pinCard()}
+  ${locCard()}
   <section class="card"><h2>Tous les patients · ${ps.length}</h2>
     ${patDue()?`<div class="banner warn patdue"><b>Sauvegarde du jour à envoyer</b><span>Touchez « Envoyer la sauvegarde », puis choisissez Gmail ou Drive.</span></div>`:''}
     <div class="formbtns" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ${patDue()?'':'ghost'}" data-act="bkp">📧 Envoyer la sauvegarde</button><button class="btn ghost" data-act="patexp" data-m="save">⬇ Exporter le fichier</button>
@@ -2096,12 +2133,14 @@ document.addEventListener('click',e=>{
     case 'typedel': {const x=S.typesoins[el.dataset.id];if(!x)break;const n=typeUse(x.nom).length;
       if(n){toast('Ce soin est encore utilisé par '+n+' soin'+(n>1?'s':'')+' de patients : retirez-le d\'abord de leurs fiches.');break}
       w([{t:'del',path:'typesoins/'+el.dataset.id}]);S.openType=null;toast('Soin supprimé de la liste : '+x.nom);break;}
-    case 'archive': {const d=S.date,again=!!(S.archives||{})[d],go=()=>w([{t:'set',path:'archives/'+d,data:archiveData(d)}]).then(ok=>{if(!ok)return;const m='Journée du '+fmtShort(d)+' archivée dans Admin';BIG.matches&&(!again||patLast()!==today())?bkpOpen(m):toast(m)});
+    case 'archive': {const d=S.date,again=!!(S.archives||{})[d],go=()=>w([{t:'set',path:'archives/'+d,data:archiveData(d)}]).then(ok=>{if(!ok)return;const m='Journée du '+fmtShort(d)+' archivée dans Admin';const pop=BIG.matches&&(!again||patLast()!==today()),pack=pop||LOC.h?bkpPack():null;if(pack)pack.catch(()=>{});if(LOC.h)locSave(true,pack);pop?bkpOpen(m,pack):toast(m)});
       if(S.archives&&S.archives[d])askConfirm('Cette journée est déjà archivée. Remplacer l\'archive par l\'état actuel ?',go,'Remplacer');else go();break;}
     case 'inactif': {const p=S.patients[M.pid];if(!p)break;const on=!p.inactif,a=absCur(p),data={inactif:on};
       if(on&&a)data.abs=p.abs.filter(x=>x!==a).concat(a.du<today()?Object.assign({},a,{au:today()}):[]); /* l'absence s'arrête : réactivé, il revient dans la tournée */
       w([{t:'update',path:'patients/'+M.pid,data}]).then(ok=>{if(ok){toast(on?fullName(p)+' : inactif, retiré de la tournée':fullName(p)+' : réactivé, de retour dans la tournée');drawModal()}});break;}
     case 'patexp': patExport();break;
+    case 'locpick': locPick();break;
+    case 'locnow': locSave(true).then(ok=>toast(ok?'Copie enregistrée dans « '+LOC.h.name+' »':'La copie n\'a pas pu être écrite.'));break;
     case 'bkp': bkpOpen();break;
     case 'bkpsend': if(!M.file)break;if(PIN.get()&&S.tab!=='admin')pinStep('enter',{file:M.file});else bkpShare(M.file);break; /* hors d'Admin, le code est demandé : le fichier contient tout */
     case 'archview': openModal({pid:null,mode:'archview',d:el.dataset.d});break;
@@ -2412,7 +2451,9 @@ else{
 }
 // le jour change à minuit : on suit si l'appli reste ouverte sur « aujourd'hui »
 let lastToday=today();
-setInterval(()=>{const t=today();if(t!==lastToday){const wasToday=S.date===lastToday;lastToday=t;if(wasToday)setDate(t);else render()}},60000);
+setInterval(()=>{const t=today();if(t!==lastToday){const wasToday=S.date===lastToday;lastToday=t;if(wasToday)setDate(t);else render()}locAuto()},60000);
+LOC.db('readonly',s=>s.get('dir')).then(h=>{if(h){LOC.h=h;render();locAuto()}}).catch(()=>{});
+document.addEventListener('visibilitychange',locAuto);
 })();
 </script>
 

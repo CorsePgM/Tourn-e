@@ -459,7 +459,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="28/12 19:26"</script>
+<script>window.__BUILD="28/12 19:43"</script>
 <script src="runtime.js?v=28121437"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -954,7 +954,7 @@ function vJour(){
     const mseg=seg('moment',[['matin','☀️ Matin + midi'],['soir','🌙 Soir']],part).replace('class="seg"','class="seg mseg"');
     const t=(h,w)=>h?`<div class="jt${w?' jw':''}">${h}</div>`:'';
     return `<div class="jbig"><div class="jmain"><div class="jmom">${mseg}</div><div class="jvu">${vseg}</div>${empty||(bs?'':`<div class="empty"><b>Aucun passage ${part==='soir'?'le soir':'le matin ni le midi'}</b></div>`)}<div class="jslots">${bs}</div></div>`+
-      `<aside class="jside">${t(tourneeSeg('tournee',S.tournee),1)}${t(ex,1)}${t(bilH,1)}${t(rempl,1)}${((S.dayR||{})[S.date]||{}).on?'':t(trans,1)}${t(S.canWrite&&all.length?`<div class="exportcta"><button class="btn ghost archbtn" data-act="archive">🗄 ${S.archives&&S.archives[S.date]?'Archiver à nouveau':'Archiver la journée'}</button></div>`:'',1)}${t(copy,1)}${t(ta,1)}${t(absH,1)}${t(hint,1)}</aside></div>`;}
+      `<aside class="jside">${t(S.canWrite&&patDue()?`<section class="banner"><h3>Sauvegarde du jour à envoyer</h3><div class="formbtns" style="justify-content:space-between;align-items:center"><span>${patLast()?'Dernière : '+fmtShort(patLast()):'Aucune pour l\'instant'}</span><button class="btn" data-act="bkp">📧 Envoyer</button></div></section>`:'',1)}${t(tourneeSeg('tournee',S.tournee),1)}${t(ex,1)}${t(bilH,1)}${t(rempl,1)}${((S.dayR||{})[S.date]||{}).on?'':t(trans,1)}${t(S.canWrite&&all.length?`<div class="exportcta"><button class="btn ghost archbtn" data-act="archive">🗄 ${S.archives&&S.archives[S.date]?'Archiver à nouveau':'Archiver la journée'}</button></div>`:'',1)}${t(copy,1)}${t(ta,1)}${t(absH,1)}${t(hint,1)}</aside></div>`;}
   return ex+ta+absH+segs+bilH+empty+slots+imp+hint+sum+trans+rempl+reset+exp+copy;
 }
 /* liste pour la collègue : noms des patients, Montagne puis Plaine, chacun une seule fois ; les bilans à la fin */
@@ -1290,16 +1290,32 @@ function archiveData(d){
 }
 function archKeep(){if(!M||!M.a)return;document.querySelectorAll('#modal .archh').forEach(i=>{M.a.passages[+i.dataset.i].heure=i.value});
   const rp=document.getElementById('ar_rempl'),tr=document.getElementById('ar_trans');if(rp&&(rp.value.trim()||M.a.rempl!=='oui'))M.a.rempl=rp.value.trim();if(tr)M.a.transmission=tr.value}
-/* sauvegarde complète (réimportable) et rappel d'envoi chaque semaine */
+/* sauvegarde complète (réimportable) et rappel d'envoi chaque jour */
 const patLast=()=>{const d=store.get('patexp')||'';return d.length===10?d:''}; /* date du dernier envoi ; les anciens « AAAA-MM » dataient d'une sauvegarde incomplète */
-const patDue=()=>!!Object.keys(S.patients).length&&(!patLast()||diffDays(patLast(),today())>=7);
-async function patExport(mode){
-  toast('Préparation du fichier (photos comprises)…');
-  const name='tournee-sauvegarde-'+today()+'.txt',file=await window.packBackup({app:'tournee',exported:new Date().toISOString(),data:window.backupData()},name); /* compressé, photos comprises ; .txt car Android refuse de partager un .gz ou un .json */
-  if(mode==='share'&&navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],title:'Sauvegarde de la tournée',text:'Sauvegarde complète de la tournée du '+fmtShort(today())+' (fichier à importer dans l\'appli Tournée).'})}catch(e){if(!e||e.name!=='AbortError')toast('Envoi impossible : touchez « Exporter le fichier ».');return}
-  }else{const dl=window.claude&&await window.claude.use('downloads');if(!dl){toast('Téléchargement indisponible ici.');return}try{await dl.save({filename:name,data:file})}catch(e){return}}
-  store.set('patexp',today());render();toast(mode==='share'?'Sauvegarde complète prête à envoyer':'Sauvegarde complète enregistrée dans Téléchargements');
+/* sauvegarde du jour : due le soir (journée archivée ou après 18 h), ou dès le matin si celle de la veille manque */
+const patDue=()=>{if(!Object.keys(S.patients).length)return false;const l=patLast();if(!l)return true;const n=diffDays(l,today());return n>=2||(n===1&&(!!(S.archives||{})[today()]||new Date().getHours()>=18))};
+const bkpPack=()=>{const name='tournee-sauvegarde-'+today()+'.txt';return window.packBackup({app:'tournee',exported:new Date().toISOString(),data:window.backupData()},name)}; /* compressé, photos comprises ; .txt car Android refuse de partager un .gz ou un .json */
+const bkpDone=m=>{store.set('patexp',today());render();toast(m)};
+async function bkpSave(file){const dl=window.claude&&await window.claude.use('downloads');if(!dl){toast('Téléchargement indisponible ici.');return false}try{await dl.save({filename:file.name,data:file})}catch(e){return false}bkpDone('Sauvegarde complète enregistrée dans Téléchargements');return true}
+async function patExport(){toast('Préparation du fichier (photos comprises)…');bkpSave(await bkpPack())}
+/* le fichier est préparé d'abord, puis envoyé d'un seul toucher : Android refuse le partage si la préparation est trop longue après le toucher */
+async function bkpOpen(msg){
+  openModal({pid:null,mode:'bkp',msg:msg||''});const m=M;
+  try{m.file=await bkpPack()}catch(e){m.err='La sauvegarde n\'a pas pu être préparée. Réessayez.'}
+  if(M===m)drawModal();
+}
+async function bkpShare(file){
+  if(!(navigator.canShare&&navigator.canShare({files:[file]}))){if(await bkpSave(file))closeModal();return}
+  try{await navigator.share({files:[file],title:'Sauvegarde de la tournée',text:'Sauvegarde complète de la tournée du '+fmtShort(today())+' (fichier à importer dans l\'appli Tournée).'})}
+  catch(e){openModal({pid:null,mode:'bkp',file,msg:'',err:e&&e.name==='AbortError'?'Envoi annulé : la sauvegarde n\'est pas partie.':'L\'envoi n\'a pas pu s\'ouvrir. Touchez « Envoyer » à nouveau.'});return}
+  closeModal();bkpDone('Sauvegarde du jour transmise');
+}
+function bkpBody(){
+  const mo=M.file?M.file.size/1048576:0;
+  return `${M.msg?`<b>✓ ${esc(M.msg)}</b>`:''}<span>${M.file?'La sauvegarde complète est prête ('+(mo<1?'moins de 1':Math.round(mo))+' Mo). Touchez « Envoyer », puis choisissez Gmail ou Drive.':M.err?'':'Préparation de la sauvegarde, photos comprises…'}</span>
+    ${mo>18?'<small class="gpshint">Le fichier est lourd pour un e-mail (25 Mo au maximum avec Gmail) : choisissez plutôt Drive.</small>':''}
+    <div class="err" id="ferr" ${M.err?'':'hidden'}>${esc(M.err||'')}</div>
+    <div class="formbtns"><button type="button" class="btn ghost" data-act="close">Plus tard</button><button type="button" class="btn" data-act="bkpsend" ${M.file?'':'disabled'}>📧 Envoyer</button></div>`;
 }
 /* dernière version publiée : lue sur le réseau (sans cache) pour l'afficher dans le menu + */
 async function checkLatest(){try{const t=await (await fetch('./index.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/__BUILD="([^"]+)"/);
@@ -1356,9 +1372,9 @@ async function pinKey(k){
   const m=M,c=M.buf;m.lock=true;await new Promise(ok=>setTimeout(ok,120));if(M!==m)return;
   if(m.step==='new'){pinStep('confirm',{code:c});return}
   if(m.step==='confirm'){c===m.code?pinStep('contact',{code:c}):pinStep('new',{err:'Les deux codes sont différents. Recommencez.'});return}
-  if(pinWait()){pinStep('enter',{err:'Trop d\'essais. Réessayez dans '+pinWait()+' s.'});return}
+  if(pinWait()){pinStep('enter',{file:m.file,err:'Trop d\'essais. Réessayez dans '+pinWait()+' s.'});return}
   const v=PIN.get(),ok=await pinHash(c,v.s)===v.h;if(M!==m)return;
-  if(ok){pinOk();openAdmin()}else{pinMiss();pinStep('enter',{err:pinWait()?'Trop d\'essais. Réessayez dans '+pinWait()+' s.':'Code incorrect.'})}
+  if(ok){pinOk();m.file?bkpShare(m.file):openAdmin()}else{pinMiss();pinStep('enter',{file:m.file,err:pinWait()?'Trop d\'essais. Réessayez dans '+pinWait()+' s.':'Code incorrect.'})}
 }
 async function pinContact(){
   const mail=val('pin_mail'),tel=val('pin_tel').replace(/[^\d+]/g,'');
@@ -1385,8 +1401,8 @@ function vAdmin(){
   ${S.canWrite&&ps.length?'<section class="card"><h2>Horaires</h2><div class="exportcta"><button class="btn ghost" data-act="resethours">Remettre les horaires en quarts d\'heure</button></div></section>':''}
   ${pinCard()}
   <section class="card"><h2>Tous les patients · ${ps.length}</h2>
-    ${patDue()?`<div class="banner warn patdue"><b>Sauvegarde de la semaine à envoyer</b><span>Touchez « Envoyer par mail », puis choisissez Gmail et l'adresse de votre femme.</span></div>`:''}
-    <div class="formbtns" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ${patDue()?'':'ghost'}" data-act="patexp" data-m="share">📧 Envoyer par mail</button><button class="btn ghost" data-act="patexp" data-m="save">⬇ Exporter le fichier</button>
+    ${patDue()?`<div class="banner warn patdue"><b>Sauvegarde du jour à envoyer</b><span>Touchez « Envoyer la sauvegarde », puis choisissez Gmail ou Drive.</span></div>`:''}
+    <div class="formbtns" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ${patDue()?'':'ghost'}" data-act="bkp">📧 Envoyer la sauvegarde</button><button class="btn ghost" data-act="patexp" data-m="save">⬇ Exporter le fichier</button>
     <label class="btn ghost" style="cursor:pointer">⬆ Importer un fichier<input type="file" id="pwa_import" accept="application/json,.json,text/plain,.txt" hidden></label></div>
     <small class="gpshint">Sauvegarde complète : le fichier, compressé, contient tout ce qu'il y a dans l'appli. Fiches patients, soins et ordonnances, bilans, photos, journées archivées, coches, transmissions, remplacements, jours changés, rotation et notes en vrac. Sur une nouvelle tablette : installez l'appli puis « Importer un fichier ».${patLast()?' Dernière sauvegarde : '+fmtShort(patLast())+'.':''}</small><div class="plist admpl">${ps.map(([id,p])=>`<div class="prow" role="button" tabindex="0" style="cursor:pointer" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span><span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap">${dboxes(id)}<span data-dbox="${esc(id)}"></span></span></div>`).join('')}</div></section>`;
 }
@@ -1480,7 +1496,8 @@ function drawModal(){
   document.body.style.overflow='hidden';
   const p=M.pid?S.patients[M.pid]:null;
   let body='',title='';
-  if(M.mode==='pin'){title=PINT[M.step];body=pinBody()}
+  if(M.mode==='bkp'){title='Sauvegarde du jour';body=bkpBody()}
+  else if(M.mode==='pin'){title=PINT[M.step];body=pinBody()}
   else if(M.mode==='editp'){title=p?'Modifier '+fullName(p):'Nouveau patient';body=formPatient(p||{tournee:S.tournee!=='Toutes'?S.tournee:'Plaine'})}
   else if(M.mode==='soin'){title=M.add?'Ajouter un soin':M.sid?'Modifier le soin':'Nouveau soin';body=formSoin(M.sid?S.soins[M.sid]:{creneau:'Matin',jours:[1,1,1,1,1,1,1],soins:[]})}
   else if(M.mode==='bilan'){title=M.bid?'Modifier le bilan':'Programmer un bilan';body=formBilan()}
@@ -2079,12 +2096,14 @@ document.addEventListener('click',e=>{
     case 'typedel': {const x=S.typesoins[el.dataset.id];if(!x)break;const n=typeUse(x.nom).length;
       if(n){toast('Ce soin est encore utilisé par '+n+' soin'+(n>1?'s':'')+' de patients : retirez-le d\'abord de leurs fiches.');break}
       w([{t:'del',path:'typesoins/'+el.dataset.id}]);S.openType=null;toast('Soin supprimé de la liste : '+x.nom);break;}
-    case 'archive': {const d=S.date,go=()=>w([{t:'set',path:'archives/'+d,data:archiveData(d)}]).then(ok=>{if(ok)toast('Journée du '+fmtShort(d)+' archivée dans Admin')});
+    case 'archive': {const d=S.date,again=!!(S.archives||{})[d],go=()=>w([{t:'set',path:'archives/'+d,data:archiveData(d)}]).then(ok=>{if(!ok)return;const m='Journée du '+fmtShort(d)+' archivée dans Admin';BIG.matches&&(!again||patLast()!==today())?bkpOpen(m):toast(m)});
       if(S.archives&&S.archives[d])askConfirm('Cette journée est déjà archivée. Remplacer l\'archive par l\'état actuel ?',go,'Remplacer');else go();break;}
     case 'inactif': {const p=S.patients[M.pid];if(!p)break;const on=!p.inactif,a=absCur(p),data={inactif:on};
       if(on&&a)data.abs=p.abs.filter(x=>x!==a).concat(a.du<today()?Object.assign({},a,{au:today()}):[]); /* l'absence s'arrête : réactivé, il revient dans la tournée */
       w([{t:'update',path:'patients/'+M.pid,data}]).then(ok=>{if(ok){toast(on?fullName(p)+' : inactif, retiré de la tournée':fullName(p)+' : réactivé, de retour dans la tournée');drawModal()}});break;}
-    case 'patexp': patExport(el.dataset.m);break;
+    case 'patexp': patExport();break;
+    case 'bkp': bkpOpen();break;
+    case 'bkpsend': if(!M.file)break;if(PIN.get()&&S.tab!=='admin')pinStep('enter',{file:M.file});else bkpShare(M.file);break; /* hors d'Admin, le code est demandé : le fichier contient tout */
     case 'archview': openModal({pid:null,mode:'archview',d:el.dataset.d});break;
     case 'archst': {const x=M.a.passages[+el.dataset.i],nx={vu:'absent',absent:'non fait','non fait':'vu'};archKeep();x.statut=nx[x.statut]||'vu';drawModal();break;}
     case 'archbil': {const b=M.a.bilans[+el.dataset.i];archKeep();b.fait=!b.fait;drawModal();break;}

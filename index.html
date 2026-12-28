@@ -104,7 +104,6 @@ main .wrap{display:flex;flex-direction:column;gap:16px}
 .banner.info h3{color:var(--accent)}
 .palert{background:var(--bad-soft);color:var(--bad);font-weight:700;font-size:.9rem;padding:6px 12px;overflow-wrap:anywhere}
 .sheet .palert{border-radius:10px;font-size:1rem;padding:10px 12px}
-.bil.absl{color:var(--muted);font-weight:400;font-style:italic}
 .banner p{margin:0;font-size:.9rem}
 .checkrow{display:flex;align-items:center;gap:10px;min-width:0}
 .checkrow input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none}
@@ -455,7 +454,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="28/12 18:04"</script>
+<script>window.__BUILD="28/12 18:08"</script>
 <script src="runtime.js?v=28121437"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -1228,7 +1227,6 @@ function dayCol(d){
     if(chg)h+=`<div class="chgbadge">${esc(S.dayR[d].motif||(chg==='off'?'Repos (jour changé)':'Jour changé'))}</div>`;
     {const rp=(S.dayR||{})[d];if(BIG.matches&&rp&&rp.on)h+=`<div class="rplbadge">Remplaçante${rp.prenom?' : '+esc(rp.prenom):''}</div>`}
     if(bil.length) h+=`<div class="bil">⚠ Bilan : <span class="lfull">${bil.map(b=>(b.heure?esc(b.heure)+' ':'')+esc(fullName(S.patients[b.patientId]))).join(', ')}</span><span class="lshort">${bil.map(b=>(b.heure?esc(b.heure)+' ':'')+short(S.patients[b.patientId])).join(', ')}</span></div>`;
-    {const ab=absents(d,tr);if(ab.length)h+=`<div class="bil absl">Absents : ${ab.map(([,p])=>short(p)).join(', ')}</div>`}
     if(v.length){h+='<dl class="daylist">';CRENEAUX.forEach(c=>{const it=v.filter(x=>(x.s.creneau||'Matin')===c);if(!it.length)return;
       h+=`<dt>${c}</dt><dd>${it.map(x=>`<span class="mini" title="${esc(fullName(x.p))}"><i class="dot ${tclass(x.p.tournee)}"></i><span class="full">${esc(fullName(x.p))}</span><span class="short">${esc((x.p.nom||'').toUpperCase())}${x.p.prenom?' '+esc(x.p.prenom[0])+'.':''}</span>${x.s.exceptionnel?'<em class="exc">exc.</em>':''}${estAnniv(x.p,d)?'<span class="cake" title="Anniversaire">🎂</span>':''}${stIcon(x.st)}</span>`).join('')}</dd>`;});h+='</dl>';}
     else h+='<span class="none" style="color:var(--muted);font-size:.9rem">Aucun passage</span>';

@@ -19,6 +19,7 @@
   --bg:#EFF4F1; --surface:#FFFFFF; --surface-2:#F6F9F7; --ink:#14221C; --muted:#5A6B62; --line:#D5E0D9;
   --accent:#1B6A51; --accent-ink:#FFFFFF; --accent-soft:#D9EEE4; --rot:#DDF3E1; --rot-line:#9ED2AE;
   --plaine:#8E5F14; --plaine-soft:#F5E9D3; --montagne:#36558A; --montagne-soft:#E0E8F5;
+  --am:#8E5F14; --am-soft:#F5E9D3; --pm:#36558A; --pm-soft:#E0E8F5;
   --ok:#1C7A4A; --ok-soft:#DCF2E5; --warn:#9A5B00; --warn-soft:#FBEDD3; --bad:#B0342A; --bad-soft:#F8E0DC;
   --shadow:0 1px 2px rgba(20,34,28,.06),0 4px 14px rgba(20,34,28,.06);
   --f-display:"Bricolage Grotesque",ui-rounded,"Segoe UI",system-ui,sans-serif;
@@ -28,12 +29,14 @@
   --bg:#0E1814; --surface:#16231D; --surface-2:#1B2A23; --ink:#E5EEE9; --muted:#9BB0A5; --line:#2A3B33;
   --accent:#55C499; --accent-ink:#08170F; --accent-soft:#1A3A2D; --rot:#1F3B2A; --rot-line:#3F7A55;
   --plaine:#E3B468; --plaine-soft:#3A2D17; --montagne:#93B3EA; --montagne-soft:#1D2A42;
+  --am:#E3B468; --am-soft:#3A2D17; --pm:#93B3EA; --pm-soft:#1D2A42;
   --ok:#5CCB8D; --ok-soft:#173527; --warn:#F2B74E; --warn-soft:#3A2B10; --bad:#F2867A; --bad-soft:#3F1C18;
   --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark;}}
 :root[data-theme="dark"]{
   --bg:#0E1814; --surface:#16231D; --surface-2:#1B2A23; --ink:#E5EEE9; --muted:#9BB0A5; --line:#2A3B33;
   --accent:#55C499; --accent-ink:#08170F; --accent-soft:#1A3A2D; --rot:#1F3B2A; --rot-line:#3F7A55;
   --plaine:#E3B468; --plaine-soft:#3A2D17; --montagne:#93B3EA; --montagne-soft:#1D2A42;
+  --am:#E3B468; --am-soft:#3A2D17; --pm:#93B3EA; --pm-soft:#1D2A42;
   --ok:#5CCB8D; --ok-soft:#173527; --warn:#F2B74E; --warn-soft:#3A2B10; --bad:#F2867A; --bad-soft:#3F1C18;
   --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark;}
 *{box-sizing:border-box}
@@ -76,10 +79,10 @@ main .wrap{display:flex;flex-direction:column;gap:16px}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 /* boutons Tous / À voir / Vus et Matin + midi / Soir : chacun sa couleur, compteur en pastille */
 .vseg button,.mseg button{--c:var(--accent);--cs:var(--accent-soft);background:var(--cs);color:var(--c);border:1.5px solid color-mix(in srgb,var(--c) 25%,transparent);transition:background .15s,color .15s,box-shadow .15s,transform .1s}
-.vseg button[data-v=tous],.mseg button[data-v=soir]{--c:var(--montagne);--cs:var(--montagne-soft)}
+.vseg button[data-v=tous],.mseg button[data-v=soir]{--c:var(--pm);--cs:var(--pm-soft)}
 .vseg button[data-v=avoir]{--c:var(--warn);--cs:var(--warn-soft)}
 .vseg button[data-v=vus]{--c:var(--ok);--cs:var(--ok-soft)}
-.mseg button[data-v=matin]{--c:var(--plaine);--cs:var(--plaine-soft)}
+.mseg button[data-v=matin]{--c:var(--am);--cs:var(--am-soft)}
 .vseg button[aria-pressed="true"],.mseg button[aria-pressed="true"]{background:var(--c);color:var(--surface);border-color:var(--c);box-shadow:0 3px 10px color-mix(in srgb,var(--c) 35%,transparent)}
 .vseg button:active,.mseg button:active{transform:scale(.97)}
 /* bouton sélectionné encadré pour le repérer d'un coup d'œil */
@@ -173,7 +176,7 @@ main .wrap{display:flex;flex-direction:column;gap:16px}
 .card>h2{margin:0;font-family:var(--f-display);font-weight:600;font-size:1.05rem;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .addrow{display:flex;gap:8px}
 .addrow input{flex:1;min-width:0}
-input[type=text],input[type=tel],input[type=email],input[type=date],input[type=number],select,textarea{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:9px 11px;width:100%;min-width:0}
+input[type=text],input[type=tel],input[type=email],.field input[type=time],input[type=date],input[type=number],select,textarea{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:9px 11px;width:100%;min-width:0}
 textarea{resize:vertical;min-height:60px}
 .btn{border:0;border-radius:12px;padding:10px 14px;font-weight:700;background:var(--accent);color:var(--accent-ink)}
 .btn.ghost{background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
@@ -459,7 +462,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="28/12 20:13"</script>
+<script>window.__BUILD="28/12 22:47"</script>
 <script src="runtime.js?v=28121437"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -497,7 +500,7 @@ function openPicker(id,req){PK={id,req,q:'',adding:false};drawPicker()}
 function closePicker(){PK=null;document.getElementById('picker').innerHTML=''}
 function pkListHtml(){
   if(PK.pat)return (PK.isNew?'<button type="button" class="pkrow pknew" data-act="pkset" data-v="__new">＋ Nouveau patient…</button>':'')
-    +(patList(PK.q,PK.skip).map(([id,p])=>`<button type="button" class="pkrow ${id===val(PK.id)?'on':''}" data-act="pkset" data-v="${esc(id)}">${esc(fullName(p))}${p.tournee?`<span class="tag ${tclass(p.tournee)}">${esc(p.tournee)}</span>`:''}</button>`).join('')||'<span style="color:var(--muted);padding:10px">Aucun patient trouvé.</span>');
+    +(patList(PK.q,PK.skip).map(([id,p])=>`<button type="button" class="pkrow ${id===val(PK.id)?'on':''}" data-act="pkset" data-v="${esc(id)}">${esc(fullName(p))}${p.tournee?`<span class="tag ${tclass(p.tournee)}">${te(p.tournee)}</span>`:''}</button>`).join('')||'<span style="color:var(--muted);padding:10px">Aucun patient trouvé.</span>');
   const cur=val(PK.id),q=PK.q.trim().toLowerCase();
   const list=allTypes().filter(t=>!q||t.toLowerCase().includes(q));
   return `<button type="button" class="pkrow pknew" data-act="pknew">＋ Nouveau soin…</button>
@@ -542,6 +545,7 @@ const ICON={
   check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
   chev:'<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>',
   copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;vertical-align:-3px"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
   close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>'
 };
 
@@ -571,6 +575,58 @@ S.fs7=+store.get('fs7')||11;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fullName=p=>p?((p.nom||'').toUpperCase()+' '+(p.prenom||'')).trim():'Patient inconnu';
 const tclass=t=>t==='Plaine'?'plaine':t==='Montagne'?'montagne':'';
+/* ---------- réglages (roue crantée d'Admin) ----------
+   Rangés dans config/app.reglages, donc dans la sauvegarde. Les tournées gardent leurs clés internes « Plaine » et « Montagne » dans toutes
+   les données : seul le nom affiché change (tn, tab4), ce qui évite de réécrire fiches, archives et rotations. */
+const PALETTE={ocre:['Ocre','#8E5F14','#F5E9D3','#E3B468','#3A2D17'],bleu:['Bleu','#36558A','#E0E8F5','#93B3EA','#1D2A42'],vert:['Vert','#1C6B45','#DCF0E4','#6FCF9A','#173527'],
+  violet:['Violet','#6B3FA0','#ECE3F7','#C3A1EE','#2E2142'],turquoise:['Turquoise','#0F6674','#D8EEF2','#6CC9D9','#12323A'],brique:['Brique','#9A4520','#F8E4DA','#F0A27E','#40231A'],gris:['Gris','#4A5560','#E6EAEE','#B3BEC9','#262E36']};
+const RG0={nom:'Tournée d\'Annabelle la criminelle',noms:{Plaine:'Plaine',Montagne:'Montagne'},col:{Plaine:'ocre',Montagne:'bleu'},h:{Matin:'06:00',Midi:'12:00',Soir:'15:00'},fin:'20:00',pas:15,off:{},ordo:7,envoi:7,verrou:5};
+const RGN={pas:[5,10,15,20,30],ordo:[3,7,14,21,30],envoi:[1,3,7],verrou:[1,5,15,30]};
+let RG=RG0,RGSRC='';
+function rgLoad(){ /* une valeur absente ou abîmée (fichier importé) reprend celle d'origine */
+  const c=S.config.reglages||{},src=JSON.stringify(c);if(src===RGSRC)return;RGSRC=src;
+  const o=JSON.parse(JSON.stringify(RG0)),hm5=x=>/^([01]\d|2[0-3]):[0-5]\d$/.test(x);
+  if(c.nom)o.nom=String(c.nom);
+  ['Plaine','Montagne'].forEach(k=>{if((c.noms||{})[k])o.noms[k]=String(c.noms[k]);if(PALETTE[(c.col||{})[k]])o.col[k]=c.col[k]});
+  CRENEAUX.forEach(k=>{if(hm5((c.h||{})[k]))o.h[k]=c.h[k]});if(hm5(c.fin))o.fin=c.fin;
+  Object.keys(RGN).forEach(k=>{if(RGN[k].includes(c[k]))o[k]=c[k]});o.off=c.off||{};
+  RG=o;Object.assign(BASE,o.h);FIN.Soir=o.fin;
+  const v=i=>['Plaine','Montagne'].map(k=>{const x=PALETTE[o.col[k]],n='--'+k.toLowerCase();return `${n}:${x[i]};${n}-soft:${x[i+1]};`}).join('');
+  let st=document.getElementById('rgcss');if(!st){st=document.createElement('style');st.id='rgcss';document.head.appendChild(st)}
+  st.textContent=`:root{${v(1)}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${v(3)}}}:root[data-theme="dark"]{${v(3)}}`;
+  document.title=o.nom;const h=document.querySelector('.brand h1');if(h)h.textContent=o.nom;
+}
+const tn=k=>RG.noms[k]||k||'',te=k=>esc(tn(k)),tab4=k=>{const n=tn(k);return esc(n.length>7?n.slice(0,4)+'.':n)};
+const pasLbl=()=>RG.pas===15?'en quarts d\'heure':'de '+RG.pas+' en '+RG.pas+' minutes';
+function rgForm(){
+  const sel=(id,v,l)=>`<select id="${id}">${l.map(([k,x])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${x}</option>`).join('')}</select>`;
+  const f=(lab,inp)=>`<label class="field"><span>${lab}</span>${inp}</label>`,ck=(k,l)=>`<label class="checkrow"><input type="checkbox" id="rg_off_${k}" ${RG.off[k]?'':'checked'}><span class="t">${l}</span></label>`;
+  const j=n=>n+' jour'+(n>1?'s':''),h=(k,l,v)=>f(l,`<input type="time" id="rg_h_${k}" value="${v}" step="300" required>`);
+  const tour=(k,i)=>`<div class="grid2">${f('Tournée '+i,`<input type="text" id="rg_n_${k}" value="${te(k)}" maxlength="20" autocomplete="off" required>`)}${f('Couleur',sel('rg_c_'+k,RG.col[k],Object.entries(PALETTE).map(([c,x])=>[c,x[0]])))}</div>`;
+  return `<form class="f" data-form="reglages" novalidate>
+    <section class="card"><h2>Appli</h2>${f('Nom affiché',`<input type="text" id="rg_nom" value="${esc(RG.nom)}" maxlength="60" autocomplete="off" required>`)}</section>
+    <section class="card"><h2>Tournées</h2>${tour('Plaine',1)}${tour('Montagne',2)}<small class="gpshint">Le nouveau nom s'affiche partout, même dans les journées déjà archivées. Aucun patient ne change de tournée.</small>
+      <div><button type="button" class="linkbtn" data-act="rotcfg">Ma rotation (jours travaillés) ›</button></div></section>
+    <section class="card"><h2>Horaires</h2><div class="grid2">${h('Matin','Début du matin',RG.h.Matin)}${h('Midi','Début du midi',RG.h.Midi)}${h('Soir','Début du soir',RG.h.Soir)}${h('fin','Dernier passage du soir',RG.fin)}</div>
+      ${f('Temps prévu entre deux patients',sel('rg_pas',RG.pas,RGN.pas.map(n=>[n,n+' minutes'])))}<small class="gpshint">Les heures calculées par l'appli suivent tout de suite. Celles que vous avez fixées à la main et les journées archivées ne bougent pas.</small></section>
+    <section class="card"><h2>Ce qui s'affiche</h2>${ck('trans','Transmission')}${ck('rempl','Journée faite par une remplaçante')}${ck('bil','Bilans sanguins')}${ck('notes','Notes en vrac')}${ck('plan','Boutons « Planning tournée »')}
+      <small class="gpshint">Décocher masque, sans rien effacer. Un bloc masqué réapparaît si la journée contient déjà quelque chose dedans.</small></section>
+    <section class="card"><h2>Rappels et sécurité</h2>${f('Prévenir avant la fin d\'une ordonnance',sel('rg_ordo',RG.ordo,RGN.ordo.map(n=>[n,j(n)+' avant'])))}
+      ${f('Rappel d\'envoi de la sauvegarde par mail',sel('rg_envoi',RG.envoi,RGN.envoi.map(n=>[n,n===1?'Tous les jours':'Tous les '+j(n)])))}
+      ${f('Reverrouiller Admin quand on quitte l\'appli',sel('rg_verrou',RG.verrou,RGN.verrou.map(n=>[n,'Après '+n+' minute'+(n>1?'s':'')])))}</section>
+    <div class="err" id="ferr" hidden></div>
+    <div class="formbtns" style="flex-wrap:wrap"><button type="button" class="btn ghost" style="margin-right:auto" data-act="rgreset">Réglages d'origine</button><button type="button" class="btn ghost" data-act="close">Annuler</button><button class="btn">Enregistrer</button></div></form>`;
+}
+const rgWrite=(reglages,msg)=>w([{t:'set',path:'config/app',data:Object.assign({},S.config,{reglages})}]).then(ok=>{if(ok){closeModal();render();toast(msg)}});
+function rgSave(){
+  const v=id=>val('rg_'+id).trim(),h={Matin:v('h_Matin'),Midi:v('h_Midi'),Soir:v('h_Soir')},fin=v('h_fin'),noms={Plaine:v('n_Plaine'),Montagne:v('n_Montagne')},col={Plaine:v('c_Plaine'),Montagne:v('c_Montagne')};
+  if(!v('nom')||!noms.Plaine||!noms.Montagne)return showErr('Un nom est vide.');
+  if(noms.Plaine.toLowerCase()===noms.Montagne.toLowerCase()||[noms.Plaine,noms.Montagne].some(n=>/^(toutes|sans tournée|bilans)$/i.test(n)))return showErr('Les deux tournées doivent avoir des noms différents, autres que « Toutes », « Sans tournée » ou « Bilans ».');
+  if(col.Plaine===col.Montagne)return showErr('Choisissez deux couleurs différentes.');
+  if(!(h.Matin&&h.Matin<h.Midi&&h.Midi<h.Soir&&h.Soir<fin))return showErr('Les heures doivent se suivre : matin, midi, soir, puis dernier passage.');
+  const off={};['trans','rempl','bil','notes','plan'].forEach(k=>{if(!document.getElementById('rg_off_'+k).checked)off[k]=1});
+  const o={nom:v('nom'),noms,col,h,fin,off};Object.keys(RGN).forEach(k=>o[k]=+v(k));rgWrite(o,'Réglages enregistrés');
+}
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 
 function ordo(s){
@@ -578,7 +634,7 @@ function ordo(s){
   if(!s.fin) return {k:'none',label:'Sans date'};
   const n=diffDays(today(),s.fin);
   if(n<0) return {k:'bad',label:'Expirée',n};
-  if(n<=7) return {k:'warn',label:'À renouveler · J-'+n,n};
+  if(n<=RG.ordo) return {k:'warn',label:'À renouveler · J-'+n,n};
   return {k:'ok',label:'En cours · '+n+' j',n};
 }
 const COMBOS=[['Matin'],['Midi'],['Soir'],['Matin','Soir'],['Midi','Soir'],['Matin','Midi'],['Matin','Midi','Soir']];
@@ -593,12 +649,12 @@ const BASE={Matin:'06:00',Midi:'12:00',Soir:'15:00'};
 const FIN={Soir:'20:00'};
 const toMin=h=>{const [a,b]=String(h).split(':').map(Number);return a*60+b};
 const fromMin=m=>{m=Math.max(0,Math.min(23*60+45,m));return pad(Math.floor(m/60))+':'+pad(m%60)};
-const add15=h=>fromMin(toMin(h)+15);
+const add15=h=>fromMin(toMin(h)+RG.pas);
 function nextSlot(tournee,c,dates){
   let mx=null;
   dates.forEach(d=>visitesDu(d,tournee||'Toutes').forEach(x=>{if((x.s.creneau||'Matin')===c&&x.s.heure&&(!mx||x.s.heure>mx))mx=x.s.heure}));
   if(!mx) return BASE[c]||'06:00';
-  const nx=fromMin(Math.floor(toMin(mx)/15)*15+15);
+  const nx=fromMin(Math.floor(toMin(mx)/RG.pas)*RG.pas+RG.pas);
   return FIN[c]&&nx>FIN[c]?FIN[c]:nx;
 }
 function next7(jours){const out=[];for(let i=0;i<7;i++){const d=addDays(today(),i);if(!jours||jours[wdIdx(d)])out.push(d)}return out}
@@ -623,7 +679,7 @@ function cadenceLabel(s){
   return 'Tous les '+c+' jours'+(dep?' dès le '+fmtShort(dep):'');
 }
 /* tournée d'un patient pour un jour donné : celle de sa fiche, sauf changement ponctuel ce jour-là */
-function bhSelect(id,h){let o=`<option value="" ${h?'':'selected'}>--:--</option>`;for(let m=6*60;m<=20*60;m+=15){const x=fromMin(m);o+=`<option ${x===h?'selected':''}>${x}</option>`}
+function bhSelect(id,h){let o=`<option value="" ${h?'':'selected'}>--:--</option>`;for(let m=Math.min(360,toMin(BASE.Matin));m<=Math.max(1200,toMin(FIN.Soir));m+=15){const x=fromMin(m);o+=`<option ${x===h?'selected':''}>${x}</option>`}
   if(h&&!o.includes('>'+h+'<'))o+=`<option selected>${esc(h)}</option>`;
   return S.canWrite?`<select class="bhsel" data-bid="${esc(id)}" aria-label="Heure du bilan">${o}</select>`:(h?'<b>'+esc(h)+'</b> · ':'')}
 function tourOf(pid,d){const o=((S.dayT||{})[d]||{})[pid];return o||(S.patients[pid]||{}).tournee}
@@ -651,7 +707,7 @@ const absCur=p=>((p||{}).abs||[]).find(a=>!a.au||a.au>today()); /* absence en co
 const absTxt=a=>(!a.du?'· ':(a.du>today()?'à partir du ':'depuis le ')+fmtShort(a.du)+' · ')+(a.au?'retour le '+fmtShort(a.au):'retour pas encore connu');
 const absents=(d,tr)=>Object.entries(S.patients).filter(([id,p])=>!p.inactif&&absOf(p,d)&&(tr==='Toutes'||tourOf(id,d)===tr)).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
 /* bilan sanguin rattaché au passage du patient ce jour-là, sur le créneau de l'heure du bilan (sans heure : le matin) */
-const crOfH=h=>{const n=+(String(h||'').split(':')[0]);return !h||n<11?'Matin':n<15?'Midi':'Soir'};
+const crOfH=h=>{const n=h?toMin(h):0;return n<Math.min(660,toMin(BASE.Midi))?'Matin':n<toMin(BASE.Soir)?'Midi':'Soir'};
 const bilOf=(pid,d,c)=>Object.entries(S.bilans||{}).find(([,b])=>b.patientId===pid&&b.date===d&&crOfH(b.heure)===c);
 function visitesDu(d,tournee){
   const wd=wdIdx(d);
@@ -688,7 +744,7 @@ function visitesDu(d,tournee){
      un passage à heure fixée garde son heure et vient s'intercaler, les autres restent sur les quarts d'heure */
   const rk={};
   list.forEach(x=>{x.ord=x.s.heure||null;if(x.fix)return;const c=x.s.creneau||'Matin',k=(x.p.tournee||'')+'|'+c,r=rk[k]=(k in rk?rk[k]+1:0);
-    x.s=Object.assign({},x.s,{heure:fromMin(toMin(BASE[c]||'06:00')+15*r)})});
+    x.s=Object.assign({},x.s,{heure:fromMin(toMin(BASE[c]||'06:00')+RG.pas*r)})});
   return list.map((x,i)=>[x,i]).sort((a,b)=>(CRENEAUX.indexOf(a[0].s.creneau)-CRENEAUX.indexOf(b[0].s.creneau))||a[0].s.heure.localeCompare(b[0].s.heure)||((b[0].fix?1:0)-(a[0].fix?1:0))||String(a[0].p.tournee).localeCompare(String(b[0].p.tournee))||a[1]-b[1]).map(a=>a[0])
 }
 function alertes(){
@@ -874,7 +930,7 @@ function mapsUrl(p){
 }
 /* à côté de la date : tournée du jour selon la rotation, remplaçante, ou repos */
 function dayPills(d){const rp=((S.dayR||{})[d]||{}).on,t=rotDay(d),pl=(c,l)=>`<span class="daypill ${c}">${l}</span>`;
-  return `<span class="dpills">${(rp?pl('dprp','Remplaçante'):'')+(t?pl(t==='Plaine'?'dppl':'dpmo',t):rp?'':pl('dpco','Repos'))}</span>`}
+  return `<span class="dpills">${(rp?pl('dprp','Remplaçante'):'')+(t?pl(t==='Plaine'?'dppl':'dpmo',te(t)):rp?'':pl('dpco','Repos'))}</span>`}
 function hdr(){
   if(S.tab==='jour') return `<div class="datebar">
     <button class="iconbtn" data-act="day" data-n="-1" aria-label="Jour précédent">${ICON.prev}</button>
@@ -886,11 +942,11 @@ function hdr(){
     <button class="iconbtn" data-act="calopen" aria-label="Aller à une date">${ICON.search}</button>
     <div class="d"><label>${LAND.matches?esc(rollLabel(S.week)):(otherYear(S.week)?'Du ':'Semaine du ')+esc(parse(S.week).toLocaleDateString('fr-FR',otherYear(S.week)?{day:'numeric',month:'short',year:'numeric'}:{day:'numeric',month:'long'}))}</label></div>
     ${LAND.matches?'<button class="pillbtn" data-act="thisweek" aria-label="Revenir à aujourd\'hui">Retour</button>':S.week!==monday(today())?'<button class="pillbtn" data-act="thisweek" aria-label="Revenir à cette semaine">Retour</button>':''}
-    <button class="iconbtn" data-act="week" data-n="7" aria-label="Semaine suivante">${ICON.next}</button></div><div class="hdrrow">${LAND.matches?`<span class="zoomgrp" role="group" aria-label="Zoom"><button class="iconbtn zb" data-act="zoom" data-n="-1" aria-label="Voir plus de jours">−</button><span class="zl">${String(Math.round(S.zoom*10)/10).replace('.',',')} j</span><button class="iconbtn zb" data-act="zoom" data-n="1" aria-label="Zoomer sur les jours">+</button></span>`:''}${tourneeSeg('tournee',S.tournee)}<button class="pillbtn rotbtn ${S.rot?'on':''}" data-act="${BIG.matches?'rotmenu':'rot'}" aria-pressed="${S.rot}" title="Afficher mes jours travaillés">ROT</button>${S.canWrite&&!BIG.matches?'<button class="bilbtn" data-act="newbilanw">＋ Bilan</button>':''}</div>`;}
-  return `<div class="datebar"><div class="d"><label>${BIG.matches?(S.tab==='soins'?'Liste des soins':S.tab==='admin'?'Admin':'Patients'):'Patients, soins et ordonnances'}</label></div></div>`;
+    <button class="iconbtn" data-act="week" data-n="7" aria-label="Semaine suivante">${ICON.next}</button></div><div class="hdrrow">${LAND.matches?`<span class="zoomgrp" role="group" aria-label="Zoom"><button class="iconbtn zb" data-act="zoom" data-n="-1" aria-label="Voir plus de jours">−</button><span class="zl">${String(Math.round(S.zoom*10)/10).replace('.',',')} j</span><button class="iconbtn zb" data-act="zoom" data-n="1" aria-label="Zoomer sur les jours">+</button></span>`:''}${tourneeSeg('tournee',S.tournee)}<button class="pillbtn rotbtn ${S.rot?'on':''}" data-act="${BIG.matches?'rotmenu':'rot'}" aria-pressed="${S.rot}" title="Afficher mes jours travaillés">ROT</button>${S.canWrite&&!BIG.matches&&!RG.off.bil?'<button class="bilbtn" data-act="newbilanw">＋ Bilan</button>':''}</div>`;}
+  return `<div class="datebar"><div class="d"><label>${BIG.matches?(S.tab==='soins'?'Liste des soins':S.tab==='admin'?'Admin':'Patients'):'Patients, soins et ordonnances'}</label></div>${S.tab==='admin'&&BIG.matches&&S.canWrite?`<button class="iconbtn" data-act="reglages" aria-label="Réglages" title="Réglages">${ICON.gear}</button>`:''}</div>`;
 }
 function seg(name,vals,cur){return `<div class="seg" role="group">${vals.map(v=>`<button data-act="seg" data-k="${name}" data-v="${esc(v[0])}" aria-pressed="${v[0]===cur}">${v[1]||esc(v[0])}</button>`).join('')}</div>`}
-const tourneeSeg=(k,cur)=>seg(k,[['Toutes'],['Plaine','<i class="dot plaine"></i>Plaine'],['Montagne','<i class="dot montagne"></i>Montagne']],cur);
+const tourneeSeg=(k,cur)=>seg(k,[['Toutes'],['Plaine','<i class="dot plaine"></i>'+te('Plaine')],['Montagne','<i class="dot montagne"></i>'+te('Montagne')]],cur);
 
 function loading(){return `<div class="empty"><b>Chargement de la tournée…</b><span>Les patients et les soins arrivent.</span></div>`}
 function offline(){return `<div class="empty"><b>Données inaccessibles</b><span>Connectez-vous à Internet une première fois pour charger la tournée.</span></div>`}
@@ -914,7 +970,7 @@ function vJour(){
   const linked=new Set(visitesDu(S.date,'Toutes').map(v=>v.bil).filter(Boolean)); /* bilans rattachés à un passage : affichés, mais cochés seulement avec le passage */
   const bil=Object.entries(S.bilans).filter(([,b])=>b.date===S.date).filter(([,b])=>S.tournee==='Toutes'||tourOf(b.patientId,S.date)===S.tournee).sort((a,b)=>String(a[1].heure||'99').localeCompare(String(b[1].heure||'99')));
   const ex=exempleBanner(),ta=vTaches();
-  const sum=`<div class="summary"><div><div class="count">${nbVu}<span> / ${all.length}</span></div><div class="lbl">passages faits${nbAbs?` · <b style="color:var(--warn)">${nbAbs} absent${nbAbs>1?'s':''}</b>`:''}${S.tournee!=='Toutes'?' · '+esc(S.tournee):''}</div></div>
+  const sum=`<div class="summary"><div><div class="count">${nbVu}<span> / ${all.length}</span></div><div class="lbl">passages faits${nbAbs?` · <b style="color:var(--warn)">${nbAbs} absent${nbAbs>1?'s':''}</b>`:''}${S.tournee!=='Toutes'?' · '+te(S.tournee):''}</div></div>
     ${al.length?`<button class="alertchip ${nbBad?'bad':''}" data-act="goalerts">⚠ ${al.length} ordonnance${al.length>1?'s':''}</button>`:'<span class="status ok">Ordonnances à jour</span>'}
     <div class="bar"><i style="width:${all.length?Math.round((nbVu+nbAbs)/all.length*100):0}%"></i></div></div>`;
   /* compteurs des boutons : sur la tablette, seulement la partie affichée (matin + midi, ou soir) */
@@ -925,7 +981,7 @@ function vJour(){
   const bilH=!bil.length?'':`<div class="banner"><h3>Bilans du jour</h3>${bil.map(([id,b])=>{const lk=linked.has(id),t=`${bhSelect(id,b.heure)}<span class="t"><b>${esc(fullName(S.patients[b.patientId]))}</b>${b.detail?' · '+esc(b.detail):''}${absOf(S.patients[b.patientId],S.date)?' <span class="status warn">Patient absent</span>':''}${lk?`<small style="display:block;color:var(--muted)">${b.fait?'✓ Fait avec le passage':'Se coche avec le passage du patient'}</small>`:''}</span>`;
     return lk?`<div class="checkrow bilrow ${b.fait?'done':''}"><span aria-hidden="true" style="flex:none;width:22px;text-align:center">🩸</span>${t}</div>`:`<label class="checkrow bilrow ${b.fait?'done':''}"><input type="checkbox" data-act="bilan" data-id="${id}" ${b.fait?'checked':''} ${S.canWrite?'':'disabled'}>${t}</label>`}).join('')}</div>`;
   let empty='';
-  if(!all.length) empty=`<div class="empty"><b>Aucun passage prévu</b><span>Rien n'est programmé ce ${esc(fmtLong(S.date))}${S.tournee!=='Toutes'?' sur la tournée '+esc(S.tournee):''}.</span></div>`;
+  if(!all.length) empty=`<div class="empty"><b>Aucun passage prévu</b><span>Rien n'est programmé ce ${esc(fmtLong(S.date))}${S.tournee!=='Toutes'?' sur la tournée '+te(S.tournee):''}.</span></div>`;
   else if(!list.length) empty=`<div class="empty"><b>${S.vuFilter==='vus'?'Aucun patient vu pour l\'instant':'Tous les patients ont été vus'}</b></div>`;
   const ab=absents(S.date,S.tournee),absH=!ab.length?'':`<section class="banner info"><h3>🏥 Patients absents</h3>${ab.map(([id,p])=>{const a=absOf(p,S.date);return `<button class="prow" style="padding:6px 0;border:0" data-act="openpatient" data-id="${esc(id)}"><span class="i"><b>${esc(fullName(p))}</b><small>${esc(a.motif)} ${esc(absTxt(a))}</small></span><span aria-hidden="true">›</span></button>`}).join('')}</section>`;
   const slotH=c=>{
@@ -945,8 +1001,10 @@ function vJour(){
    if(BIG.matches) trans=`<section class="card trans transbig"><h2>📝 Transmission ${cp}</h2><textarea id="f_trans" data-date="${S.date}" rows="10" placeholder="Notez ici les transmissions du jour…" ${S.canWrite?'':'disabled'}>${esc(tr)}</textarea><small class="gpshint">Enregistré automatiquement, pour le ${esc(fmtLong(S.date))}.</small></section>`;
    rempl=`<section class="card rempl"><label class="checkrow"><input type="checkbox" id="f_remplon" ${r.on?'checked':''} ${S.canWrite?'':'disabled'}><span class="t"><b>Journée faite par une remplaçante</b></span></label>
      ${r.on?`<label class="field"><span>Prénom de la remplaçante</span><input type="text" id="f_remplnom" value="${esc(r.prenom||'')}" placeholder="Ex. Julie" autocomplete="off" autocapitalize="words" ${S.canWrite?'':'disabled'}></label>`:''}</section>`;}
-  const reset=!(S.canWrite&&all.length)?'':`<div class="exportcta"><button class="btn ghost" data-act="resethours">Remettre les horaires en quarts d'heure</button></div>`;
-  const exp=exportCta(), copy=`<div class="exportcta tcbtnrow"><button class="btn ghost" data-act="copytour" data-part="matin">${ICON.copy} Planning tournée matin</button><button class="btn ghost" data-act="copytour" data-part="soir">${ICON.copy} Planning tournée soir</button></div>`;
+  /* blocs masqués dans les réglages : ils restent visibles s'ils contiennent déjà quelque chose ce jour-là */
+  {const r=(S.dayR||{})[S.date]||{};if(RG.off.trans&&!r.trans)trans='';if(RG.off.rempl&&!r.on)rempl=''}
+  const reset=!(S.canWrite&&all.length)?'':`<div class="exportcta"><button class="btn ghost" data-act="resethours">Remettre les horaires ${pasLbl()}</button></div>`;
+  const exp=exportCta(), copy=RG.off.plan?'':`<div class="exportcta tcbtnrow"><button class="btn ghost" data-act="copytour" data-part="matin">${ICON.copy} Planning tournée matin</button><button class="btn ghost" data-act="copytour" data-part="soir">${ICON.copy} Planning tournée soir</button></div>`;
   /* tablette en paysage : créneaux en colonnes, le reste dans une colonne à droite */
   if(BIG.matches){
     /* tablette : à gauche une seule liste (matin puis midi, ou soir) ; à droite les tuiles */
@@ -964,8 +1022,8 @@ function tourParts(d,pt){ /* chaque passage compte : un patient vu 3 fois appara
   const hid=BIG.matches?{}:tcHid(),it=x=>({id:x.s.patientId,vid:x.id,n:fullName(S.patients[x.s.patientId]),c:x.s.creneau||'Matin',h:x.s.heure||'',t:x.p.tournee||''});
   const part=t=>all.filter(x=>(x.p.tournee||'')===t&&S.patients[x.s.patientId]&&!hid[x.id]).map(it);
   const cache=all.filter(x=>hid[x.id]&&S.patients[x.s.patientId]).map(it);
-  const bil=Object.values(S.bilans).filter(x=>x.date===d&&S.patients[x.patientId]&&(!pt||((x.heure||'')<'15:00')===(pt==='matin'))).sort((x,y)=>String(x.heure||'99').localeCompare(String(y.heure||'99')))
-    .map(x=>{const tr=tourOf(x.patientId,d);const m=[x.heure&&crOfH(x.heure).toLowerCase(),tr,absOf(S.patients[x.patientId],d)&&'absent'].filter(Boolean).join(' · ');return fullName(S.patients[x.patientId])+(m?' ('+m+')':'')});
+  const bil=Object.values(S.bilans).filter(x=>x.date===d&&S.patients[x.patientId]&&(!pt||((x.heure||'')<BASE.Soir)===(pt==='matin'))).sort((x,y)=>String(x.heure||'99').localeCompare(String(y.heure||'99')))
+    .map(x=>{const tr=tourOf(x.patientId,d);const m=[x.heure&&crOfH(x.heure).toLowerCase(),tn(tr),absOf(S.patients[x.patientId],d)&&'absent'].filter(Boolean).join(' · ');return fullName(S.patients[x.patientId])+(m?' ('+m+')':'')});
   return [['Montagne',part('Montagne')],['Plaine',part('Plaine')],['Sans tournée',part('')],['Bilans',bil],['Caché',cache]];
 }
 /* dossier caché : passages (patient + créneau) retirés du « Copier tout » tous les jours, jusqu'à ce qu'on les en sorte.
@@ -989,11 +1047,11 @@ function drawTC(){
   const c=document.getElementById('tcp'); if(!TC){c.innerHTML='';return}
   const keys=TCK.filter(k=>k!=='Sans tournée'||TC.L[k].length);
   const sec=k=>{let last='';const L=TC.L[k];
-    return `<section class="tcsec"><div class="tchead"><b>${k.toUpperCase()}</b><em>${L.length} passage${L.length>1?'s':''}</em></div>
+    return `<section class="tcsec"><div class="tchead"><b>${esc(tn(k).toUpperCase())}</b><em>${L.length} passage${L.length>1?'s':''}</em></div>
     <div class="tclist">${L.map(({id,c:cr},i)=>{const on=TC.sel&&TC.sel.k===k&&TC.sel.i===i,def=defTour(id,cr)||'',mv=k!=='Sans tournée'&&def!==k;
       const sub='';
-      return `${sub}<div class="tcitem ${on?'on':''}"><button class="tcname ${tclass(k)} ${mv?'moved':''}" data-tc="sel" data-k="${esc(k)}" data-i="${i}" aria-expanded="${on}">${esc(tcName(L[i]))}${mv?`<small>basculé${def?' · d\'habitude en '+esc(def):''}</small>`:''}</button>
-      ${on?(()=>{const nb=visitesDu(TC.d,'Toutes').filter(v=>v.s.patientId===id).length;return `<div class="tcmenu">${['Montagne','Plaine'].filter(t=>t!==k).map(t=>nb>1?`<button class="btn" data-tc="move" data-to="${t}" data-one="1">Passer en ${t} : ce passage (${esc(cr.toLowerCase())})</button><button class="btn" data-tc="move" data-to="${t}">Passer en ${t} : toute la journée</button>`:`<button class="btn" data-tc="move" data-to="${t}" data-one="1">Passer en ${t}</button>`).join('')}${BIG.matches?'':'<button class="btn ghost" data-tc="hide">📁 Dossier caché</button>'}</div>`})():''}</div>`}).join('')||'<div class="tcnone">Personne</div>'}</div></section>`};
+      return `${sub}<div class="tcitem ${on?'on':''}"><button class="tcname ${tclass(k)} ${mv?'moved':''}" data-tc="sel" data-k="${esc(k)}" data-i="${i}" aria-expanded="${on}">${esc(tcName(L[i]))}${mv?`<small>basculé${def?' · d\'habitude en '+te(def):''}</small>`:''}</button>
+      ${on?(()=>{const nb=visitesDu(TC.d,'Toutes').filter(v=>v.s.patientId===id).length;return `<div class="tcmenu">${['Montagne','Plaine'].filter(t=>t!==k).map(t=>nb>1?`<button class="btn" data-tc="move" data-to="${t}" data-one="1">Passer en ${te(t)} : ce passage (${esc(cr.toLowerCase())})</button><button class="btn" data-tc="move" data-to="${t}">Passer en ${te(t)} : toute la journée</button>`:`<button class="btn" data-tc="move" data-to="${t}" data-one="1">Passer en ${te(t)}</button>`).join('')}${BIG.matches?'':'<button class="btn ghost" data-tc="hide">📁 Dossier caché</button>'}</div>`})():''}</div>`}).join('')||'<div class="tcnone">Personne</div>'}</div></section>`};
   const st=c.querySelector('.sheet'),y=st?st.scrollTop:0;
   c.innerHTML=`<div class="overlay" style="z-index:30" data-tc="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Planning tournée">
     <div class="head"><h2>Planning tournée ${TC.part==='soir'?'soir':'matin'}</h2><button class="iconbtn" data-tc="close" aria-label="Fermer">${ICON.close}</button></div>
@@ -1003,7 +1061,7 @@ function drawTC(){
     ${TC.bil.length?`<section class="tcsec"><div class="tchead"><b>BILANS</b><em>${TC.bil.length}</em></div><div class="tclist">${TC.bil.map(n=>`<div class="tcname static">${esc(n)}</div>`).join('')}</div></section>`:''}
     ${BIG.matches?'':`<button class="tchidbtn" data-tc="showhid" aria-expanded="${TC.showH}">📁 Dossier caché <em>${TC.H.length}</em><span>${TC.showH?'▲':'▼'}</span></button>`}
     ${TC.showH&&!BIG.matches?`<div class="tclist tchidlist">${TC.H.map((x,i)=>{const on=TC.sel&&TC.sel.k==='Caché'&&TC.sel.i===i;
-      return `<div class="tcitem ${on?'on':''}"><button class="tcname hid ${tclass(x.t)}" data-tc="sel" data-k="Caché" data-i="${i}" aria-expanded="${on}">${esc(x.n)}<small>${esc(x.c)}${x.t?' · '+esc(x.t):''}</small></button>
+      return `<div class="tcitem ${on?'on':''}"><button class="tcname hid ${tclass(x.t)}" data-tc="sel" data-k="Caché" data-i="${i}" aria-expanded="${on}">${esc(x.n)}<small>${esc(x.c)}${x.t?' · '+te(x.t):''}</small></button>
       ${on?`<div class="tcmenu"><button class="btn" data-tc="unhide">Sortir du dossier caché</button></div>`:''}</div>`}).join('')||'<div class="tcnone">Le dossier caché est vide.</div>'}</div>`:''}
     <div class="tcbtns"><button class="btn" data-tc="copy">${ICON.copy} Copier tout</button><button class="btn ghost" data-tc="undo" ${Object.keys(TC.orig).length?'':'disabled'}>Annuler tous les changements</button></div></div></div>`;
   const s2=c.querySelector('.sheet');if(s2)s2.scrollTop=y;
@@ -1024,7 +1082,7 @@ function tcClick(e){
     const ops=tourOps(x.id,d,to,one?x.c:null);
     ops.forEach(o=>{const key=d+'|'+o.id;if(!(key in TC.orig))TC.orig[key]=((S.dayT||{})[d]||{})[o.id]||null});
     TC.sel=null;
-    w(ops).then(ok=>{if(ok)toast(x.n+' : '+to+(one?' ('+x.c.toLowerCase()+')':' (toute la journée)')+' le '+fmtShort(d));render();
+    w(ops).then(ok=>{if(ok)toast(x.n+' : '+tn(to)+(one?' ('+x.c.toLowerCase()+')':' (toute la journée)')+' le '+fmtShort(d));render();
       if(TC&&TC.d===d)openTourCopy(d,TC)});
     return}
   if(a==='undo'){ /* remet chaque patient basculé dans sa tournée d'avant */
@@ -1035,7 +1093,7 @@ function tcClick(e){
     return}
   if(a==='copy'){
     const block=L=>L.map(tcName).join('\n');
-    const txt=TCK.filter(k=>k!=='Sans tournée'||TC.L[k].length).map(k=>{const n=TC.L[k].length;return k.toUpperCase()+' ('+n+' passage'+(n>1?'s':'')+') :\n'+(block(TC.L[k])||'Personne')})
+    const txt=TCK.filter(k=>k!=='Sans tournée'||TC.L[k].length).map(k=>{const n=TC.L[k].length;return tn(k).toUpperCase()+' ('+n+' passage'+(n>1?'s':'')+') :\n'+(block(TC.L[k])||'Personne')})
       .concat(TC.bil.length?['BILANS ('+TC.bil.length+') :\n'+TC.bil.join('\n')]:[]).join('\n\n');
     copyText('Tournée du '+fmtLong(TC.d)+(TC.part==='soir'?' – soir':' – matin')+'\n\n'+txt,'Liste copiée : collez-la dans le message à votre collègue.')}
 }
@@ -1053,13 +1111,13 @@ const accOps=acc=>Object.entries(acc).map(([id,data])=>({t:'update',path:'soins/
 /* seulement le jour affiché : chaque passage reçoit son quart d'heure pour ce jour (les soins et les autres jours ne changent pas) */
 function resetHoursDay(){
   const d=S.date,all=visitesDu(d,'Toutes'),rk={},ops=[];
-  all.forEach(x=>{const c=x.s.creneau||'Matin',k=(x.p.tournee||'')+'|'+c,r=rk[k]=(k in rk?rk[k]+1:0);ops.push({t:'heure',date:d,id:x.id,val:fromMin(toMin(BASE[c]||'06:00')+15*r)})});
+  all.forEach(x=>{const c=x.s.creneau||'Matin',k=(x.p.tournee||'')+'|'+c,r=rk[k]=(k in rk?rk[k]+1:0);ops.push({t:'heure',date:d,id:x.id,val:fromMin(toMin(BASE[c]||'06:00')+RG.pas*r)})});
   if(ops.length)w(ops).then(ok=>{if(ok)toast('Horaires remis en quarts d\'heure pour le '+fmtShort(d)+' seulement.')});
 }
 function resetHours(){
   const d=S.date,all=visitesDu(d,'Toutes'),rk={},ops=[],acc={};
   all.forEach(x=>{const c=x.s.creneau||'Matin',k=(x.p.tournee||'')+'|'+c,r=rk[k]=(k in rk?rk[k]+1:0);
-    soinHourOps(x,c,fromMin(toMin(BASE[c]||'06:00')+15*r),'clear',acc);ops.push(...clearDayH(x.id))});
+    soinHourOps(x,c,fromMin(toMin(BASE[c]||'06:00')+RG.pas*r),'clear',acc);ops.push(...clearDayH(x.id))});
   ops.unshift(...accOps(acc));
   if(ops.length)w(ops).then(ok=>{if(ok)toast('Horaires remis en quarts d\'heure, dans l\'ordre actuel, pour tous les jours.')});
 }
@@ -1118,11 +1176,11 @@ function visitCard({id,sid,excSids,s,p,fix,bil}){
     ${p.alerte?`<div class="palert">⚠ ${esc(p.alerte)}</div>`:''}
     ${open?`<div class="detail">
       <div class="fullname">${esc(fullName(p))}</div>
-      <div class="who">${S.canWrite?`<button class="tag tagbtn ${tclass(p.tournee)}" data-act="asktournee" data-id="${id}" aria-label="Changer de tournée">${esc(p.tournee||'Sans tournée')}${p._defT?' (ce jour)':''} ⇄</button>`:(p.tournee?`<span class="tag ${tclass(p.tournee)}">${esc(p.tournee)}</span>`:'')}<span class="commune">${esc(p.adresse||'')}${p.commune?', '+esc(p.commune):''}</span></div>
+      <div class="who">${S.canWrite?`<button class="tag tagbtn ${tclass(p.tournee)}" data-act="asktournee" data-id="${id}" aria-label="Changer de tournée">${esc(tn(p.tournee)||'Sans tournée')}${p._defT?' (ce jour)':''} ⇄</button>`:(p.tournee?`<span class="tag ${tclass(p.tournee)}">${te(p.tournee)}</span>`:'')}<span class="commune">${esc(p.adresse||'')}${p.commune?', '+esc(p.commune):''}</span></div>
       ${S.switchT===id?(()=>{const to=p.tournee==='Montagne'?'Plaine':'Montagne',c=s.creneau||'Matin',jour=S.date===today()?'aujourd\'hui':'le '+esc(fmtLong(S.date)),
         nb=visitesDu(S.date,'Toutes').filter(v=>v.s.patientId===s.patientId).length;
-        return `<div class="confirm"><b>Passer ${esc(fullName(p))} ${p.tournee?'de '+esc(p.tournee)+' à ':'en '}${to} ${jour} ?</b><span style="font-size:.85rem">Les autres jours, il garde sa tournée habituelle.</span>
-        <div class="formbtns" style="flex-wrap:wrap"><button class="btn ghost" data-act="tourneeno">Annuler</button>${nb>1?`<button class="btn" data-act="tourneeyes" data-pid="${esc(s.patientId)}" data-c="${esc(c)}" data-to="${to}">Seulement ce passage (${esc(c.toLowerCase())})</button><button class="btn" data-act="tourneeyes" data-pid="${esc(s.patientId)}" data-to="${to}">Toute la journée</button>`:`<button class="btn" data-act="tourneeyes" data-pid="${esc(s.patientId)}" data-c="${esc(c)}" data-to="${to}">Passer en ${to} ce jour-là</button>`}</div></div>`})():''}
+        return `<div class="confirm"><b>Passer ${esc(fullName(p))} ${p.tournee?'de '+te(p.tournee)+' à ':'en '}${te(to)} ${jour} ?</b><span style="font-size:.85rem">Les autres jours, il garde sa tournée habituelle.</span>
+        <div class="formbtns" style="flex-wrap:wrap"><button class="btn ghost" data-act="tourneeno">Annuler</button>${nb>1?`<button class="btn" data-act="tourneeyes" data-pid="${esc(s.patientId)}" data-c="${esc(c)}" data-to="${to}">Seulement ce passage (${esc(c.toLowerCase())})</button><button class="btn" data-act="tourneeyes" data-pid="${esc(s.patientId)}" data-to="${to}">Toute la journée</button>`:`<button class="btn" data-act="tourneeyes" data-pid="${esc(s.patientId)}" data-c="${esc(c)}" data-to="${to}">Passer en ${te(to)} ce jour-là</button>`}</div></div>`})():''}
       <div class="soins">${soins.map(x=>`<span>${esc(x)}</span>`).join('')}</div>
       ${notes.length?`<div class="note"><small>Accès / remarques</small>${notes.map(esc).join(' · ')}</div>`:''}
       <div class="actions">
@@ -1135,6 +1193,7 @@ function visitCard({id,sid,excSids,s,p,fix,bil}){
     </div>`:''}</article>`;
 }
 function vTaches(){
+  if(RG.off.notes&&!Object.keys(S.taches).length)return '';
   const t=Object.entries(S.taches).sort((a,b)=>(a[1].fait-b[1].fait)||String(a[1].cree).localeCompare(String(b[1].cree)));
   const done=t.filter(([,x])=>x.fait).length;
   return `<section class="card ${BIG.matches?'notevrac':''}"><h2>${BIG.matches?'🗒 Note en vrac':'À faire / courses'} ${done&&S.canWrite?`<button class="linkbtn" data-act="cleartaches">Effacer les cochées (${done})</button>`:''}</h2>
@@ -1166,27 +1225,27 @@ function rotNew(du){ /* reprend la rotation en cours à cette date */
   let f='Plaine';for(let i=0;i<cur.n*7;i++){const x=rotAt(cur,addDays(du,i));if(x){f=x;break}}
   return {id:Date.now().toString(36),du,au:'',n:cur.n,alt:cur.alt,first:f,c};
 }
-const rotWeeks=r=>Array.from({length:r.n},(_,w)=>(r.n>1?'Semaine '+(w+1)+' : ':'')+(JOURS.map((j,i)=>{const x=r.c[w*7+i];return x?j.toLowerCase()+(r.alt?'':' ('+x+')'):''}).filter(Boolean).join(', ')||'repos'));
+const rotWeeks=r=>Array.from({length:r.n},(_,w)=>(r.n>1?'Semaine '+(w+1)+' : ':'')+(JOURS.map((j,i)=>{const x=r.c[w*7+i];return x?j.toLowerCase()+(r.alt?'':' ('+tn(x)+')'):''}).filter(Boolean).join(', ')||'repos'));
 function rotList(){
   const cur=rotOf(today()),l=[...(S.config.rots||[])].sort((a,b)=>(b.du+b.id).localeCompare(a.du+a.id)).concat(ROT0);
   return l.map(r=>`<section class="card"><b>${r===ROT0?'Rotation d\'origine':r.au?'Du '+fmtShort(r.du)+' au '+fmtShort(r.au):'À partir du '+fmtShort(r.du)}${r===cur?' <span class="tag">En ce moment</span>':''}</b>
-    ${rotWeeks(r).map(x=>`<span>${esc(x)}</span>`).join('')}<small class="gpshint">${r.alt?'Plaine et Montagne en alternance à chaque jour travaillé':'Tournée fixe pour chaque jour'}</small>
+    ${rotWeeks(r).map(x=>`<span>${esc(x)}</span>`).join('')}<small class="gpshint">${r.alt?te('Plaine')+' et '+te('Montagne')+' en alternance à chaque jour travaillé':'Tournée fixe pour chaque jour'}</small>
     ${r===ROT0?'':`<div class="formbtns"><button type="button" class="btn ghost" data-act="rotdel" data-id="${esc(r.id)}">Supprimer</button><button type="button" class="btn ghost" data-act="rotedit" data-id="${esc(r.id)}">Modifier</button></div>`}</section>`).join('')
     +'<div class="formbtns"><button type="button" class="btn ghost" data-act="close">Fermer</button><button type="button" class="btn" data-act="rotedit">＋ Nouvelle rotation</button></div>';
 }
 function rotForm(r){
   const sg=(a,l,v)=>`<div class="seg" role="group">${l.map(([k,x])=>`<button type="button" data-act="${a}" data-k="${k}" aria-pressed="${String(k)===String(v)}">${x}</button>`).join('')}</div>`;
-  const cls=x=>x==='Plaine'?'rpl':x==='Montagne'?'rmo':'',lb=x=>x==='Montagne'?'Mont.':x==='x'?'Travail':x||'Repos',m=monday(r.du);
+  const cls=x=>x==='Plaine'?'rpl':x==='Montagne'?'rmo':'',lb=x=>x==='x'?'Travail':x?tab4(x):'Repos',m=monday(r.du);
   let pv='';for(let i=0;i<28;i++){const d=addDays(m,i),out=d<r.du||(r.au&&d>r.au),x=out?null:rotAt(r,d);pv+=`<div class="rcd go ${cls(x)}" ${out?'style="opacity:.35"':''}><b>${+d.slice(8)}</b><small>${out?'–':lb(x)}</small></div>`}
   return `<div class="grid2"><label class="field"><span>À partir du</span><input type="date" id="rr_du" value="${r.du}"></label>
     <label class="field"><span>Jusqu'au (vide = pour de bon)</span><input type="date" id="rr_au" value="${r.au||''}"></label></div>
     ${r.du<today()?'<small class="gpshint">Cette date est passée : les jours depuis cette date seront recalculés aussi.</small>':''}
     <div class="field"><span>Le rythme se répète toutes les</span>${sg('rotn',[[1,'1 semaine'],[2,'2 semaines'],[3,'3 semaines'],[4,'4 semaines']],r.n)}</div>
     <div class="field"><span>Tournées</span>${sg('rotalt',[['1','Alterner à chaque jour travaillé'],['','Fixe pour chaque jour']],r.alt?'1':'')}</div>
-    <div class="field"><span>${r.alt?'Touchez les jours travaillés':'Touchez un jour : Plaine, Montagne, puis repos'}</span>
+    <div class="field"><span>${r.alt?'Touchez les jours travaillés':'Touchez un jour : '+te('Plaine')+', '+te('Montagne')+', puis repos'}</span>
     ${Array.from({length:r.n},(_,w)=>`<small class="gpshint">Semaine ${w+1} · du ${fmtShort(addDays(m,w*7))}</small><div class="rcgrid">${JOURS.map((j,i)=>{const x=r.c[w*7+i];return `<button type="button" class="rcd go ${x==='x'?'rwk':cls(x)}" data-act="rotcell" data-i="${w*7+i}" aria-pressed="${!!x}"><b>${j}</b><small>${lb(x)}</small></button>`}).join('')}</div>`).join('')}</div>
     ${r.n>1?`<div class="formbtns" style="justify-content:flex-start"><button type="button" class="btn ghost" data-act="rotswap">⇄ ${r.n===2?'Inverser les semaines':'Décaler d\'une semaine'}</button></div>`:''}
-    ${r.alt?`<div class="field"><span>Tournée du premier jour travaillé</span>${sg('rotfirst',[['Plaine','Plaine'],['Montagne','Montagne']],r.first)}</div>`:''}
+    ${r.alt?`<div class="field"><span>Tournée du premier jour travaillé</span>${sg('rotfirst',[['Plaine',te('Plaine')],['Montagne',te('Montagne')]],r.first)}</div>`:''}
     <div class="field"><span>Aperçu des 4 premières semaines</span><div class="rcgrid">${JOURS.map(j=>`<span class="rch">${j}</span>`).join('')}${pv}</div></div>
     <small class="gpshint">Les jours changés à la main et les remplacements gardent la priorité.</small>
     <div class="formbtns"><button type="button" class="btn ghost" data-act="rotcfg">Annuler</button><button type="button" class="btn" data-act="rotsave">Enregistrer</button></div>`;
@@ -1293,8 +1352,8 @@ function archKeep(){if(!M||!M.a)return;document.querySelectorAll('#modal .archh'
 /* sauvegarde complète (réimportable) et rappel d'envoi chaque jour */
 const patLast=()=>{const d=store.get('patexp')||'';return d.length===10?d:''}; /* date du dernier envoi ; les anciens « AAAA-MM » dataient d'une sauvegarde incomplète */
 /* dossier de la tablette réglé : la copie y est quotidienne, l'envoi hors de la tablette est rappelé chaque semaine. Sans dossier, envoi quotidien : dû le soir (journée archivée ou après 18 h), ou dès le matin si celle de la veille manque */
-const patDue=()=>{if(!Object.keys(S.patients).length)return false;const l=patLast();if(!l)return true;const n=diffDays(l,today());if(LOC.h)return n>=7;return n>=2||(n===1&&(!!(S.archives||{})[today()]||new Date().getHours()>=18))};
-const bkpDue=()=>LOC.h?'Sauvegarde de la semaine à envoyer':'Sauvegarde du jour à envoyer';
+const patDue=()=>{if(!Object.keys(S.patients).length)return false;const l=patLast();if(!l)return true;const n=diffDays(l,today());if(LOC.h)return n>=RG.envoi;return n>=2||(n===1&&(!!(S.archives||{})[today()]||new Date().getHours()>=18))};
+const bkpDue=()=>LOC.h&&RG.envoi>1?'Sauvegarde '+(RG.envoi===7?'de la semaine ':'')+'à envoyer':'Sauvegarde du jour à envoyer';
 const bkpPack=()=>{const name='tournee-sauvegarde-'+today()+'.txt';return window.packBackup({app:'tournee',exported:new Date().toISOString(),data:window.backupData()},name)}; /* compressé, photos comprises ; .txt car Android refuse de partager un .gz ou un .json */
 const bkpDone=m=>{store.set('patexp',today());render();toast(m)};
 async function bkpSave(file){const dl=window.claude&&await window.claude.use('downloads');if(!dl){toast('Téléchargement indisponible ici.');return false}try{await dl.save({filename:file.name,data:file})}catch(e){return false}bkpDone('Sauvegarde complète enregistrée dans Téléchargements');return true}
@@ -1341,7 +1400,7 @@ function locCard(){const l=locLast(),w=locWarn();
   return `<section class="card"><h2>Copie automatique sur la tablette</h2><span>${LOC.h?'Dossier : <b>'+esc(LOC.h.name)+'</b>. '+(l.d?'Dernière copie : '+fmtShort(l.d)+' à '+l.h+'.':'Aucune copie pour l\'instant.'):'Choisissez un dossier : une copie complète y est écrite chaque jour, et les 7 derniers jours sont gardés.'}</span>
     ${w?`<div class="banner warn"><b>${w}</b></div>`:''}
     <div class="formbtns" style="justify-content:flex-start;flex-wrap:wrap">${LOC.h?`<button class="btn ${w?'':'ghost'}" data-act="locnow">${LOC.ask?'Autoriser et copier':'Copier maintenant'}</button>`:''}<button class="btn ${LOC.h?'ghost':''}" data-act="locpick">📁 ${LOC.h?'Changer de dossier':'Choisir le dossier'}</button></div>
-    <small class="gpshint">La copie se fait à l'archivage de la journée, puis à minuit si l'appli est ouverte, sinon à l'ouverture suivante. Elle reste dans la tablette : gardez aussi l'envoi par mail chaque semaine, en cas de casse ou de vol.</small></section>`}
+    <small class="gpshint">La copie se fait à l'archivage de la journée, puis à minuit si l'appli est ouverte, sinon à l'ouverture suivante. Elle reste dans la tablette : gardez aussi l'envoi par mail, en cas de casse ou de vol.</small></section>`}
 async function bkpShare(file){
   if(!(navigator.canShare&&navigator.canShare({files:[file]}))){if(await bkpSave(file))closeModal();return}
   /* le partage Android ne sait pas remplir le destinataire : l'adresse est copiée, il reste à la coller */
@@ -1430,7 +1489,7 @@ async function pinRescue(){
   else{pinMiss();showErr('Ce code de secours n\'est pas le bon.')}
 }
 /* Admin laissé ouvert : verrouillé après 5 minutes hors de l'appli */
-{let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>300000&&S.tab==='admin'){closeModal();S.tab='jour';store.set('tab','jour');render()}})}
+{let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>RG.verrou*60000&&S.tab==='admin'){closeModal();S.tab='jour';store.set('tab','jour');render()}})}
 function pinCard(){const v=PIN.get();if(!v)return '';const s=v.sent||{};
   return `<section class="card"><h2>🔒 Code d'accès</h2>${s.mail||s.tel||s.papier?'':'<div class="banner warn"><b>Code de secours pas encore envoyé</b><span>Sans lui, impossible de revenir dans Admin si le code est oublié.</span></div>'}
     <span>Récupération : ${esc(maskMail(v.mail))} · ${esc(maskTel(v.tel))}</span><div class="formbtns" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ghost" data-act="pinchange">Changer le code ou les coordonnées</button><button class="btn ghost" data-act="pinresend">Nouveau code de secours</button></div></section>`}
@@ -1440,7 +1499,7 @@ function vAdmin(){
   const ps=Object.entries(S.patients).sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
   return `<small style="color:var(--muted)">Version de l'appli : ${window.__BUILD||'?'}</small><section class="card"><h2>Journées archivées · ${ar.length}</h2>${ar.length?`<div class="plist">${ar.map(a=>`<button class="prow" data-act="archview" data-d="${a.date}"><span class="i"><b>${esc(fmtLong(a.date))} ${a.date.slice(0,4)}</b></span><span aria-hidden="true">›</span></button>`).join('')}</div>`:'<span style="color:var(--muted)">Aucune journée archivée. Dans « Tournée du jour », touchez « Archiver la journée » une fois la tournée faite.</span>'}</section>
   <section class="card"><h2>Envoi</h2>${exportCta()||'<span style="color:var(--muted)">Rien à envoyer pour l\'instant.</span>'}</section>
-  ${S.canWrite&&ps.length?'<section class="card"><h2>Horaires</h2><div class="exportcta"><button class="btn ghost" data-act="resethours">Remettre les horaires en quarts d\'heure</button></div></section>':''}
+  ${S.canWrite&&ps.length?'<section class="card"><h2>Horaires</h2><div class="exportcta"><button class="btn ghost" data-act="resethours">Remettre les horaires '+pasLbl()+'</button></div></section>':''}
   ${pinCard()}
   ${locCard()}
   <section class="card"><h2>Tous les patients · ${ps.length}</h2>
@@ -1552,23 +1611,24 @@ function drawModal(){
     <div class="formbtns"><button type="button" class="btn ghost" data-act="close">Annuler</button><button class="btn">Ajouter la note</button></div></form>`}
   else if(M.mode==='docs'){{const [bp,bf]=String(M.dpid).split('#');title=(DFOLD[bf]?DFOLD[bf][0]:'Documents')+' · '+fullName(S.patients[bp]||{})};body=`<div id="docgrid">Chargement…</div><div class="formbtns" style="justify-content:space-between;align-items:center"><button type="button" class="btn ghost" data-act="${M.pid?'backview':'close'}">${M.pid?'Retour à la fiche':'Fermer'}</button>${M.vid?'':docBtns(M.dpid,true)}</div>`;setTimeout(fillDocs)}
   else if(M.mode==='plus'){title='Ajouter';const it=(a,ic,l,x='')=>`<button type="button" class="btn ghost plusit" data-act="${a}" ${x}><span aria-hidden="true">${ic}</span>${l}</button>`;
-    body=`<div class="pluslist">${it('addexc','＋','Passage exceptionnel (fait ou à prévoir) · '+fmtShort(S.date),`data-d="${S.date}"`)}${it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusnote','📝','Note rapide sur un patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${it('plustache','🗒','Note en vrac')}${it('majapp','🔄','Mettre à jour l\'appli'+`<small class="majv">Version ${window.__BUILD||'?'}${!M.latest?' · vérification…':M.latest==='?'?' · vérification impossible (pas de réseau)':M.latest===window.__BUILD?' · à jour ✓':' · nouvelle version : '+esc(M.latest)}</small>`)}</div>`}
+    body=`<div class="pluslist">${it('addexc','＋','Passage exceptionnel (fait ou à prévoir) · '+fmtShort(S.date),`data-d="${S.date}"`)}${RG.off.bil?'':it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusnote','📝','Note rapide sur un patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${RG.off.notes?'':it('plustache','🗒','Note en vrac')}${it('majapp','🔄','Mettre à jour l\'appli'+`<small class="majv">Version ${window.__BUILD||'?'}${!M.latest?' · vérification…':M.latest==='?'?' · vérification impossible (pas de réseau)':M.latest===window.__BUILD?' · à jour ✓':' · nouvelle version : '+esc(M.latest)}</small>`)}</div>`}
   else if(M.mode==='plusphoto'||M.mode==='plusnote'){const ph=M.mode==='plusphoto';title=ph?'Photo pour…':'Note pour…';const ps=patList();
     body=`<input type="search" id="plusq" class="patq" placeholder="🔍 Tapez le nom du patient" aria-label="Rechercher un patient" autocomplete="off" enterkeyhint="search"><div class="pluslist">${ps.map(([id,pp])=>`<button type="button" class="btn ghost plusit" data-act="${ph?'docs':'quicknote'}" data-pid="${id}">${esc(fullName(pp))}</button>`).join('')||'<span style="color:var(--muted)">Aucun patient.</span>'}</div>`}
   else if(M.mode==='archview'){if(!M.a)M.a=JSON.parse(JSON.stringify((S.archives||{})[M.d]||{}));const a=M.a,ed=S.canWrite;title='Journée du '+fmtLong(M.d)+' '+M.d.slice(0,4);
     const lab={vu:'Fait',absent:'Absent','non fait':'Pas fait'},cls={vu:'ok',absent:'warn','non fait':'bad'};
     body=`<small class="gpshint">Archivée le ${esc(new Date(a.cree||0).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}${a.modifie?' · modifiée le '+esc(new Date(a.modifie).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})):''}${ed?' · touchez un état pour le corriger':''}</small>
-    ${CRENEAUX.map(c=>{const it=(a.passages||[]).map((x,i)=>[x,i]).filter(([x])=>x.creneau===c);if(!it.length)return '';return `<div class="card"><h2>${c} · ${it.filter(([x])=>x.statut==='vu').length}/${it.length}</h2>${it.map(([x,i])=>`<div class="archrow">${ed?`<input type="time" class="archh" data-i="${i}" value="${esc(x.heure)}" step="900" aria-label="Heure">`:`<span>${esc(x.heure)}</span>`}<b>${esc(x.patient)}</b><small>${esc(x.tournee)} · ${esc((x.soins||[]).join(' + '))}${x.exc?' · exceptionnel':''}</small>${ed?`<button type="button" class="status ${cls[x.statut]}" data-act="archst" data-i="${i}">${lab[x.statut]}</button>`:`<span class="status ${cls[x.statut]}">${lab[x.statut]}</span>`}</div>`).join('')}</div>`}).join('')}
+    ${CRENEAUX.map(c=>{const it=(a.passages||[]).map((x,i)=>[x,i]).filter(([x])=>x.creneau===c);if(!it.length)return '';return `<div class="card"><h2>${c} · ${it.filter(([x])=>x.statut==='vu').length}/${it.length}</h2>${it.map(([x,i])=>`<div class="archrow">${ed?`<input type="time" class="archh" data-i="${i}" value="${esc(x.heure)}" step="900" aria-label="Heure">`:`<span>${esc(x.heure)}</span>`}<b>${esc(x.patient)}</b><small>${te(x.tournee)} · ${esc((x.soins||[]).join(' + '))}${x.exc?' · exceptionnel':''}</small>${ed?`<button type="button" class="status ${cls[x.statut]}" data-act="archst" data-i="${i}">${lab[x.statut]}</button>`:`<span class="status ${cls[x.statut]}">${lab[x.statut]}</span>`}</div>`).join('')}</div>`}).join('')}
     ${(a.bilans||[]).length?`<div class="card"><h2>Bilans</h2>${a.bilans.map((b,i)=>`<div class="archrow"><span>${esc(b.heure)}</span><b>${esc(b.patient)}</b><small>${esc(b.analyses)}</small>${ed?`<button type="button" class="status ${b.fait?'ok':'bad'}" data-act="archbil" data-i="${i}">${b.fait?'Fait':'Pas fait'}</button>`:`<span class="status ${b.fait?'ok':'bad'}">${b.fait?'Fait':'Pas fait'}</span>`}</div>`).join('')}</div>`:''}
     ${ed?`<div class="card"><label class="field"><span>Remplaçante (prénom, vide si aucune)</span><input type="text" id="ar_rempl" value="${esc(a.rempl&&a.rempl!=='oui'?a.rempl:a.rempl==='oui'?'':'')}" placeholder="${a.rempl==='oui'?'Remplaçante (prénom non indiqué)':'Aucune'}" autocomplete="off" autocapitalize="words"></label><label class="field"><span>Transmission</span><textarea id="ar_trans" rows="3">${esc(a.transmission||'')}</textarea></label></div>`
       :`${a.transmission?`<div class="card"><h2>Transmission</h2><p style="white-space:pre-line;margin:0">${esc(a.transmission)}</p></div>`:''}`}
     <div class="formbtns" style="justify-content:space-between">${ed?`<button type="button" class="btn ghost" style="color:var(--bad)" data-act="archdel" data-d="${M.d}">Supprimer l'archive</button>`:'<span></span>'}<span style="display:flex;gap:8px"><button type="button" class="btn ghost" data-act="close">${ed?'Annuler':'Fermer'}</button>${ed?'<button type="button" class="btn" data-act="archsave">Enregistrer les modifications</button>':''}</span></div>`}
-  else if(M.mode==='resetchoice'){title='Remettre les horaires en quarts d\'heure';
-    body=`<span>Les passages gardent l'ordre actuel et repartent du début de chaque créneau, de quart d'heure en quart d'heure. Les heures changées à la main sont effacées.</span>
+  else if(M.mode==='resetchoice'){title='Remettre les horaires '+pasLbl();
+    body=`<span>Les passages gardent l'ordre actuel et repartent du début de chaque créneau, ${pasLbl()}. Les heures changées à la main sont effacées.</span>
     <div class="pluslist"><button type="button" class="btn ghost plusit" data-act="resetday"><span aria-hidden="true">📅</span>Seulement pour ce jour (${esc(fmtLong(S.date))})</button><button type="button" class="btn ghost plusit" data-act="resetall"><span aria-hidden="true">🔁</span>Pour tous les jours</button></div>
     <div class="formbtns"><button type="button" class="btn ghost" data-act="close">Annuler</button></div>`}
   else if(M.mode==='rotmenu'){title='ROT';const it=(a,ic,l)=>`<button type="button" class="btn ghost plusit" data-act="${a}"><span aria-hidden="true">${ic}</span>${l}</button>`;
-    body=`<div class="pluslist">${it('rotview','🔄',(S.rot?'Masquer':'Voir')+' la rotation des semaines')}${it('rotcfg','🗓️','Ma rotation (jours travaillés)')}${it('remplcal','📅','Jours de remplacement')}${it('rotcal','🔁','Changer un jour (échange, absence…)')}</div>`}
+    body=`<div class="pluslist">${it('rotview','🔄',(S.rot?'Masquer':'Voir')+' la rotation des semaines')}${it('rotcfg','🗓️','Ma rotation (jours travaillés)')}${RG.off.rempl?'':it('remplcal','📅','Jours de remplacement')}${it('rotcal','🔁','Changer un jour (échange, absence…)')}</div>`}
+  else if(M.mode==='reglages'){title='Réglages';body=rgForm()}
   else if(M.mode==='absence'){title='Absence · '+fullName(S.patients[M.apid]);body=formAbs()}
   else if(M.mode==='rotcfg'){title='Ma rotation';body=rotList()}
   else if(M.mode==='rotedit'){title=M.isNew?'Nouvelle rotation':'Modifier la rotation';body=rotForm(M.r)}
@@ -1579,8 +1639,8 @@ function drawModal(){
   else if(M.mode==='rotcal'){title='Changer un jour';const m0=M.month,y=+m0.slice(0,4),mo=+m0.slice(5,7)-1,first=new Date(y,mo,1),nd=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7;
     let g=JOURS.map(j=>`<span class="rch">${j}</span>`).join('')+'<span></span>'.repeat(off);
     for(let i=1;i<=nd;i++){const d=m0.slice(0,8)+String(i).padStart(2,'0'),o=((S.dayR||{})[d]||{}).rot,rt=rotDay(d);
-      g+=`<button type="button" class="rcd ${rt==='Plaine'?'rpl':rt==='Montagne'?'rmo':'roff'} ${o?'ovr':''} ${d===today()?'tod':''}" data-act="rotset" data-d="${d}"><b>${i}</b><small>${rt?(rt==='Plaine'?'Plaine':'Mont.'):'Repos'}</small>${o?'<i class="rovr">'+esc(S.dayR[d].motif||'modifié')+'</i>':''}</button>`}
-    const tl=[['Plaine','Plaine'],['Montagne','Montagne'],['off','Repos / absente'],['reset','Comme prévu']];
+      g+=`<button type="button" class="rcd ${rt==='Plaine'?'rpl':rt==='Montagne'?'rmo':'roff'} ${o?'ovr':''} ${d===today()?'tod':''}" data-act="rotset" data-d="${d}"><b>${i}</b><small>${rt?tab4(rt):'Repos'}</small>${o?'<i class="rovr">'+esc(S.dayR[d].motif||'modifié')+'</i>':''}</button>`}
+    const tl=[['Plaine',te('Plaine')],['Montagne',te('Montagne')],['off','Repos / absente'],['reset','Comme prévu']];
     body=`<div class="seg rottools" role="group">${tl.map(([k,l])=>`<button type="button" data-act="rottool" data-k="${k}" aria-pressed="${M.tool===k}">${l}</button>`).join('')}</div>
     <label class="field"><span>Collègue ou motif (pour les jours touchés ensuite)</span><input type="text" id="ro_mo" value="${esc(M.mo||'')}" maxlength="40" placeholder="Ex. Jour de Julie, échange, formation…" autocomplete="off" autocapitalize="sentences"></label>
     <div class="rcnav"><button type="button" class="iconbtn" data-act="rotm" data-n="-1" aria-label="Mois précédent">${ICON.prev}</button><b>${first.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</b><button type="button" class="iconbtn" data-act="rotm" data-n="1" aria-label="Mois suivant">${ICON.next}</button></div>
@@ -1589,7 +1649,7 @@ function drawModal(){
   else if(M.mode==='remplcal'){title='Jours de remplacement';const m0=M.month,y=+m0.slice(0,4),mo=+m0.slice(5,7)-1,first=new Date(y,mo,1),nd=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7;
     let g=JOURS.map(j=>`<span class="rch">${j}</span>`).join('')+'<span></span>'.repeat(off);
     for(let i=1;i<=nd;i++){const d=m0.slice(0,8)+String(i).padStart(2,'0'),rp=(S.dayR||{})[d],on=!!(rp&&rp.on),rt=rotDay(d);
-      g+=`<button type="button" class="rcd ${on?'on':''} ${d===today()?'tod':''}" data-act="rempltog" data-d="${d}" aria-pressed="${on}"><b>${i}</b><small>${on?esc(rp.prenom||'Rempl.'):rt?(rt==='Plaine'?'Plaine':'Mont.'):''}</small></button>`}
+      g+=`<button type="button" class="rcd ${on?'on':''} ${d===today()?'tod':''}" data-act="rempltog" data-d="${d}" aria-pressed="${on}"><b>${i}</b><small>${on?esc(rp.prenom||'Rempl.'):rt?tab4(rt):''}</small></button>`}
     body=`<div class="rcnav"><button type="button" class="iconbtn" data-act="remplm" data-n="-1" aria-label="Mois précédent">${ICON.prev}</button><b>${first.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</b><button type="button" class="iconbtn" data-act="remplm" data-n="1" aria-label="Mois suivant">${ICON.next}</button></div>
     <label class="field"><span>Prénom de la remplaçante (pour les jours ajoutés)</span><input type="text" id="rc_pn" value="${esc(M.pn||'')}" placeholder="Ex. Julie" autocomplete="off" autocapitalize="words"></label>
     <div class="rcgrid">${g}</div><small class="gpshint">Touchez un jour pour l'ajouter ou le retirer. Les jours en rose sont faits par la remplaçante.</small>
@@ -1602,7 +1662,7 @@ function drawModal(){
   document.getElementById('modal').innerHTML=`<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="head"><h2>${esc(title)}</h2><button class="iconbtn" data-act="close" aria-label="Fermer">${ICON.close}</button></div>${body}</div></div>`;
   const f=document.querySelector(M.mode==='exc'?'#modal [data-act=pickpat]':'#modal input, #modal select');
-  if(M.mode!=='view'&&M.mode!=='export'&&M.mode!=='docs'&&!['remplcal','rotcal','rotcfg','rotedit','absence'].includes(M.mode)&&M.mode!=='archview'&&!(M.mode==='editp'&&BIG.matches)&&f) f.focus(); /* calendrier : pas de clavier tant qu'on ne touche pas la case du prénom */ else document.querySelector('#modal [data-act=close]').focus();
+  if(M.mode!=='view'&&M.mode!=='export'&&M.mode!=='docs'&&!['remplcal','rotcal','rotcfg','rotedit','absence','reglages'].includes(M.mode)&&M.mode!=='archview'&&!(M.mode==='editp'&&BIG.matches)&&f) f.focus(); /* calendrier : pas de clavier tant qu'on ne touche pas la case du prénom */ else document.querySelector('#modal [data-act=close]').focus();
 }
 function viewPatient(id,p){
   const ex=Object.entries(S.soins).filter(([,s])=>s.patientId===id&&s.exceptionnel).sort((a,b)=>String(b[1].date).localeCompare(a[1].date));
@@ -1610,7 +1670,7 @@ function viewPatient(id,p){
   const bl=Object.entries(S.bilans).filter(([,b])=>b.patientId===id).sort((a,b)=>String(b[1].date).localeCompare(a[1].date));
   const addr=[p.adresse,p.commune].filter(Boolean).join(', ');
   const big=BIG.matches;
-  let h=(big&&S.canWrite?'<div><button class="btn ghost" data-act="editp">Modifier la fiche</button></div>':'')+`<div style="display:flex;gap:6px;flex-wrap:wrap">${p.tournee?`<span class="tag ${tclass(p.tournee)}">Tournée ${esc(p.tournee)}</span>`:''}${Object.entries(p.tparC||{}).map(([c,t])=>`<span class="tag ${tclass(t)}">${esc(c)} : ${esc(t)}</span>`).join('')}</div>
+  let h=(big&&S.canWrite?'<div><button class="btn ghost" data-act="editp">Modifier la fiche</button></div>':'')+`<div style="display:flex;gap:6px;flex-wrap:wrap">${p.tournee?`<span class="tag ${tclass(p.tournee)}">Tournée ${te(p.tournee)}</span>`:''}${Object.entries(p.tparC||{}).map(([c,t])=>`<span class="tag ${tclass(t)}">${esc(c)} : ${te(t)}</span>`).join('')}</div>
   <dl class="info">
     <dt>Adresse</dt><dd>${esc(addr)||'—'}${mapsUrl(p)?` · <a href="${esc(mapsUrl(p))}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Y aller</a>`:''}</dd>
     <dt>Plus code</dt><dd>${p.gps?`<span class="tel" style="color:var(--ink)">${esc(p.gps)}</span>`:'—'}</dd>
@@ -1668,9 +1728,9 @@ function formPatient(p){
     <div class="grid2">${fld('f_tel','Téléphone',p.tel,'tel','autocomplete="off"')}${fld('f_fixe','Téléphone fixe',p.fixe,'tel','autocomplete="off"')}</div>
     ${fld('f_acces','Accès / digicode',p.acces,'text','autocomplete="off"')}
     <div class="grid2">${fld('f_medecin','Médecin',p.medecin,'text','autocomplete="off"')}
-    <label class="field"><span>Tournée</span><select id="f_tournee" name="f_tournee">${['Plaine','Montagne'].map(t=>`<option ${p.tournee===t?'selected':''}>${t}</option>`).join('')}</select></label></div>
+    <label class="field"><span>Tournée</span><select id="f_tournee" name="f_tournee">${['Plaine','Montagne'].map(t=>`<option value="${t}" ${p.tournee===t?'selected':''}>${te(t)}</option>`).join('')}</select></label></div>
     ${(()=>{const cs=CRENEAUX.filter(c=>M.pid&&Object.values(S.soins).some(x=>x.patientId===M.pid&&!x.exceptionnel&&creneauxOf(x).includes(c)));if(cs.length<2)return '';const tp=p.tparC||{};
-      return `<div class="field"><span>Tournée par passage <small style="font-weight:400;color:var(--muted)">(si un passage se fait dans l'autre tournée)</small></span><div class="grid2">${cs.map(c=>`<label class="field"><span>${c}</span><select id="f_tp_${c}"><option value="">Comme la tournée</option>${['Plaine','Montagne'].map(t=>`<option ${tp[c]===t?'selected':''}>${t}</option>`).join('')}</select></label>`).join('')}</div></div>`})()}
+      return `<div class="field"><span>Tournée par passage <small style="font-weight:400;color:var(--muted)">(si un passage se fait dans l'autre tournée)</small></span><div class="grid2">${cs.map(c=>`<label class="field"><span>${c}</span><select id="f_tp_${c}"><option value="">Comme la tournée</option>${['Plaine','Montagne'].map(t=>`<option value="${t}" ${tp[c]===t?'selected':''}>${te(t)}</option>`).join('')}</select></label>`).join('')}</div></div>`})()}
     ${fld('f_alerte','⚠ Alerte importante (visible sans ouvrir la carte)',p.alerte,'text','maxlength="80" autocomplete="off" placeholder="Ex. Allergie au latex, chien méchant"')}
     <label class="field"><span>Remarques</span><textarea id="f_remarques" name="f_remarques">${esc(p.remarques||'')}</textarea></label>
     ${M.pid?(()=>{const ss=Object.entries(S.soins).filter(([,x])=>x.patientId===M.pid&&!x.exceptionnel);
@@ -1753,7 +1813,7 @@ async function saveExc(){
 function afterExc(date,pid,msg){
   const p=S.patients[pid]||{};
   if(S.tab==='semaine'){S.week=monday(date);if(LAND.matches){ensureRange(S.week);S.rollTo=S.week}} else if(S.tab==='jour') setDate(date);
-  if(S.tournee!=='Toutes'&&p.tournee&&p.tournee!==S.tournee){S.tournee='Toutes';store.set('tournee','Toutes');msg+=' · filtre Plaine/Montagne retiré'}
+  if(S.tournee!=='Toutes'&&p.tournee&&p.tournee!==S.tournee){S.tournee='Toutes';store.set('tournee','Toutes');msg+=' · filtre de tournée retiré'}
   S.flash=date;render();toast(msg);
   setTimeout(()=>{S.flash=null;render()},2500);
 }
@@ -1785,7 +1845,7 @@ function archDay(d){
   let nbBil=0;
   (a.bilans||[]).filter(b=>b.fait).forEach(b=>{nbBil++;const t='+ Bilan sanguin'+(b.analyses?' ('+b.analyses+')':'');let r=byName.get(b.patient);
     if(!r){/* bilan chez un patient sans passage ce jour : c'est un passage à part entière */
-      const h=+(String(b.heure||'').split(':')[0])||8,c=h<11?'Matin':h<15?'Midi':'Soir';r=row('bil:'+b.patient,b.patient||'','',true);r.n[c]++;r.ne++;byName.set(b.patient,r)}
+      const c=crOfH(b.heure);r=row('bil:'+b.patient,b.patient||'','',true);r.n[c]++;r.ne++;byName.set(b.patient,r)}
     r.obs.push(t)});
   const rs=[...P.values()],tours=[...new Set(rs.map(r=>r.tour).filter(Boolean))];
   const nb=r=>CR.reduce((s,c)=>s+r.n[c],0),cell=k=>k?'X'+(k>1?' x'+k:''):'';
@@ -1793,7 +1853,7 @@ function archDay(d){
   const hab=rs.filter(r=>!r.exc),exc=rs.filter(r=>r.exc);
   const rows=hab.map(line).concat(exc.length?[['— Passages exceptionnels —','','','','','']]:[],exc.map(line));
   const rp=a.rempl?(a.rempl==='oui'?'(prénom non indiqué)':a.rempl):'';
-  return {d,rows,rp,tour:tours.length?tours.join(' + '):'',patients:rs.length,passages:rs.reduce((s,r)=>s+nb(r),0),exc:rs.reduce((s,r)=>s+r.ne,0),bilans:nbBil};
+  return {d,rows,rp,tour:tours.map(tn).join(' + '),patients:rs.length,passages:rs.reduce((s,r)=>s+nb(r),0),exc:rs.reduce((s,r)=>s+r.ne,0),bilans:nbBil};
 }
 function buildWorkbook(dates){
   /* seuls les passages cochés « vu » et les bilans faits sont exportés ; une feuille par jour puis un récapitulatif */
@@ -1858,7 +1918,7 @@ async function sendExport(){
 }
 function formBilan(){
   const d0=M.date||S.date;
-  const bh=(M.bdraft||{}).heure||'';let hopts='<option value="">— Sans heure —</option>';for(let m=6*60;m<=20*60;m+=15){const h=fromMin(m);hopts+=`<option ${h===bh?'selected':''}>${h}</option>`}
+  const bh=(M.bdraft||{}).heure||'';let hopts='<option value="">— Sans heure —</option>';for(let m=Math.min(360,toMin(BASE.Matin));m<=Math.max(1200,toMin(FIN.Soir));m+=15){const h=fromMin(m);hopts+=`<option ${h===bh?'selected':''}>${h}</option>`}
   if(bh&&!hopts.includes('>'+bh+'<'))hopts+=`<option selected>${esc(bh)}</option>`;
   const eb=M.bid&&S.bilans[M.bid],lk=eb&&bilLinked(M.bid);
   return `<form class="f" data-form="bilan"><div class="grid2">${fld('f_bdate','Date du bilan',d0,'date','required')}<label class="field"><span>Heure</span><select id="f_bheure">${hopts}</select></label></div>
@@ -1909,7 +1969,7 @@ function recompute(){
   OUT.forEach(op=>applyOp(v,op));
   const bil={};Object.entries(v.bilans).forEach(([k,b])=>{if(b&&v.patients[b.patientId])bil[k]=b});
   S.patients=v.patients;S.soins=v.soins;S.bilans=bil;S.taches=v.taches;S.typesoins=v.typesoins;S.archives=v.archives;S.config=v.config||{};
-  const rs=JSON.stringify(S.config.rots||[]);if(rs!==ROTSRC){ROTSRC=rs;ROTC={}}
+  rgLoad();const rs=JSON.stringify(S.config.rots||[]);if(rs!==ROTSRC){ROTSRC=rs;ROTC={}}
   S.days=v.days;S.vus=v.days[S.date]||{};S.dayH=v.dayH;S.dayT=v.dayT||{};S.dayR=v.dayR||{};
 }
 function w(ops){
@@ -2114,7 +2174,7 @@ document.addEventListener('click',e=>{
     case 'tourneeno': S.switchT=null;render();break;
     case 'tourneeyes': {const pid=el.dataset.pid,to=el.dataset.to,c=el.dataset.c||null;S.switchT=null;
       if(S.tournee!=='Toutes'&&S.tournee!==to){S.open=null}
-      w(tourOps(pid,S.date,to,c)).then(ok=>{if(ok)toast(fullName(S.patients[pid])+' : '+to+(c?' ('+c.toLowerCase()+')':' (toute la journée)')+' le '+fmtShort(S.date))});render();break;}
+      w(tourOps(pid,S.date,to,c)).then(ok=>{if(ok)toast(fullName(S.patients[pid])+' : '+tn(to)+(c?' ('+c.toLowerCase()+')':' (toute la journée)')+' le '+fmtShort(S.date))});render();break;}
     case 'goalerts': S.tab='patients';store.set('tab','patients');render();window.scrollTo(0,0);break;
     case 'cleartaches': w(Object.entries(S.taches).filter(([,t])=>t.fait).map(([k])=>({t:'del',path:'taches/'+k})));break;
     case 'reset': S.confirmReset=true;render();break;
@@ -2145,6 +2205,8 @@ document.addEventListener('click',e=>{
       if(on&&a)data.abs=p.abs.filter(x=>x!==a).concat(a.du<today()?Object.assign({},a,{au:today()}):[]); /* l'absence s'arrête : réactivé, il revient dans la tournée */
       w([{t:'update',path:'patients/'+M.pid,data}]).then(ok=>{if(ok){toast(on?fullName(p)+' : inactif, retiré de la tournée':fullName(p)+' : réactivé, de retour dans la tournée');drawModal()}});break;}
     case 'patexp': patExport();break;
+    case 'reglages': openModal({pid:null,mode:'reglages'});break;
+    case 'rgreset': askConfirm('Remettre tous les réglages d\'origine ? Les patients et les journées ne changent pas.',()=>rgWrite({},'Réglages d\'origine remis'),'Remettre');break;
     case 'locpick': locPick();break;
     case 'locnow': locSave(true).then(ok=>toast(ok?'Copie enregistrée dans « '+LOC.h.name+' »':'La copie n\'a pas pu être écrite.'));break;
     case 'bkp': bkpOpen();break;
@@ -2280,7 +2342,7 @@ document.addEventListener('input',e=>{
   if(e.target.id==='plusq'){document.querySelectorAll('#modal .plusit').forEach(b=>b.hidden=!nameMatch(b.textContent,e.target.value));return}
   if(e.target.id==='pk_q'&&PK){PK.q=e.target.value;const l=document.querySelector('#picker .pklist');if(l)l.innerHTML=pkListHtml();return}
   if(/^f_xh_/.test(e.target.id)&&e.target.value){const sel=document.getElementById('f_xcreneau');
-    if(sel&&!sel.value.includes('+')){const h=e.target.value,c2=h<'11:30'?'Matin':h<'15:00'?'Midi':'Soir';
+    if(sel&&!sel.value.includes('+')){const h=e.target.value,c2=h<'11:30'&&h<BASE.Midi?'Matin':h<BASE.Soir?'Midi':'Soir';
       if(c2!==sel.value){sel.value=c2;const box=document.getElementById('f_xheures');box.innerHTML=xheuresFields([c2],{[c2]:h})}}}
 if(e.target.id==='psearch'){S.search=e.target.value;render()}
   if(e.target.id==='f_email'&&M){M.email=e.target.value}
@@ -2291,6 +2353,7 @@ if(e.target.id==='psearch'){S.search=e.target.value;render()}
 document.addEventListener('submit',e=>{
   e.preventDefault();
   const f=e.target.dataset.form;
+  if(f==='reglages'){rgSave();return}
   if(f==='newtype'){pickAdd();return}
   if(f==='typeform'){const n=(val('t_nom')||'').replace(/\s+/g,' ').trim(),er=document.getElementById('ferr');
     if(!n){er.textContent='Tapez le nom du soin.';er.hidden=false;return}
@@ -2404,8 +2467,8 @@ function dgEnd(e){
   const xs=grp.map(a=>vm[a.dataset.vid]).filter(Boolean);
   if(!xs.length){render();return}
   pickScope('Nouvel ordre de passage',
-    ()=>w(xs.map((x,i)=>({t:'heure',date:d,id:x.id,val:fromMin(toMin(base)+15*i)}))).then(ok=>{if(ok)toast('Ordre modifié pour le '+fmtShort(d)+' seulement')}),
-    ()=>{const ops=[],acc={};xs.forEach((x,i)=>{soinHourOps(x,c,fromMin(toMin(base)+15*i),null,acc);ops.push(...clearDayH(x.id))});ops.unshift(...accOps(acc));
+    ()=>w(xs.map((x,i)=>({t:'heure',date:d,id:x.id,val:fromMin(toMin(base)+RG.pas*i)}))).then(ok=>{if(ok)toast('Ordre modifié pour le '+fmtShort(d)+' seulement')}),
+    ()=>{const ops=[],acc={};xs.forEach((x,i)=>{soinHourOps(x,c,fromMin(toMin(base)+RG.pas*i),null,acc);ops.push(...clearDayH(x.id))});ops.unshift(...accOps(acc));
       w(ops).then(ok=>{if(ok)toast('Ordre modifié pour tous les jours')})});
 }
 document.addEventListener('pointerup',dgEnd);

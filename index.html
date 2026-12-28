@@ -454,7 +454,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="28/12 18:26"</script>
+<script>window.__BUILD="28/12 18:52"</script>
 <script src="runtime.js?v=28121437"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -511,7 +511,7 @@ function drawPicker(focus){
   const f=focus&&document.getElementById(focus); if(f){f.focus();try{f.setSelectionRange(f.value.length,f.value.length)}catch(_){}}
 }
 function pickSet(v){
-  const inp=document.getElementById(PK.id),btn=document.querySelector(`[data-act=pick][data-for="${PK.id}"]`);
+  const inp=document.getElementById(PK.id),btn=document.querySelector(`#modal [data-for="${PK.id}"]`);
   if(inp) inp.value=v;
   if(PK.pat){if(btn){btn.textContent=patLabel(v);btn.classList.toggle('empty',!S.patients[v])}closePicker();if(inp)inp.dispatchEvent(new Event('change',{bubbles:true}));return}
   if(btn){btn.textContent=v||(PK.req?'Choisir un soin…':'— Aucun autre soin —');btn.classList.toggle('empty',!v)}

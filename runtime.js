@@ -220,11 +220,14 @@
         [...(np ? [['Tout effacer, puis importer', 'danger', sure]] : []), ['Garder et ajouter le fichier', 'ghost', () => end('add')], cancel]);
     });
   }
+  /* fichier d'avant la rotation vide par défaut : l'appli lui remettra la rotation d'Annabelle */
+  const oldRot = (o, data) => { const c = o['config/app']; if(c && data.patients && !((data.config || {}).app || {}).rot0) delete c.rot0; };
   /* en cas d'échec, les anciennes données sont remises : jamais d'appareil à moitié vidé */
   async function replaceAll(data, docs){
     const old = DATA, next = {};
     for(const c of Object.keys(data)) for(const [id, d] of Object.entries(data[c] || {})) next[c + '/' + id] = clone(d);
     if(!data.config && old['config/app']) next['config/app'] = clone(old['config/app']); /* fichier sans rotation : garder celle de l'appareil */
+    oldRot(next, data);
     clearTimeout(saveT);
     try { localStorage.setItem(KEY, JSON.stringify(next)); DATA = next; await window.DOCS_REPLACE(docs); }
     catch(e){ DATA = old; persist(); toastMsg('Import impossible : mémoire insuffisante. Rien n\'a été effacé.'); return; }
@@ -239,6 +242,7 @@
       if(mode === 'replace'){ await replaceAll(data, j.docs || []); return; }
       let n = 0;
       for(const c of Object.keys(data)){ for(const [id, d] of Object.entries(data[c] || {})){ DATA[c + '/' + id] = clone(d); n++; } }
+      oldRot(DATA, data);
       const ph = (j.docs || []).length;
       if(ph && window.DOCS_PUT) await window.DOCS_PUT(j.docs);
       persist(); notify();

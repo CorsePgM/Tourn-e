@@ -250,6 +250,8 @@ body[data-tab="semaine"] .datebar .d label{text-transform:none}
 .plist{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .prow{display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;width:100%}
 .prow:last-child{border-bottom:0}
+.ptri{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}.ptri>span{color:var(--muted);font-size:.85rem;font-weight:700}
+.ptit{margin:6px 0 0;font-size:.85rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .prow .i{flex:1;min-width:0}
 .prow .i b{display:block}
 .prow .i small{color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -462,7 +464,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="28/12 23:35"</script>
+<script>window.__BUILD="28/12 23:52"</script>
 <script src="runtime.js?v=1798497324"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -568,7 +570,7 @@ const S={moment:new Date().getHours()<14?'matin':'soir',tab:'jour',date:today(),
 const store={get(k){try{return localStorage.getItem('ti.'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('ti.'+k,v)}catch(e){}}};
 ['tournee','vuFilter'].forEach(k=>{const v=store.get(k);if(v)S[k]=v});
 S.tab='jour';
-S.rot=store.get('rot')==='1';
+S.rot=store.get('rot')==='1';S.ptri=store.get('ptri')||'nom';
 const ZOOMS=[7,5,3,2],ZMIN=2,ZMAX=7;S.zoom=+store.get('zoom')||7;if(!(S.zoom>=ZMIN&&S.zoom<=ZMAX))S.zoom=7;
 S.fs7=+store.get('fs7')||11;
 
@@ -1569,6 +1571,9 @@ function vAdmin(){
     <small class="gpshint">Sauvegarde complète : le fichier, compressé, contient tout ce qu'il y a dans l'appli. Fiches patients, soins et ordonnances, bilans, photos, journées archivées, coches, transmissions, remplacements, jours changés, rotation et notes en vrac. Sur une nouvelle tablette : installez l'appli puis « Importer un fichier ».${patLast()?' Dernière sauvegarde : '+fmtShort(patLast())+'.':''}</small><div class="plist admpl">${ps.map(([id,p])=>`<div class="prow" role="button" tabindex="0" style="cursor:pointer" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span><span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap">${dboxes(id)}<span data-dbox="${esc(id)}"></span></span></div>`).join('')}</div></section>`;
 }
 function vPatients(){return vPatients0()+(window.pwaTools&&!BIG.matches?PIN.get()?'<section class="card"><h2>Sauvegarde</h2><span>Elle est dans l\'onglet Admin : tournez la tablette à l\'horizontale.</span></section>':pwaTools():'')} /* tablette : la sauvegarde est dans Admin */
+const PTRI=[['nom','Nom'],['actif','Actifs'],['absent','Absents'],['inactif','Inactifs'],['date','Date d\'ajout']];
+/* le plus récent d'abord. La date n'est enregistrée que depuis fin 2026 : avant, le numéro de fiche (P01, P02…) donne l'ordre */
+const parAjout=([a,p],[b,q])=>String(q.cree||'').localeCompare(String(p.cree||''))||(+(/^P(\d+)$/.exec(b)||[])[1]||0)-(+(/^P(\d+)$/.exec(a)||[])[1]||0);
 function vPatients0(){
   if(!ready()) return loading();
   const al=alertes();
@@ -1576,17 +1581,24 @@ function vPatients0(){
   if(al.length) h+=`<section class="banner" id="alerts"><h3>Ordonnances à renouveler / expirées</h3>${al.map(a=>`<button class="prow" style="padding:6px 0;border:0" data-act="openpatient" data-id="${esc(a.s.patientId)}"><span class="i"><b>${esc(fullName(a.p))}</b><small>${esc((a.s.soins||[]).filter(Boolean).join(' + '))} · fin ${esc(fmtShort(a.s.fin))}</small></span><span class="status ${a.o.k}">${esc(a.o.label)}</span></button>`).join('')}</section>`;
   h+=`<div class="toolbar"><input type="text" id="psearch" placeholder="Rechercher un patient" aria-label="Rechercher un patient" value="${esc(S.search)}" autocomplete="off">${S.canWrite?'<button class="btn" data-act="newpatient">+ Patient</button>':''}</div>`;
   h+=tourneeSeg('pfilter',S.pfilter);
+  const etat=p=>p.inactif?'inactif':absOf(p,today())?'absent':'actif',tri=PTRI.some(x=>x[0]===S.ptri)?S.ptri:'nom';
   const q=S.search.trim().toLowerCase();
   const ps=Object.entries(S.patients).filter(([,p])=>(S.pfilter==='Toutes'||p.tournee===S.pfilter)&&(!q||(fullName(p)+' '+(p.commune||'')).toLowerCase().includes(q)))
-    .sort((a,b)=>fullName(a[1]).localeCompare(fullName(b[1])));
+    .sort((a,b)=>(tri==='date'?parAjout(a,b):0)||fullName(a[1]).localeCompare(fullName(b[1])));
+  const nb={actif:0,absent:0,inactif:0};ps.forEach(([,p])=>nb[etat(p)]++);
+  h+=`<div class="ptri"><span>Trier par</span>${seg('ptri',PTRI.map(([k,l])=>[k,l+(k in nb?` <b class="cnt">${nb[k]}</b>`:'')]),tri)}</div>`;
   if(!Object.keys(S.patients).length) return h+`<div class="empty"><b>Aucun patient pour l'instant</b><span>Commencez par ajouter un patient, puis ses soins et les jours de passage.</span></div>`;
   if(!ps.length) return h+`<div class="empty"><b>Aucun patient trouvé</b></div>`;
   const rank={bad:0,warn:1,ok:2,none:3};
-  h+=`<div class="plist">${ps.map(([id,p])=>{
+  const ligne=([id,p])=>{
     const ss=Object.values(S.soins).filter(s=>s.patientId===id);
     const worst=ss.map(ordo).sort((a,b)=>rank[a.k]-rank[b.k])[0];
     const tag=BIG.matches?'div':'button';
-    return `<${tag} class="prow ${p.inactif&&BIG.matches?'inact':''}" data-act="openpatient" data-id="${esc(id)}"${BIG.matches?' role="button" tabindex="0" style="cursor:pointer"':''}><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}${p.inactif&&BIG.matches?' <span class="status none">Inactif</span>':''}${absOf(p,today())?' <span class="status warn">Absent</span>':''}</b><small>${esc(p.commune||'')}${ss.length?' · '+ss.length+' soin'+(ss.length>1?'s':''):' · aucun soin'}</small></span>${BIG.matches?`<span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap">${dboxes(id)}<span data-dbox="${esc(id)}"></span></span>`:''}${worst?`<span class="status ${worst.k}">${esc(worst.k==='ok'?'En cours':worst.k==='none'?worst.label:worst.label.split(' ·')[0])}</span>`:''}</${tag}>`;}).join('')}</div>`;
+    return `<${tag} class="prow ${p.inactif&&BIG.matches?'inact':''}" data-act="openpatient" data-id="${esc(id)}"${BIG.matches?' role="button" tabindex="0" style="cursor:pointer"':''}><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}${p.inactif?' <span class="status none">Inactif</span>':''}${etat(p)==='absent'?' <span class="status warn">Absent</span>':''}</b><small>${tri==='date'?(p.cree?'Ajouté le '+fmtShort(p.cree.slice(0,10)):'Date d\'ajout non connue')+' · ':''}${p.commune?esc(p.commune)+' · ':''}${ss.length?ss.length+' soin'+(ss.length>1?'s':''):'aucun soin'}</small></span>${BIG.matches?`<span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap">${dboxes(id)}<span data-dbox="${esc(id)}"></span></span>`:''}${worst?`<span class="status ${worst.k}">${esc(worst.k==='ok'?'En cours':worst.k==='none'?worst.label:worst.label.split(' ·')[0])}</span>`:''}</${tag}>`;};
+  /* tri par état : le groupe choisi d'abord, les autres restent visibles dessous */
+  const NOMS={actif:'Actifs',absent:'Absents',inactif:'Inactifs'};
+  if(tri in nb) [tri,...Object.keys(nb).filter(k=>k!==tri)].forEach(k=>{const l=ps.filter(([,p])=>etat(p)===k);if(l.length||k===tri)h+=`<h2 class="ptit">${NOMS[k]} · ${l.length}</h2>${l.length?`<div class="plist">${l.map(ligne).join('')}</div>`:'<span style="color:var(--muted)">Aucun.</span>'}`});
+  else h+=`<div class="plist">${ps.map(ligne).join('')}</div>`;
   if(!BIG.matches) h+=cvMutCard(ps); /* tablette : Doc / CV / Mut. sont directement sur chaque ligne patient */
   return h;
 }
@@ -2142,7 +2154,7 @@ async function savePatient(){
   const graw=val('f_gps'), gps=parseGps(graw);
   if(graw&&!gps){showErr('Le plus code n\'est pas reconnu. Collez celui copié dans Google Maps, par exemple MFXV+3X Bastia.');return}
   const obj={nom:nom.toUpperCase(),prenom:val('f_prenom'),naissance:val('f_naiss')||'',gps:gps||'',adresse:val('f_adresse'),commune:val('f_commune'),tel:val('f_tel'),fixe:val('f_fixe'),acces:val('f_acces'),medecin:val('f_medecin'),remarques:val('f_remarques'),alerte:val('f_alerte'),tournee:val('f_tournee')};
-  {const o=S.patients[id]||{};['inactif','abs'].forEach(k=>{if(o[k])obj[k]=o[k]})} /* pas dans le formulaire : à garder */
+  {const o=S.patients[id]||{};['inactif','abs','cree'].forEach(k=>{if(o[k])obj[k]=o[k]});if(!M.pid)obj.cree=iso(new Date())+new Date().toISOString().slice(10)} /* pas dans le formulaire : à garder */
   /* tournée retirée des réglages : si elle n'a pas été changée ici, la fiche garde la vraie, pour pouvoir y revenir */
   const vu=S.patients[id]||{},brut=SV.patients[id]||{},garde=(v,s,q)=>v===s&&q&&live(q)!==q?q:v;obj.tournee=garde(obj.tournee,vu.tournee,brut.tournee);
   const tp={};CRENEAUX.forEach(c=>{const s=(vu.tparC||{})[c],v=garde(document.getElementById('f_tp_'+c)?val('f_tp_'+c):s,s,(brut.tparC||{})[c]);if(v&&v!==obj.tournee)tp[c]=v});if(Object.keys(tp).length)obj.tparC=tp;

@@ -455,7 +455,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="28/12 14:37"</script>
+<script>window.__BUILD="28/12 18:04"</script>
 <script src="runtime.js?v=28121437"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -950,8 +950,8 @@ function vJour(){
     const mseg=seg('moment',[['matin','☀️ Matin + midi'],['soir','🌙 Soir']],part).replace('class="seg"','class="seg mseg"');
     const t=(h,w)=>h?`<div class="jt${w?' jw':''}">${h}</div>`:'';
     return `<div class="jbig"><div class="jmain"><div class="jmom">${mseg}</div><div class="jvu">${vseg}</div>${empty||(bs?'':`<div class="empty"><b>Aucun passage ${part==='soir'?'le soir':'le matin ni le midi'}</b></div>`)}<div class="jslots">${bs}</div></div>`+
-      `<aside class="jside">${t(tourneeSeg('tournee',S.tournee),1)}${t(ex,1)}${t(bilH,1)}${t(absH,1)}${t(rempl,1)}${((S.dayR||{})[S.date]||{}).on?'':t(trans,1)}${t(S.canWrite&&all.length?`<div class="exportcta"><button class="btn ghost archbtn" data-act="archive">🗄 ${S.archives&&S.archives[S.date]?'Archiver à nouveau':'Archiver la journée'}</button></div>`:'',1)}${t(copy,1)}${t(ta,1)}${t(hint,1)}</aside></div>`;}
-  return ex+ta+segs+bilH+absH+empty+slots+imp+hint+sum+trans+rempl+reset+exp+copy;
+      `<aside class="jside">${t(tourneeSeg('tournee',S.tournee),1)}${t(ex,1)}${t(bilH,1)}${t(rempl,1)}${((S.dayR||{})[S.date]||{}).on?'':t(trans,1)}${t(S.canWrite&&all.length?`<div class="exportcta"><button class="btn ghost archbtn" data-act="archive">🗄 ${S.archives&&S.archives[S.date]?'Archiver à nouveau':'Archiver la journée'}</button></div>`:'',1)}${t(copy,1)}${t(ta,1)}${t(absH,1)}${t(hint,1)}</aside></div>`;}
+  return ex+ta+absH+segs+bilH+empty+slots+imp+hint+sum+trans+rempl+reset+exp+copy;
 }
 /* liste pour la collègue : noms des patients, Montagne puis Plaine, chacun une seule fois ; les bilans à la fin */
 const TCPART={matin:['Matin','Midi'],soir:['Soir']};
@@ -1287,17 +1287,16 @@ function archiveData(d){
 }
 function archKeep(){if(!M||!M.a)return;document.querySelectorAll('#modal .archh').forEach(i=>{M.a.passages[+i.dataset.i].heure=i.value});
   const rp=document.getElementById('ar_rempl'),tr=document.getElementById('ar_trans');if(rp&&(rp.value.trim()||M.a.rempl!=='oui'))M.a.rempl=rp.value.trim();if(tr)M.a.transmission=tr.value}
-/* sauvegarde complète (réimportable) et rappel d'envoi chaque fin de mois */
-const monthKey=d=>d.slice(0,7);
-function patDue(){const t=today(),last=addDays(t,1).slice(8)==='01',done=store.get('patexp')||'',cur=monthKey(t),prev=monthKey(addDays(cur+'-01',-1));
-  return (last&&done<cur)||(!!done&&done<prev)}
+/* sauvegarde complète (réimportable) et rappel d'envoi chaque semaine */
+const patLast=()=>{const d=store.get('patexp')||'';return d.length===10?d:''}; /* date du dernier envoi ; les anciens « AAAA-MM » dataient d'une sauvegarde incomplète */
+const patDue=()=>!!Object.keys(S.patients).length&&(!patLast()||diffDays(patLast(),today())>=7);
 async function patExport(mode){
   toast('Préparation du fichier (photos comprises)…');
   const name='tournee-sauvegarde-'+today()+'.txt',file=await window.packBackup({app:'tournee',exported:new Date().toISOString(),data:window.backupData()},name); /* compressé, photos comprises ; .txt car Android refuse de partager un .gz ou un .json */
   if(mode==='share'&&navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file],title:'Sauvegarde de la tournée',text:'Sauvegarde complète de la tournée du '+fmtShort(today())+' (fichier à importer dans l\'appli Tournée).'})}catch(e){if(!e||e.name!=='AbortError')toast('Envoi impossible : touchez « Exporter le fichier ».');return}
   }else{const dl=window.claude&&await window.claude.use('downloads');if(!dl){toast('Téléchargement indisponible ici.');return}try{await dl.save({filename:name,data:file})}catch(e){return}}
-  store.set('patexp',monthKey(today()));render();toast(mode==='share'?'Sauvegarde complète prête à envoyer':'Sauvegarde complète enregistrée dans Téléchargements');
+  store.set('patexp',today());render();toast(mode==='share'?'Sauvegarde complète prête à envoyer':'Sauvegarde complète enregistrée dans Téléchargements');
 }
 /* dernière version publiée : lue sur le réseau (sans cache) pour l'afficher dans le menu + */
 async function checkLatest(){try{const t=await (await fetch('./index.html?v='+Date.now(),{cache:'no-store'})).text(),m=t.match(/__BUILD="([^"]+)"/);
@@ -1310,10 +1309,10 @@ function vAdmin(){
   <section class="card"><h2>Envoi</h2>${exportCta()||'<span style="color:var(--muted)">Rien à envoyer pour l\'instant.</span>'}</section>
   ${S.canWrite&&ps.length?'<section class="card"><h2>Horaires</h2><div class="exportcta"><button class="btn ghost" data-act="resethours">Remettre les horaires en quarts d\'heure</button></div></section>':''}
   <section class="card"><h2>Tous les patients · ${ps.length}</h2>
-    ${patDue()?`<div class="banner warn patdue"><b>Fin de mois : sauvegarde complète à envoyer</b><span>Touchez « Envoyer par mail », puis choisissez Gmail et l'adresse de votre femme.</span></div>`:''}
+    ${patDue()?`<div class="banner warn patdue"><b>Sauvegarde de la semaine à envoyer</b><span>Touchez « Envoyer par mail », puis choisissez Gmail et l'adresse de votre femme.</span></div>`:''}
     <div class="formbtns" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ${patDue()?'':'ghost'}" data-act="patexp" data-m="share">📧 Envoyer par mail</button><button class="btn ghost" data-act="patexp" data-m="save">⬇ Exporter le fichier</button>
     <label class="btn ghost" style="cursor:pointer">⬆ Importer un fichier<input type="file" id="pwa_import" accept="application/json,.json,text/plain,.txt" hidden></label></div>
-    <small class="gpshint">Sauvegarde complète : le fichier, compressé, contient tout ce qu'il y a dans l'appli. Fiches patients, soins et ordonnances, bilans, photos, journées archivées, coches, transmissions, remplacements, jours changés, rotation et notes en vrac. Sur une nouvelle tablette : installez l'appli puis « Importer un fichier ».${store.get('patexp')?' Dernier envoi : '+esc(store.get('patexp')):''}</small><div class="plist admpl">${ps.map(([id,p])=>`<div class="prow" role="button" tabindex="0" style="cursor:pointer" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span><span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap">${dboxes(id)}<span data-dbox="${esc(id)}"></span></span></div>`).join('')}</div></section>`;
+    <small class="gpshint">Sauvegarde complète : le fichier, compressé, contient tout ce qu'il y a dans l'appli. Fiches patients, soins et ordonnances, bilans, photos, journées archivées, coches, transmissions, remplacements, jours changés, rotation et notes en vrac. Sur une nouvelle tablette : installez l'appli puis « Importer un fichier ».${patLast()?' Dernière sauvegarde : '+fmtShort(patLast())+'.':''}</small><div class="plist admpl">${ps.map(([id,p])=>`<div class="prow" role="button" tabindex="0" style="cursor:pointer" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span><span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap">${dboxes(id)}<span data-dbox="${esc(id)}"></span></span></div>`).join('')}</div></section>`;
 }
 function vPatients(){return vPatients0()+(window.pwaTools&&!BIG.matches?pwaTools():'')} /* tablette : la sauvegarde est dans Admin */
 function vPatients0(){

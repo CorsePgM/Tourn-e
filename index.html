@@ -195,6 +195,7 @@ textarea{resize:vertical;min-height:60px}
 .mini .st svg{width:.95em;height:.95em;stroke-width:3.4}
 .mini .st.vu{background:var(--accent);color:var(--accent-ink)}.mini .st.abs{background:var(--warn)}
 .bil{color:var(--warn);font-weight:700;font-size:.85rem}
+.bilb{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--warn-soft);border:0;border-radius:6px;padding:.45em .5em;margin-top:3px;cursor:pointer;overflow-wrap:anywhere}
 .card.rempl{gap:8px}
 .card.trans{gap:8px}.transbtn{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:0;text-align:left;font-size:1rem;color:inherit;cursor:pointer}.transbtn .transprev{flex:1;min-width:0;color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.transbtn .chev{margin-left:auto;font-size:.7rem;color:var(--muted)}
 .transfoot{display:flex;align-items:center;justify-content:space-between;gap:8px}.transcopy{flex:none;white-space:nowrap}
@@ -454,7 +455,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="28/12 18:52"</script>
+<script>window.__BUILD="28/12 19:12"</script>
 <script src="runtime.js?v=28121437"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -1219,14 +1220,14 @@ function dayCol(d){
   let h='',v,tr=S.tournee;
     if(ar||d<today()){v=doneVisites(d,ar);if(tr!=='Toutes'){tr=workedTour(d,v)||tr;v=v.filter(x=>x.p.tournee===tr||x.st==='vu'||x.st==='absent')}}
     else v=visitesDu(d,tr).filter(x=>!isGhost(x));
-    const bil=Object.values(S.bilans).filter(b=>b.date===d&&(tr==='Toutes'||tourOf(b.patientId,d)===tr)).sort((a,b)=>String(a.heure||'99').localeCompare(String(b.heure||'99')));
+    const bil=Object.entries(S.bilans).filter(([,b])=>b.date===d&&(tr==='Toutes'||tourOf(b.patientId,d)===tr)).sort((a,b)=>String(a[1].heure||'99').localeCompare(String(b[1].heure||'99')));
     const short=p=>p?esc((p.nom||'').toUpperCase())+(p.prenom?' '+esc(p.prenom[0])+'.':''):'?';
     const dl=parse(d);
     const rt=S.rot?rotDay(d):null,rpl=BIG.matches&&((S.dayR||{})[d]||{}).on,chg=((S.dayR||{})[d]||{}).rot;
     h+=`<div class="day ${d===today()?'today':''} ${S.flash===d?'flash':''} ${rt?'rot':''} ${chg&&chg!=='off'?'chg':''} ${rpl?'rpl':''}" ${S.canWrite?`data-act="addexc" data-d="${d}" role="button" tabindex="0" aria-label="Ajouter un passage exceptionnel le ${esc(fmtLong(d))}"`:''}><header><button data-act="openday" data-d="${d}"><span class="lfull">${esc(fmtLong(d))}</span><span class="lshort">${esc(dl.toLocaleDateString('fr-FR',{weekday:'short'}))} ${dl.getDate()} ${MOIS3[dl.getMonth()]}</span></button><span class="n"><span class="lfull">${v.length} passage${v.length>1?'s':''}</span><span class="lshort">${v.length} pass.</span>${S.canWrite?' <b class="addx" aria-hidden="true">+</b>':''}</span>${rt?`<span class="rottag ${tclass(rt)}">${rt}</span>`:''}</header>`;
     if(chg)h+=`<div class="chgbadge">${esc(S.dayR[d].motif||(chg==='off'?'Repos (jour changé)':'Jour changé'))}</div>`;
     {const rp=(S.dayR||{})[d];if(BIG.matches&&rp&&rp.on)h+=`<div class="rplbadge">Remplaçante${rp.prenom?' : '+esc(rp.prenom):''}</div>`}
-    if(bil.length) h+=`<div class="bil">⚠ Bilan : <span class="lfull">${bil.map(b=>(b.heure?esc(b.heure)+' ':'')+esc(fullName(S.patients[b.patientId]))).join(', ')}</span><span class="lshort">${bil.map(b=>(b.heure?esc(b.heure)+' ':'')+short(S.patients[b.patientId])).join(', ')}</span></div>`;
+    if(bil.length) h+=`<div class="bil">⚠ Bilan${bil.length>1?'s':''} :${bil.map(([k,b])=>`<button type="button" class="bilb" data-act="editbilan" data-id="${esc(k)}" ${S.canWrite?'':'disabled'} aria-label="Modifier le bilan de ${esc(fullName(S.patients[b.patientId]))}">${b.fait?'✓ ':''}${b.heure?esc(b.heure)+' ':''}<span class="lfull">${esc(fullName(S.patients[b.patientId]))}</span><span class="lshort">${short(S.patients[b.patientId])}</span></button>`).join('')}</div>`;
     if(v.length){h+='<dl class="daylist">';CRENEAUX.forEach(c=>{const it=v.filter(x=>(x.s.creneau||'Matin')===c);if(!it.length)return;
       h+=`<dt>${c}</dt><dd>${it.map(x=>`<span class="mini" title="${esc(fullName(x.p))}"><i class="dot ${tclass(x.p.tournee)}"></i><span class="full">${esc(fullName(x.p))}</span><span class="short">${esc((x.p.nom||'').toUpperCase())}${x.p.prenom?' '+esc(x.p.prenom[0])+'.':''}</span>${x.s.exceptionnel?'<em class="exc">exc.</em>':''}${estAnniv(x.p,d)?'<span class="cake" title="Anniversaire">🎂</span>':''}${stIcon(x.st)}</span>`).join('')}</dd>`;});h+='</dl>';}
     else h+='<span class="none" style="color:var(--muted);font-size:.9rem">Aucun passage</span>';
@@ -1404,7 +1405,7 @@ function drawModal(){
   let body='',title='';
   if(M.mode==='editp'){title=p?'Modifier '+fullName(p):'Nouveau patient';body=formPatient(p||{tournee:S.tournee!=='Toutes'?S.tournee:'Plaine'})}
   else if(M.mode==='soin'){title=M.add?'Ajouter un soin':M.sid?'Modifier le soin':'Nouveau soin';body=formSoin(M.sid?S.soins[M.sid]:{creneau:'Matin',jours:[1,1,1,1,1,1,1],soins:[]})}
-  else if(M.mode==='bilan'){title='Programmer un bilan';body=formBilan()}
+  else if(M.mode==='bilan'){title=M.bid?'Modifier le bilan':'Programmer un bilan';body=formBilan()}
   else if(M.mode==='export'){title='Envoyer des journées';body=formExport()}
   else if(M.mode==='note'){const pp=S.patients[M.npid]||{};title='Note rapide · '+fullName(pp);body=`<form class="f" data-form="note">${pp.remarques?`<div class="note"><small>Remarques actuelles</small>${esc(pp.remarques)}</div>`:''}
     <label class="field"><span>Nouvelle note</span><textarea id="f_note" rows="3" placeholder="Ex. Prévoir compresses, fille absente jeudi…"></textarea></label>
@@ -1720,12 +1721,17 @@ async function sendExport(){
 function formBilan(){
   const d0=M.date||S.date;
   const bh=(M.bdraft||{}).heure||'';let hopts='<option value="">— Sans heure —</option>';for(let m=6*60;m<=20*60;m+=15){const h=fromMin(m);hopts+=`<option ${h===bh?'selected':''}>${h}</option>`}
+  if(bh&&!hopts.includes('>'+bh+'<'))hopts+=`<option selected>${esc(bh)}</option>`;
+  const eb=M.bid&&S.bilans[M.bid],lk=eb&&bilLinked(M.bid);
   return `<form class="f" data-form="bilan"><div class="grid2">${fld('f_bdate','Date du bilan',d0,'date','required')}<label class="field"><span>Heure</span><select id="f_bheure">${hopts}</select></label></div>
-    ${M.pid?'':patSelect('f_bpat',(M.bdraft||{}).pid,true)}
+    ${M.pid?'':patSelect('f_bpat',(M.bdraft||{}).pid,!M.bid)}
     <div class="err" id="ferr" hidden></div>
     <label class="field"><span>Détail (facultatif)</span><input type="text" id="f_bdetail" value="${esc((M.bdraft||{}).detail||'')}" placeholder="Ex. NFS, glycémie à jeun" autocomplete="off"></label>
-    <div class="formbtns"><button type="button" class="btn ghost" data-act="${M.pid?'backview':'close'}">Annuler</button><button class="btn">Programmer</button></div></form>`;
+    ${!eb?'':(lk?`<small class="gpshint">${eb.fait?'✓ Fait avec le passage du patient.':'Se coche avec le passage du patient, dans la Tournée du jour.'}</small>`:`<label class="checkrow"><input type="checkbox" id="f_bfait" ${eb.fait?'checked':''}><span class="t">Bilan fait</span></label>`)+`<div><button type="button" class="linkbtn" style="color:var(--bad)" data-act="delbilanw">Supprimer ce bilan</button></div>`}
+    <div class="formbtns"><button type="button" class="btn ghost" data-act="${M.pid?'backview':'close'}">Annuler</button><button class="btn">${M.bid?'Enregistrer':'Programmer'}</button></div></form>`;
 }
+/* bilan rattaché à un passage du jour : il se coche avec lui */
+const bilLinked=id=>{const b=S.bilans[id];return !!b&&visitesDu(b.date,'Toutes').some(v=>v.bil===id)};
 
 /* ---------- écritures ---------- */
 let toastT;
@@ -1918,6 +1924,12 @@ async function saveSoin(){
 async function saveBilan(){
   const date=val('f_bdate'); if(!date){showErr('Choisissez une date.');return}
   const pid=M.pid||val('f_bpat'); if(!pid){showErr('Choisissez un patient.');return}
+  if(M.bid){
+    const id=M.bid,o=S.bilans[id];if(!o){closeModal();toast('Ce bilan a déjà été supprimé.');return}
+    const moved=o.date!==date||o.patientId!==pid,fb=document.getElementById('f_bfait');
+    const data={date,patientId:pid,detail:val('f_bdetail'),heure:val('f_bheure')||'',fait:fb?fb.checked:moved?false:!!o.fait};
+    if(await w([{t:'update',path:'bilans/'+id,data}])){closeModal();const m='Bilan modifié : '+fullName(S.patients[pid])+' le '+fmtShort(date);moved?afterExc(date,pid,m):toast(m)}
+    return}
   const fromWeek=!M.pid;
   const obj={date,patientId:pid,detail:val('f_bdetail'),heure:val('f_bheure')||'',fait:false};
   if(await w([{t:'set',path:'bilans/'+uid(),data:obj}])){
@@ -2060,6 +2072,8 @@ document.addEventListener('click',e=>{
     case 'expsend': sendExport();break;
     case 'expdl': downloadExport();break;
     case 'delexc': {const ids=el.dataset.id.split(',').filter(Boolean);w(ids.map(x=>({t:'del',path:'soins/'+x}))).then(ok=>{if(ok)toast('Passage exceptionnel retiré')});break;}
+    case 'editbilan': {const b=S.bilans[el.dataset.id];if(b&&S.canWrite)openModal({pid:null,mode:'bilan',bid:el.dataset.id,date:b.date,bdraft:{pid:b.patientId,heure:b.heure,detail:b.detail||b.analyses||''}});break;}
+    case 'delbilanw': {const id=M.bid,b=S.bilans[id];if(b)askConfirm('Supprimer le bilan de '+fullName(S.patients[b.patientId])+' du '+fmtShort(b.date)+' ?',()=>w([{t:'del',path:'bilans/'+id}]).then(ok=>{if(ok){closeModal();toast('Bilan supprimé')}}),'Supprimer');break;}
     case 'delbilan': w([{t:'del',path:'bilans/'+el.dataset.id}]);break;
     case 'delsoin': {const sid=M.sid;w([{t:'del',path:'soins/'+sid}]).then(ok=>{if(ok){toast('Soin supprimé');openModal({pid:M.pid,mode:'view'})}});break;}
     case 'delp': M.confirm=true;drawModal();break;

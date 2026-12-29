@@ -464,7 +464,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="29/12 11:15"</script>
+<script>window.__BUILD="29/12 17:38"</script>
 <script src="runtime.js?v=1798497324"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -619,7 +619,7 @@ function rgForm(){
       <div><button type="button" class="linkbtn" data-act="rotcfg">Ma rotation (jours travaillés) ›</button></div></section>
     <section class="card"><h2>Classement des patients</h2>${f('Dans chaque moment de la journée',sel('rg_tri',RG.tri,[['heure','Par horaire (6h00, 6h15…)'],['ordre','Par ordre de passage (1, 2, 3…)']]))}<small class="gpshint">Par ordre de passage : le numéro remplace l'heure. Faites glisser un patient, ou touchez son numéro, pour changer sa place. Les heures sont gardées si vous revenez au classement par horaire.</small></section>
     <section class="card"><h2>Horaires</h2><div class="grid2">${h('Matin','Début du matin',RG.h.Matin)}${h('Midi','Début du midi',RG.h.Midi)}${h('Soir','Début du soir',RG.h.Soir)}${h('fin','Dernier passage du soir',RG.fin)}</div>
-      ${f('Temps prévu entre deux patients',sel('rg_pas',RG.pas,RGN.pas.map(n=>[n,n===60?'1 heure':n+' minutes'])))}<small class="gpshint">Les heures calculées par l'appli suivent tout de suite. Celles que vous avez fixées à la main et les journées archivées ne bougent pas.</small></section>
+      ${f('Temps prévu entre deux patients',sel('rg_pas',RG.pas,RGN.pas.map(n=>[n,minTxt(n)])))}<small class="gpshint">Les heures calculées par l'appli suivent tout de suite. Celles que vous avez fixées à la main et les journées archivées ne bougent pas. Un patient plus long ou plus court ? Réglez sa durée dans sa fiche.</small></section>
     <section class="card"><h2>Ce qui s'affiche</h2>${ck('trans','Transmission')}${ck('rempl','Journée faite par un(e) remplaçant(e)')}${ck('bil','Bilans sanguins')}${ck('notes','Notes en vrac')}${ck('plan','Boutons « Planning tournée »')}
       <small class="gpshint">Décocher masque, sans rien effacer. Un bloc masqué réapparaît si la journée contient déjà quelque chose dedans.</small></section>
     <section class="card"><h2>Rappels et sécurité</h2>${f('Prévenir avant la fin d\'une ordonnance',sel('rg_ordo',RG.ordo,RGN.ordo.map(n=>[n,j(n)+' avant'])))}
@@ -667,6 +667,7 @@ const BASE={Matin:'06:00',Midi:'12:00',Soir:'15:00'};
 const FIN={Soir:'20:00'};
 const toMin=h=>{const [a,b]=String(h).split(':').map(Number);return a*60+b};
 const fromMin=m=>{m=Math.max(0,Math.min(23*60+45,m));return pad(Math.floor(m/60))+':'+pad(m%60)};
+const dureeDe=p=>RGN.pas.includes(p.duree)?p.duree:RG.pas,minTxt=n=>n===60?'1 heure':n+' minutes';
 /* heure enregistrée pour le i-ème de n patients : elle ne sert qu'à retenir l'ordre (l'heure affichée est recalculée).
    Le pas est resserré si la journée ne suffit pas : à 1 h par patient, les derniers auraient tous 23:45 et l'ordre serait perdu. */
 const hOrdre=(base,i,n)=>{const b=toMin(base);return fromMin(b+Math.max(1,Math.min(RG.pas,Math.floor((1425-b)/n)))*i)};
@@ -761,11 +762,11 @@ function visitesDu(d,tournee){
      else if(!dh){const sf=x.sids.map(id=>S.soins[id]).find(o=>o&&o.hfix&&o.hfix[c]);if(sf)fix={h:sf.hfix[c],day:false}}
      const h=fix?fix.h:dh;return h?Object.assign({},x,{s:Object.assign({},x.s,{heure:h}),moved:!!dh,fix}):x})
    .sort((a,b)=>(CRENEAUX.indexOf(a.s.creneau)-CRENEAUX.indexOf(b.s.creneau))||String(a.s.heure||'99:99').localeCompare(String(b.s.heure||'99:99'))||fullName(a.p).localeCompare(fullName(b.p)));
-  /* horaires affichés : chaque tournée démarre au début du créneau (6h00 le matin) puis avance d'un quart d'heure par patient ;
-     un passage à heure fixée garde son heure et vient s'intercaler, les autres restent sur les quarts d'heure */
+  /* horaires affichés : chaque tournée démarre au début du créneau (6h00 le matin) puis avance de la durée de chaque patient (la sienne, sinon celle des réglages) ;
+     un passage à heure fixée garde son heure et vient s'intercaler, sans décaler les autres */
   const rk={};
-  list.forEach(x=>{x.ord=x.s.heure||null;if(x.fix)return;const c=x.s.creneau||'Matin',k=(x.p.tournee||'')+'|'+c,r=rk[k]=(k in rk?rk[k]+1:0);
-    x.s=Object.assign({},x.s,{heure:fromMin(toMin(BASE[c]||'06:00')+RG.pas*r)})});
+  list.forEach(x=>{x.ord=x.s.heure||null;if(x.fix)return;const c=x.s.creneau||'Matin',k=(x.p.tournee||'')+'|'+c,m=k in rk?rk[k]:toMin(BASE[c]||'06:00');rk[k]=m+dureeDe(x.p);
+    x.s=Object.assign({},x.s,{heure:fromMin(m)})});
   const out=list.map((x,i)=>[x,i]).sort((a,b)=>(CRENEAUX.indexOf(a[0].s.creneau)-CRENEAUX.indexOf(b[0].s.creneau))||a[0].s.heure.localeCompare(b[0].s.heure)||((b[0].fix?1:0)-(a[0].fix?1:0))||String(a[0].p.tournee).localeCompare(String(b[0].p.tournee))||a[1]-b[1]).map(a=>a[0]);
   return RG.tri==='ordre'?parRang(out,d):out;
 }
@@ -1752,6 +1753,7 @@ function viewPatient(id,p){
     <dt>Tél. fixe</dt><dd><span class="tel" style="color:var(--ink)">${esc(p.fixe)||'—'}</span>${p.fixe?` · <a href="tel:${esc(p.fixe.replace(/[^\d+]/g,''))}" data-act="call" data-tel="${esc(p.fixe)}" style="color:var(--accent);font-weight:700">Appeler</a>`:''}</dd>
     <dt>Accès</dt><dd>${esc(p.acces)||'—'}</dd>
     <dt>Médecin</dt><dd>${esc(p.medecin)||'—'}</dd>
+    ${p.duree?`<dt>Durée</dt><dd>${minTxt(dureeDe(p))}</dd>`:''}
     <dt>Remarques</dt><dd>${esc(p.remarques)||'—'}</dd>
   </dl>`;
   {const a=absCur(p);h=(p.alerte?`<div class="palert">⚠ ${esc(p.alerte)}</div>`:'')+(a?`<div class="banner info"><b>🏥 ${esc(a.motif)} ${esc(absTxt(a))}</b><span>Ses passages sont retirés de la tournée pendant cette période.</span>${S.canWrite?`<div class="formbtns"><button class="btn ghost" data-act="absform" data-pid="${esc(id)}">Modifier</button>${BIG.matches&&!p.inactif?'<button class="btn ghost" data-act="inactif">Inactif</button>':''}<button class="btn" data-act="absback" data-pid="${esc(id)}">${a.du>today()?'Annuler l\'absence':'De retour aujourd\'hui'}</button></div>`:''}</div>`:'')+h+(S.canWrite&&!a?`<div><button class="btn ghost" data-act="absform" data-pid="${esc(id)}">🏥 Absent / hospitalisé</button></div>`:'')}
@@ -1804,6 +1806,7 @@ function formPatient(p){
     <label class="field" ${RG.tours.length<2?'hidden':''}><span>Tournée</span><select id="f_tournee" name="f_tournee">${RG.tours.map(t=>`<option value="${t}" ${p.tournee===t?'selected':''}>${te(t)}</option>`).join('')}</select></label></div>
     ${(()=>{const cs=CRENEAUX.filter(c=>M.pid&&Object.values(S.soins).some(x=>x.patientId===M.pid&&!x.exceptionnel&&creneauxOf(x).includes(c)));if(cs.length<2||RG.tours.length<2)return '';const tp=p.tparC||{};
       return `<div class="field"><span>Tournée par passage <small style="font-weight:400;color:var(--muted)">(si un passage se fait dans l'autre tournée)</small></span><div class="grid2">${cs.map(c=>`<label class="field"><span>${c}</span><select id="f_tp_${c}"><option value="">Comme la tournée</option>${RG.tours.map(t=>`<option value="${t}" ${tp[c]===t?'selected':''}>${te(t)}</option>`).join('')}</select></label>`).join('')}</div></div>`})()}
+    <label class="field"><span>Durée du passage</span><select id="f_duree"><option value="">Comme dans les réglages (${minTxt(RG.pas)})</option>${RGN.pas.map(n=>`<option value="${n}" ${p.duree===n?'selected':''}>${minTxt(n)}</option>`).join('')}</select></label>
     ${fld('f_alerte','⚠ Alerte importante (visible sans ouvrir la carte)',p.alerte,'text','maxlength="80" autocomplete="off" placeholder="Ex. Allergie au latex, chien méchant"')}
     <label class="field"><span>Remarques</span><textarea id="f_remarques" name="f_remarques">${esc(p.remarques||'')}</textarea></label>
     ${M.pid?(()=>{const ss=Object.entries(S.soins).filter(([,x])=>x.patientId===M.pid&&!x.exceptionnel);
@@ -2159,6 +2162,7 @@ async function savePatient(){
   /* tournée retirée des réglages : si elle n'a pas été changée ici, la fiche garde la vraie, pour pouvoir y revenir */
   const vu=S.patients[id]||{},brut=SV.patients[id]||{},garde=(v,s,q)=>v===s&&q&&live(q)!==q?q:v;obj.tournee=garde(obj.tournee,vu.tournee,brut.tournee);
   const tp={};CRENEAUX.forEach(c=>{const s=(vu.tparC||{})[c],v=garde(document.getElementById('f_tp_'+c)?val('f_tp_'+c):s,s,(brut.tparC||{})[c]);if(v&&v!==obj.tournee)tp[c]=v});if(Object.keys(tp).length)obj.tparC=tp;
+  if(val('f_duree'))obj.duree=+val('f_duree');
   const dr=M.excDraft,bd=M.bilDraft;
   if(await w([{t:'set',path:'patients/'+id,data:obj}])){S.patients[id]=obj;
     if(bd){const b={date:bd.date,patientId:id,detail:bd.detail||'',heure:bd.heure||'',fait:false};

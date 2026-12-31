@@ -464,7 +464,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="29/12 17:38"</script>
+<script>window.__BUILD="31/12 15:04"</script>
 <script src="runtime.js?v=1798497324"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -1559,6 +1559,47 @@ async function pinRescue(){
 function pinCard(){const v=PIN.get();if(!v)return '';const s=v.sent||{};
   return `<section class="card"><h2>🔒 Code d'accès</h2>${s.mail||s.tel||s.papier?'':'<div class="banner warn"><b>Code de secours pas encore envoyé</b><span>Sans lui, impossible de revenir dans Admin si le code est oublié.</span></div>'}
     <span>Récupération : ${esc(maskMail(v.mail))} · ${esc(maskTel(v.tel))}</span><div class="formbtns" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ghost" data-act="pinchange">Changer le code ou les coordonnées</button><button class="btn ghost" data-act="pinresend">Nouveau code de secours</button></div></section>`}
+/* ---------- points de la tournée, pour analyser les kilomètres ----------
+   Le texte ne contient ni nom, ni adresse, ni soin : un numéro (celui de la fiche), le point GPS, et l'ordre des passages sur 14 jours. */
+const PTSJ=14;
+const ptGps=(g,commune)=>/^[23456789CFGHJMPQRVWX]{4,6}\+[23456789CFGHJMPQRVWX]{2,3}$/i.test(g||'')&&commune?g+' '+commune:g||'';
+function ptsData(){
+  const ids=Object.keys(S.patients).sort(),num={},vus=new Set(),jours=[];let x=0;
+  ids.forEach(id=>{const m=/^P(\d+)$/.exec(id);num[id]=m?String(+m[1]):'X'+(++x)});
+  for(let i=1;i<=PTSJ;i++){const d=addDays(today(),i),v=visitesDu(d,'Toutes').filter(q=>!isGhost(q)),l=v.map(q=>({pid:q.s.patientId,c:q.s.creneau||'Matin',t:q.p.tournee||'',h:q.fix?q.fix.h:''}));
+    /* bilan sans autre soin à ce moment-là : c'est aussi un déplacement */
+    Object.values(S.bilans).forEach(b=>{if(b.date===d&&S.patients[b.patientId]&&!l.some(q=>q.pid===b.patientId&&q.c===crOfH(b.heure)))l.push({pid:b.patientId,c:crOfH(b.heure),t:tourOf(b.patientId,d)||'',h:b.heure||''})});
+    l.forEach(q=>vus.add(q.pid));jours.push({d,l})}
+  return {num,jours,vus:ids.filter(id=>vus.has(id))};
+}
+function ptsTexte(cab,dep){
+  const {num,jours,vus}=ptsData(),L=['ORDETO · points de la tournée (sans nom)','Cabinet : '+cab,'Départ : '+(dep||'cabinet'),'','PATIENTS (numéro ; point ; durée)'];
+  vus.forEach(id=>{const p=S.patients[id];L.push(num[id]+' ; '+(ptGps(p.gps,p.commune)||'SANS POINT')+' ; '+dureeDe(p)+' min')});
+  L.push('','PASSAGES dans l\'ordre, du '+fmtShort(jours[0].d)+' au '+fmtShort(jours[jours.length-1].d)+' (heure entre parenthèses = imposée)');
+  jours.forEach(({d,l})=>{const t=rotDay(d),rp=((S.dayR||{})[d]||{}).on;L.push(d+' · '+(rp?'remplaçant(e)':t?'travaille : '+tn(t):rotVide(rotOf(d))?'rotation non réglée':'repos'));
+    [...RG.tours,''].forEach(k=>CRENEAUX.forEach(c=>{const q=l.filter(y=>y.t===k&&y.c===c);if(q.length)L.push('  '+(tn(k)||'Sans tournée')+' '+c+' : '+q.map(y=>num[y.pid]+(y.h?' ('+y.h+')':'')).join(', '))}))});
+  return L.join('\n');
+}
+function ptsBody(){
+  const {num,vus}=ptsData(),sans=vus.filter(id=>!S.patients[id].gps),f=(id,l,v,ph)=>`<label class="field"><span>${l}</span><input type="text" id="${id}" value="${esc(v||'')}" placeholder="${ph}" autocomplete="off"></label>`;
+  return `<div class="banner info"><b>Ce qui part</b><span>Des numéros, les points GPS et l'ordre des passages des ${PTSJ} prochains jours. Aucun nom, aucune adresse, aucun soin.</span></div>
+    <div class="banner warn"><b>À décider par l'infirmier(ère)</b><span>Un point GPS désigne quand même le domicile d'un patient. N'envoyez cette liste qu'avec son accord.</span></div>
+    ${f('pt_cab','Point du cabinet (adresse professionnelle déclarée)',S.config.ptCab,'Plus code ou coordonnées')}${f('pt_dep','Point de départ, s\'il est différent',S.config.ptDep,'Vide = cabinet')}
+    ${sans.length?`<div class="banner"><b>${sans.length} patient${sans.length>1?'s':''} sans point GPS</b><span>${sans.map(id=>esc(fullName(S.patients[id]))).join(', ')}. Ajoutez le point dans leur fiche pour qu'ils soient comptés.</span></div>`:''}
+    <details><summary>Qui est quel numéro ? (reste sur la tablette)</summary><div style="columns:2;margin-top:8px">${vus.map(id=>`<div><b>${esc(num[id])}</b> · ${esc(fullName(S.patients[id]))}</div>`).join('')||'Aucun passage prévu.'}</div></details>
+    <div class="err" id="ferr" hidden></div>
+    <div class="formbtns" style="flex-wrap:wrap"><button class="btn ghost" data-act="close">Annuler</button><button class="btn ghost" data-act="ptsgo" data-m="copy">Copier</button><button class="btn" data-act="ptsgo" data-m="share">Envoyer</button></div>`;
+}
+function ptsGo(m){
+  const a=val('pt_cab'),b=val('pt_dep'),cab=parseGps(a),dep=parseGps(b);
+  if(!cab)return showErr(a?'Le point du cabinet n\'est pas reconnu.':'Indiquez le point du cabinet : les kilomètres facturés partent de là.');
+  if(b&&!dep)return showErr('Le point de départ n\'est pas reconnu.');
+  const court=g=>/^[^ ]{4,6}\+[^ ]{2,3}$/.test(g);if(court(cab)||court(dep))return showErr('Ajoutez la commune après le plus code, par exemple MFXV+3X Bastia.');
+  const txt=ptsTexte(cab,dep);
+  /* copie ou partage d'abord : Android ne les accepte que juste après le toucher */
+  if(m==='share'&&navigator.share)navigator.share({title:'Points de la tournée',text:txt}).catch(e=>{if(e.name!=='AbortError')copyText(txt,'Envoi impossible : liste copiée')});else copyText(txt,'Liste copiée, sans aucun nom');
+  if(S.config.ptCab!==cab||(S.config.ptDep||'')!==dep)w([{t:'set',path:'config/app',data:Object.assign({},S.config,{ptCab:cab,ptDep:dep})}]);
+}
 function vAdmin(){
   if(!ready()) return loading();
   const ar=Object.values(S.archives||{}).filter(a=>a&&a.date).sort((a,b)=>b.date.localeCompare(a.date));
@@ -1566,6 +1607,7 @@ function vAdmin(){
   return `<small style="color:var(--muted)">Version de l'appli : ${window.__BUILD||'?'}</small><section class="card"><h2>Journées archivées · ${ar.length}</h2>${ar.length?`<div class="plist">${ar.map(a=>`<button class="prow" data-act="archview" data-d="${a.date}"><span class="i"><b>${esc(fmtLong(a.date))} ${a.date.slice(0,4)}</b></span><span aria-hidden="true">›</span></button>`).join('')}</div>`:'<span style="color:var(--muted)">Aucune journée archivée. Dans « Tournée du jour », touchez « Archiver la journée » une fois la tournée faite.</span>'}</section>
   <section class="card"><h2>Envoi</h2>${exportCta()||'<span style="color:var(--muted)">Rien à envoyer pour l\'instant.</span>'}</section>
   ${S.canWrite&&ps.length?'<section class="card"><h2>Horaires</h2><div class="exportcta"><button class="btn ghost" data-act="resethours">Remettre les horaires '+pasLbl()+'</button></div></section>':''}
+  ${S.canWrite&&ps.length?'<section class="card"><h2>Kilomètres</h2><span>Prépare la liste des points de la tournée, avec des numéros à la place des noms, pour faire vérifier l\'ordre et les kilomètres.</span><div class="exportcta"><button class="btn ghost" data-act="pts">📍 Points de la tournée, sans les noms</button></div></section>':''}
   ${pinCard()}
   ${locCard()}
   <section class="card"><h2>Tous les patients · ${ps.length}</h2>
@@ -1672,7 +1714,8 @@ function drawModal(){
   document.body.style.overflow='hidden';
   const p=M.pid?S.patients[M.pid]:null;
   let body='',title='';
-  if(M.mode==='bkp'){title='Envoyer la sauvegarde';body=bkpBody()}
+  if(M.mode==='pts'){title='Points de la tournée';body=ptsBody()}
+  else if(M.mode==='bkp'){title='Envoyer la sauvegarde';body=bkpBody()}
   else if(M.mode==='pin'){title=PINT[M.step];body=pinBody()}
   else if(M.mode==='editp'){title=p?'Modifier '+fullName(p):'Nouveau patient';body=formPatient(p||{tournee:S.tournee!=='Toutes'?S.tournee:RG.tours[0]})}
   else if(M.mode==='soin'){title=M.add?'Ajouter un soin':M.sid?'Modifier le soin':'Nouveau soin';body=formSoin(M.sid?S.soins[M.sid]:{creneau:'Matin',jours:[1,1,1,1,1,1,1],soins:[]})}
@@ -1736,7 +1779,7 @@ function drawModal(){
   document.getElementById('modal').innerHTML=`<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="head"><h2>${esc(title)}</h2><button class="iconbtn" data-act="close" aria-label="Fermer">${ICON.close}</button></div>${body}</div></div>`;
   const f=document.querySelector(M.mode==='exc'?'#modal [data-act=pickpat]':'#modal input, #modal select');
-  if(M.mode!=='view'&&M.mode!=='export'&&M.mode!=='docs'&&!['remplcal','rotcal','rotcfg','rotedit','absence','reglages'].includes(M.mode)&&M.mode!=='archview'&&!(M.mode==='editp'&&BIG.matches)&&f) f.focus(); /* calendrier : pas de clavier tant qu'on ne touche pas la case du prénom */ else document.querySelector('#modal [data-act=close]').focus();
+  if(M.mode!=='view'&&M.mode!=='export'&&M.mode!=='docs'&&!['remplcal','rotcal','rotcfg','rotedit','absence','reglages','pts'].includes(M.mode)&&M.mode!=='archview'&&!(M.mode==='editp'&&BIG.matches)&&f) f.focus(); /* calendrier : pas de clavier tant qu'on ne touche pas la case du prénom */ else document.querySelector('#modal [data-act=close]').focus();
 }
 function viewPatient(id,p){
   const ex=Object.entries(S.soins).filter(([,s])=>s.patientId===id&&s.exceptionnel).sort((a,b)=>String(b[1].date).localeCompare(a[1].date));
@@ -2287,6 +2330,8 @@ document.addEventListener('click',e=>{
       if(on&&a)data.abs=p.abs.filter(x=>x!==a).concat(a.du<today()?Object.assign({},a,{au:today()}):[]); /* l'absence s'arrête : réactivé, il revient dans la tournée */
       w([{t:'update',path:'patients/'+M.pid,data}]).then(ok=>{if(ok){toast(on?fullName(p)+' : inactif, retiré de la tournée':fullName(p)+' : réactivé, de retour dans la tournée');drawModal()}});break;}
     case 'patexp': patExport();break;
+    case 'pts': openModal({pid:null,mode:'pts'});break;
+    case 'ptsgo': ptsGo(el.dataset.m);break;
     case 'reglages': openModal({pid:null,mode:'reglages'});break;
     case 'rgadd': rgTour(null,true);break;
     case 'rgdel': rgTour(el.dataset.k,false);break;

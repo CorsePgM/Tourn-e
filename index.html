@@ -464,7 +464,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="01/01 22:56"</script>
+<script>window.__BUILD="01/01 23:07"</script>
 <script src="runtime.js?v=1798497324"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -701,7 +701,7 @@ function cadenceLabel(s){
   return 'Tous les '+c+' jours'+(dep?' dès le '+fmtShort(dep):'');
 }
 /* tournée d'un patient pour un jour donné : celle de sa fiche, sauf changement ponctuel ce jour-là */
-function bhSelect(id,h){let o=`<option value="" ${h?'':'selected'}>--:--</option>`;for(let m=Math.min(360,toMin(BASE.Matin));m<=Math.max(1200,toMin(FIN.Soir));m+=15){const x=fromMin(m);o+=`<option ${x===h?'selected':''}>${x}</option>`}
+function bhSelect(id,h){let o=`<option value="" ${h?'':'selected'}>--:--</option>`;for(let m=Math.min(360,toMin(BASE.Matin));m<toMin(BASE.Midi);m+=15){const x=fromMin(m);o+=`<option ${x===h?'selected':''}>${x}</option>`}
   if(h&&!o.includes('>'+h+'<'))o+=`<option selected>${esc(h)}</option>`;
   return S.canWrite?`<select class="bhsel" data-bid="${esc(id)}" aria-label="Heure du bilan">${o}</select>`:(h?'<b>'+esc(h)+'</b> · ':'')}
 function tourOf(pid,d){const o=ponct(((S.dayT||{})[d]||{})[pid],d);return o||(S.patients[pid]||{}).tournee}
@@ -1228,7 +1228,7 @@ function visitCard({id,sid,excSids,s,p,fix,bil,num}){
   return `<article class="visit ${tclass(p.tournee)} ${bil?'bilv':''} ${vu?'vu':''} ${abs?'abs':''} ${open?'open':''}" data-vid="${esc(id)}" data-h="${esc(s.heure||'')}" data-t="${esc(p.tournee||'')}" data-c="${esc(s.creneau||'Matin')}">
     <div class="line">
       ${S.canWrite?`<span class="grip" aria-label="Faire glisser pour changer l'ordre" title="Faire glisser">${ICON.grip}</span>`:''}
-      <button class="vname" data-act="expand" data-id="${id}" aria-expanded="${open}"><span class="num ${RG.tri==='ordre'?'rang':fix?'fixed':''}" ${S.canWrite?`data-act="sethour" data-id="${esc(id)}" role="button" aria-label="${RG.tri==='ordre'?'Changer la place':'Changer l\'heure'}"`:''}>${RG.tri==='ordre'?num:esc(s.heure||'--:--')}</span>${RG.tri==='ordre'&&fix?`<span class="abstag exctag">${esc(s.heure)}</span>`:''}<b>${esc(fullName(p))}${estAnniv(p,S.date)?' <span class="cake" title="Anniversaire : '+ageDe(p.naissance)+' ans">🎂</span>':''}</b>${s.exceptionnel?'<span class="abstag exctag">Exc.</span>':''}${(p.abs||[]).some(a=>a.au===S.date)?'<span class="abstag exctag">De retour</span>':''}${bil?'<span class="abstag biltag">🩸 Bilan</span>':''}${abs?'<span class="abstag">Absent</span>':''}${ICON.chev}</button>
+      <button class="vname" data-act="expand" data-id="${id}" aria-expanded="${open}"><span class="num ${RG.tri==='ordre'?'rang':fix?'fixed':''}" ${S.canWrite?`data-act="sethour" data-id="${esc(id)}" role="button" aria-label="${RG.tri==='ordre'?'Changer la place':'Changer l\'heure'}"`:''}>${RG.tri==='ordre'?num:esc(s.heure||'--:--')}</span>${RG.tri==='ordre'&&fix?`<span class="abstag exctag">${esc(s.heure)}</span>`:''}<b>${esc(fullName(p))}${estAnniv(p,S.date)?' <span class="cake" title="Anniversaire : '+ageDe(p.naissance)+' ans">🎂</span>':''}</b>${(excSids||[]).length?'<span class="abstag exctag">Exc.</span>':''}${(p.abs||[]).some(a=>a.au===S.date)?'<span class="abstag exctag">De retour</span>':''}${bil?'<span class="abstag biltag">🩸 Bilan</span>':''}${abs?'<span class="abstag">Absent</span>':''}${ICON.chev}</button>
       <button class="vcheck ${vu?'is':''} ${abs?'absent':''}" data-act="vu" data-id="${id}" ${S.canWrite?'':'disabled'} aria-pressed="${vu||abs}" aria-label="${vu?'Vu, appuyer pour annuler':abs?'Absent, appuyer pour annuler':'Marquer comme vu (appui long : absent)'}">${vu?ICON.check:abs?ICON.close:''}</button>
     </div>
     ${p.alerte?`<div class="palert">⚠ ${esc(p.alerte)}</div>`:''}
@@ -1250,17 +1250,18 @@ function visitCard({id,sid,excSids,s,p,fix,bil,num}){
       <div style="display:flex;gap:16px;flex-wrap:wrap">${S.canWrite?`<button class="linkbtn" data-act="quicknote" data-pid="${esc(s.patientId)}">📝 Note rapide</button>`:''}${docBtns(s.patientId)}${S.canWrite?`<button class="linkbtn" data-act="quickexc" data-pid="${esc(s.patientId)}" data-c="${esc(s.creneau||'Matin')}">＋ Soin exceptionnel aujourd'hui</button><button class="linkbtn" data-act="absform" data-pid="${esc(s.patientId)}">🏥 Absent / hospitalisé</button>`:''}<button class="linkbtn" data-act="openpatient" data-id="${esc(s.patientId)}">Voir la fiche complète</button>${(excSids||[]).length&&S.canWrite?`<button class="linkbtn" style="color:var(--bad)" data-act="delexc" data-id="${esc(excSids.join(','))}">${s.exceptionnel?'Retirer ce passage exceptionnel':'Retirer le soin exceptionnel ajouté'}</button>`:''}</div>
     </div>`:''}</article>`;
 }
-/* notes de la journée affichée, reprises dans une colonne de l'export ; celles d'avant (« en vrac ») n'ont pas de date : visibles jusqu'à ce qu'on les efface, jamais exportées */
+/* notes de la journée affichée, reprises dans une colonne de l'export */
 const notesDu=d=>Object.entries(S.taches).filter(([,x])=>x.date===d);
+/* les anciennes « notes en vrac » (sans date) ne servent plus : effacées au démarrage, ou après l'import d'une vieille sauvegarde */
+function vracDel(){const l=notesDu(undefined);if(S.canWrite&&window.backupData&&l.length)w(l.map(([k])=>({t:'del',path:'taches/'+k})))}
 function vTaches(){
-  const nd=notesDu(S.date),old=notesDu(undefined);
-  if(RG.off.notes&&!nd.length&&!old.length)return '';
+  const nd=notesDu(S.date);
+  if(RG.off.notes&&!nd.length)return '';
   const li=([id,x])=>`<label class="checkrow ${x.fait?'done':''}"><input type="checkbox" data-act="tache" data-id="${id}" ${x.fait?'checked':''} ${S.canWrite?'':'disabled'}><span class="t">${esc(x.texte)}</span></label>`;
-  const t=nd.concat(old).sort((a,b)=>(a[1].fait-b[1].fait)||String(a[1].cree).localeCompare(String(b[1].cree)));
+  const t=nd.sort((a,b)=>(a[1].fait-b[1].fait)||String(a[1].cree).localeCompare(String(b[1].cree)));
   const done=t.filter(([,x])=>x.fait).length;
   return `<section class="card ${BIG.matches?'notevrac':''}"><h2>🗒 Note pour l'export ${done&&S.canWrite?`<button class="linkbtn" data-act="cleartaches">Effacer les cochées (${done})</button>`:''}</h2>
-    ${t.filter(([,x])=>x.date).map(li).join('')||`<span style="color:var(--muted)">Aucune note pour cette journée.${BIG.matches?' Ajoutez-en avec le bouton +.':''}</span>`}
-    ${old.length?`<small class="gpshint">Anciennes notes en vrac (pas dans l'export) :</small>${t.filter(([,x])=>!x.date).map(li).join('')}`:''}
+    ${t.map(li).join('')||`<span style="color:var(--muted)">Aucune note pour cette journée.${BIG.matches?' Ajoutez-en avec le bouton +.':''}</span>`}
     ${S.canWrite?`<form class="addrow" data-form="tache"><input type="text" id="newtache" placeholder="Note pour cette journée" aria-label="Nouvelle note pour l'export" autocomplete="off"><button class="btn">Ajouter</button></form>`:''}</section>`;
 }
 
@@ -1340,7 +1341,7 @@ function archVisites(d,a){
   const live=new Map(visitesDu(d,'Toutes').map(x=>[x.id,x])),seen=new Set();
   const hors=(pid,c)=>Object.values(S.soins).some(s=>s.patientId===pid&&s.ghost&&s.ghost[c]);
   const l=(a.passages||[]).filter(x=>x.exc||!hors(x.pid,x.creneau)).map(x=>{const id=x.pid+'@'+x.creneau,o=live.get(id);seen.add(id);
-    return {id,s:{creneau:x.creneau,exceptionnel:x.exc},p:o?o.p:Object.assign({},S.patients[x.pid]||{nom:x.patient},{tournee:x.tournee}),st:x.statut}});
+    return {id,excSids:o&&o.excSids,s:{creneau:x.creneau,exceptionnel:x.exc},p:o?o.p:Object.assign({},S.patients[x.pid]||{nom:x.patient},{tournee:x.tournee}),st:x.statut}});
   live.forEach((x,id)=>{if(x.s.exceptionnel&&!seen.has(id)){const u=((S.days||{})[d]||{})[id];l.push(Object.assign({},x,{st:u===true?'vu':u}))}});
   return l;
 }
@@ -1363,7 +1364,7 @@ function dayCol(d){
     {const rp=(S.dayR||{})[d];if(BIG.matches&&rp&&rp.on)h+=`<div class="rplbadge">Remplaçant(e)${rp.prenom?' : '+esc(rp.prenom):''}</div>`}
     if(bil.length) h+=`<div class="bil">⚠ Bilan${bil.length>1?'s':''} :${bil.map(([k,b])=>`<button type="button" class="bilb" data-act="editbilan" data-id="${esc(k)}" ${S.canWrite?'':'disabled'} aria-label="Modifier le bilan de ${esc(fullName(S.patients[b.patientId]))}">${b.fait?'✓ ':''}${b.heure?esc(b.heure)+' ':''}<span class="lfull">${esc(fullName(S.patients[b.patientId]))}</span><span class="lshort">${short(S.patients[b.patientId])}</span></button>`).join('')}</div>`;
     if(v.length){h+='<dl class="daylist">';CRENEAUX.forEach(c=>{const it=v.filter(x=>(x.s.creneau||'Matin')===c);if(!it.length)return;
-      h+=`<dt>${c}</dt><dd>${it.map(x=>`<span class="mini" title="${esc(fullName(x.p))}"><i class="dot ${tclass(x.p.tournee)}"></i><span class="full">${esc(fullName(x.p))}</span><span class="short">${esc((x.p.nom||'').toUpperCase())}${x.p.prenom?' '+esc(x.p.prenom[0])+'.':''}</span>${x.s.exceptionnel?'<em class="exc">exc.</em>':''}${estAnniv(x.p,d)?'<span class="cake" title="Anniversaire">🎂</span>':''}${stIcon(x.st)}</span>`).join('')}</dd>`;});h+='</dl>';}
+      h+=`<dt>${c}</dt><dd>${it.map(x=>`<span class="mini" title="${esc(fullName(x.p))}"><i class="dot ${tclass(x.p.tournee)}"></i><span class="full">${esc(fullName(x.p))}</span><span class="short">${esc((x.p.nom||'').toUpperCase())}${x.p.prenom?' '+esc(x.p.prenom[0])+'.':''}</span>${x.s.exceptionnel||(x.excSids||[]).length?'<em class="exc">exc.</em>':''}${estAnniv(x.p,d)?'<span class="cake" title="Anniversaire">🎂</span>':''}${stIcon(x.st)}</span>`).join('')}</dd>`;});h+='</dl>';}
     else h+='<span class="none" style="color:var(--muted);font-size:.9rem">Aucun passage</span>';
   return h+'</div>';
 }
@@ -2003,18 +2004,25 @@ function selectedDays(){return (M.days||[]).filter(x=>M.checked[x.d]).map(x=>x.d
    comme la feuille papier : patients habituels d'abord, passages exceptionnels ensuite */
 function archDay(d){
   const a=(S.archives||{})[d]||{},CR=['Matin','Midi','Soir'],P=new Map();
-  const row=(key,name,tour,exc)=>{if(!P.has(key))P.set(key,{name,tour,exc,ne:0,n:{Matin:0,Midi:0,Soir:0},obs:[]});const r=P.get(key);if(!exc)r.exc=false;return r};
+  const row=(key,name,tour,exc)=>{if(!P.has(key))P.set(key,{name,tour,exc,ne:0,n:{Matin:0,Midi:0,Soir:0},ex:{Matin:[],Midi:[],Soir:[]},bil:[]});const r=P.get(key);if(!exc)r.exc=false;return r};
+  /* soins habituels prévus ce jour-là : le formulaire les reprend dans le passage exceptionnel, mais seul ce qui s'y ajoute est à écrire */
+  const usuel={};visitesDu(d,'Toutes').forEach(v=>v.sids.forEach(id=>{const s=S.soins[id];if(!s.exceptionnel)(s.soins||[]).forEach(x=>(usuel[s.patientId]=usuel[s.patientId]||new Set()).add(norm(x)))}));
+  const estBil=x=>/^bilan|bilan sanguin|prise de sang|prelevement sanguin/.test(norm(x));
   (a.passages||[]).filter(x=>x.statut==='vu').forEach(x=>{const r=row(x.pid||x.patient,x.patient||'',x.tournee||'',!!x.exc),c=CR.includes(x.creneau)?x.creneau:'Matin';
-    r.n[c]++; if(x.exc){r.ne++;r.obs.push('Exc. '+c+(x.soins&&x.soins.length?' : '+x.soins.join(' + '):''))}
-    else{/* soin exceptionnel ajouté à un passage habituel : même passage, mais il doit se lire */
-      const xs=Object.values(S.soins).filter(s=>s.exceptionnel&&s.date===d&&s.patientId===x.pid&&creneauxOf(s).includes(x.creneau)).flatMap(s=>s.soins||[]).filter(Boolean);if(xs.length)r.obs.push('Exc. '+c+' : '+xs.join(' + '))}});
+    const l=(x.exc?x.soins||[]:Object.values(S.soins).filter(s=>s.exceptionnel&&s.date===d&&s.patientId===x.pid&&creneauxOf(s).includes(x.creneau)).flatMap(s=>s.soins||[])).filter(Boolean);
+    const bl=l.filter(estBil),actes=l.filter(t=>!estBil(t)),plus=actes.filter(t=>!(usuel[x.pid]&&usuel[x.pid].has(norm(t))));
+    if(bl.length)r.bil.push('');
+    if(x.exc&&bl.length&&!actes.length)return; /* rien d'autre que le bilan : compté le matin, plus bas */
+    r.n[c]++;if(x.exc)r.ne++;
+    r.ex[c].push(...(plus.length?plus:bl.length&&!x.exc?[]:actes))});
   const byName=new Map([...P.values()].map(r=>[r.name,r]));
+  (a.bilans||[]).filter(b=>b.fait).forEach(b=>{let r=byName.get(b.patient);if(!r){r=row('bil:'+b.patient,b.patient||'','',true);byName.set(b.patient,r)}
+    r.bil=r.bil.filter(Boolean).concat(b.analyses||' ')});
   let nbBil=0;
-  (a.bilans||[]).filter(b=>b.fait).forEach(b=>{nbBil++;const t='+ Bilan sanguin'+(b.analyses?' ('+b.analyses+')':'');let r=byName.get(b.patient);
-    if(!r){r=row('bil:'+b.patient,b.patient||'','',true);byName.set(b.patient,r)}
-    /* un bilan se fait toujours le matin : sans passage vu ce matin-là, c'est un passage à part entière */
-    if(!r.n.Matin){r.n.Matin++;r.ne++}
-    r.obs.push(t)});
+  P.forEach(r=>{if(r.bil.length){const an=r.bil.map(x=>x.trim()).filter(Boolean);nbBil+=r.bil.some(Boolean)?r.bil.length:1;r.ex.Matin.push('Bilan sanguin'+(an.length?' ('+an.join(', ')+')':''));
+      /* un bilan se fait toujours le matin : sans passage vu ce matin-là, c'est un passage à part entière */
+      if(!r.n.Matin){r.n.Matin++;r.ne++}}
+    r.obs=CR.filter(c=>r.ex[c].length).map(c=>'Exc. '+c+' : '+[...new Set(r.ex[c])].join(' + '))});
   const rs=[...P.values()],rt=rotDay(d),tours=rt?[rt]:[...new Set(rs.map(r=>r.tour).filter(Boolean))]; /* tournée de la rotation ; jour de repos travaillé : celles des patients vus */
   const nb=r=>CR.reduce((s,c)=>s+r.n[c],0),cell=k=>k?'X'+(k>1?' x'+k:''):'';
   const line=r=>[r.name,cell(r.n.Matin),cell(r.n.Midi),cell(r.n.Soir),nb(r),r.obs.join(' · ')];
@@ -2089,7 +2097,7 @@ async function sendExport(){
 }
 function formBilan(){
   const d0=M.date||S.date;
-  const bh=(M.bdraft||{}).heure||'';let hopts='<option value="">— Sans heure —</option>';for(let m=Math.min(360,toMin(BASE.Matin));m<=Math.max(1200,toMin(FIN.Soir));m+=15){const h=fromMin(m);hopts+=`<option ${h===bh?'selected':''}>${h}</option>`}
+  const bh=(M.bdraft||{}).heure||'';let hopts='<option value="">— Sans heure —</option>';for(let m=Math.min(360,toMin(BASE.Matin));m<toMin(BASE.Midi);m+=15){const h=fromMin(m);hopts+=`<option ${h===bh?'selected':''}>${h}</option>`}
   if(bh&&!hopts.includes('>'+bh+'<'))hopts+=`<option selected>${esc(bh)}</option>`;
   const eb=M.bid&&S.bilans[M.bid],lk=eb&&bilLinked(M.bid);
   return `<form class="f" data-form="bilan"><div class="grid2">${fld('f_bdate','Date du bilan',d0,'date','required')}<label class="field"><span>Heure</span><select id="f_bheure">${hopts}</select></label></div>
@@ -2354,7 +2362,7 @@ document.addEventListener('click',e=>{
       if(S.tournee!=='Toutes'&&S.tournee!==to){S.open=null}
       w(tourOps(pid,S.date,to,c)).then(ok=>{if(ok)toast(fullName(S.patients[pid])+' : '+tn(to)+(c?' ('+c.toLowerCase()+')':' (toute la journée)')+' le '+fmtShort(S.date))});render();break;}
     case 'goalerts': S.tab='patients';store.set('tab','patients');render();window.scrollTo(0,0);break;
-    case 'cleartaches': w(notesDu(S.date).concat(notesDu(undefined)).filter(([,t])=>t.fait).map(([k])=>({t:'del',path:'taches/'+k})));break;
+    case 'cleartaches': w(notesDu(S.date).filter(([,t])=>t.fait).map(([k])=>({t:'del',path:'taches/'+k})));break;
     case 'reset': S.confirmReset=true;render();break;
     case 'resetno': S.confirmReset=false;render();break;
     case 'resetyes': resetAll();break;
@@ -2683,7 +2691,7 @@ function subDay(){
 }
 function setDate(d){if(d===S.date){render();return}{const t=document.getElementById('f_trans');if(t)saveTrans(t.value,true,t.dataset.date)}S.date=d;subDay();render()}
 function subCol(name){
-  S.db.collection(name).onSnapshot(snap=>{if(snap.metadata&&snap.metadata.fromCache&&!snap.size&&Object.keys(SV[name]).length)return;const o={};snap.docs.forEach(d=>o[d.id]=d.data());SV[name]=o;saveCache();recompute();S.loaded.add(name);render();if(M)refreshModal()},err=>{S.loaded.add(name);render()});
+  S.db.collection(name).onSnapshot(snap=>{if(snap.metadata&&snap.metadata.fromCache&&!snap.size&&Object.keys(SV[name]).length)return;const o={};snap.docs.forEach(d=>o[d.id]=d.data());SV[name]=o;saveCache();recompute();S.loaded.add(name);render();if(name==='taches')vracDel();if(M)refreshModal()},err=>{S.loaded.add(name);render()});
 }
 function refreshModal(){ if(M&&M.mode==='view') drawModal(); }
 

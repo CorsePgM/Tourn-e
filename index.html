@@ -464,7 +464,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="01/01 17:48"</script>
+<script>window.__BUILD="01/01 22:46"</script>
 <script src="runtime.js?v=1798497324"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -1407,11 +1407,36 @@ function vSoins(){
 }
 /* archive d'une journée : photo figée des passages (faits, absents, pas faits) et des infos du jour */
 function archiveData(d){
-  const vus=d===S.date?S.vus:{},wk=dayWorked(d,vus),all=visitesDu(d,'Toutes'),rp=(S.dayR||{})[d]||null,ord=RG.tri==='ordre';if(ord)numeroter(all.filter(v=>!isGhost(v))); /* par ordre : le numéro, et l'heure seulement si elle a été fixée */
+  const vus=(S.days||{})[d]||{},wk=dayWorked(d,vus),all=visitesDu(d,'Toutes'),rp=(S.dayR||{})[d]||null,ord=RG.tri==='ordre';if(ord)numeroter(all.filter(v=>!isGhost(v))); /* par ordre : le numéro, et l'heure seulement si elle a été fixée */
   const pas=all.map(v=>({creneau:v.s.creneau||'Matin',heure:(ord&&!v.fix?'':v.s.heure)||'',...(ord&&v.num?{num:v.num}:{}),patient:fullName(v.p),pid:v.s.patientId||'',tournee:tourOf(v.s.patientId,d)||(v.p||{}).tournee||'',soins:(v.s.soins||[]).filter(Boolean),exc:!!v.s.exceptionnel,statut:vus[v.id]===true||(wk&&isGhost(v))?'vu':vus[v.id]==='absent'?'absent':'non fait'}));
-  const bil=Object.values(S.bilans).filter(b=>b.date===d).map(b=>({patient:fullName(S.patients[b.patientId]),heure:b.heure||'',analyses:b.analyses||b.detail||'',fait:!!b.fait}));
+  /* un bilan rattaché à un passage est fait avec lui, même ajouté après la coche */
+  const bil=Object.entries(S.bilans).filter(([,b])=>b.date===d).map(([id,b])=>({pid:b.patientId,patient:fullName(S.patients[b.patientId]),heure:b.heure||'',analyses:b.analyses||b.detail||'',fait:!!b.fait||all.some(v=>v.bil===id&&vus[v.id]===true)}));
   return {date:d,cree:new Date().toISOString(),passages:pas,bilans:bil,rempl:rp&&rp.on?(rp.prenom||'oui'):'',transmission:(rp&&rp.trans)||'',
     nb:{total:pas.length,vu:pas.filter(x=>x.statut==='vu').length,absent:pas.filter(x=>x.statut==='absent').length}};
+}
+/* journée déjà archivée : une coche, un passage exceptionnel ou un bilan changé ensuite est reporté dans l'archive, sans toucher au reste (corrections à la main comprises).
+   archTouch avant l'écriture (ce qui va changer), archSync après. Supprimer un patient n'efface rien des archives. */
+function archTouch(ops){
+  if(ops.some(o=>o.t==='del'&&o.path.startsWith('patients/')))return [];
+  const t=[];
+  ops.forEach(o=>{
+    if(o.t==='vu'){t.push({d:o.date,id:o.id,vu:true});return}
+    const [c,id]=(o.path||'').split('/');if(c!=='bilans'&&!(c==='soins'&&o.t!=='update'))return;
+    const old=S[c][id];[old,o.t==='del'?null:Object.assign({},o.t==='update'?old:{},o.data)].forEach(x=>{if(!x||!x.date)return;
+      if(c==='bilans')t.push({d:x.date,bil:x.patientId});else if(x.exceptionnel)creneauxOf(x).forEach(k=>t.push({d:x.date,id:x.patientId+'@'+k}))})});
+  return t.filter(x=>(S.archives||{})[x.d]);
+}
+function archSync(t){
+  return [...new Set(t.map(x=>x.d))].map(d=>{
+    const a=S.archives[d],f=archiveData(d),ps=[...(a.passages||[])],de=(x,pid)=>x.pid?x.pid===pid:x.patient===fullName(S.patients[pid]||{});let bs=a.bilans||[];
+    t.filter(x=>x.d===d).forEach(x=>{
+      if(x.bil){bs=bs.filter(b=>!de(b,x.bil)).concat(f.bilans.filter(b=>b.pid===x.bil));return}
+      const [pid,c]=x.id.split('@'),is=p=>p.creneau===c&&de(p,pid),i=ps.findIndex(is),n=f.passages.find(is),u=((S.days||{})[d]||{})[x.id];
+      if(i<0){if(n)ps.push(n)}
+      else if(x.vu)ps[i]=Object.assign({},ps[i],{statut:u===true?'vu':u==='absent'?'absent':'non fait'});
+      else if(n)ps[i]=Object.assign({},n,{statut:ps[i].statut,heure:ps[i].heure});
+      else ps.splice(i,1)});
+    return {t:'set',path:'archives/'+d,data:Object.assign({},a,{passages:ps,bilans:bs,modifie:new Date().toISOString(),nb:{total:ps.length,vu:ps.filter(x=>x.statut==='vu').length,absent:ps.filter(x=>x.statut==='absent').length}})}});
 }
 function archKeep(){if(!M||!M.a)return;document.querySelectorAll('#modal .archh').forEach(i=>{M.a.passages[+i.dataset.i].heure=i.value});
   const rp=document.getElementById('ar_rempl'),tr=document.getElementById('ar_trans');if(rp&&(rp.value.trim()||M.a.rempl!=='oui'))M.a.rempl=rp.value.trim();if(tr)M.a.transmission=tr.value}
@@ -1975,7 +2000,9 @@ function archDay(d){
   const a=(S.archives||{})[d]||{},CR=['Matin','Midi','Soir'],P=new Map();
   const row=(key,name,tour,exc)=>{if(!P.has(key))P.set(key,{name,tour,exc,ne:0,n:{Matin:0,Midi:0,Soir:0},obs:[]});const r=P.get(key);if(!exc)r.exc=false;return r};
   (a.passages||[]).filter(x=>x.statut==='vu').forEach(x=>{const r=row(x.pid||x.patient,x.patient||'',x.tournee||'',!!x.exc),c=CR.includes(x.creneau)?x.creneau:'Matin';
-    r.n[c]++; if(x.exc){r.ne++;r.obs.push('Exc. '+c+(x.soins&&x.soins.length?' : '+x.soins.join(' + '):''))}});
+    r.n[c]++; if(x.exc){r.ne++;r.obs.push('Exc. '+c+(x.soins&&x.soins.length?' : '+x.soins.join(' + '):''))}
+    else{/* soin exceptionnel ajouté à un passage habituel : même passage, mais il doit se lire */
+      const xs=Object.values(S.soins).filter(s=>s.exceptionnel&&s.date===d&&s.patientId===x.pid&&creneauxOf(s).includes(x.creneau)).flatMap(s=>s.soins||[]).filter(Boolean);if(xs.length)r.obs.push('Exc. '+c+' : '+xs.join(' + '))}});
   const byName=new Map([...P.values()].map(r=>[r.name,r]));
   let nbBil=0;
   (a.bilans||[]).filter(b=>b.fait).forEach(b=>{nbBil++;const t='+ Bilan sanguin'+(b.analyses?' ('+b.analyses+')':'');let r=byName.get(b.patient);
@@ -2112,6 +2139,7 @@ function recompute(){
 }
 function w(ops){
   if(!S.canWrite) return Promise.resolve(false);
+  const touch=archTouch(ops);
   ops.forEach(o=>{
     /* les coches et l'ordre d'une même journée sont regroupés en un seul envoi */
     if(o.t==='rempl'){if(!('rot' in o.val)){const cur=(S.dayR||{})[o.date]||{};if(cur.rot)o.val=Object.assign({},o.val,{rot:cur.rot,motif:cur.motif||''})} /* garder le jour changé à la main */
@@ -2122,7 +2150,7 @@ function w(ops){
       const key=o.t==='vu'?'vus':o.t==='heure'?'heures':'tournees',last=OUT[OUT.length-1];
       if(last&&last.t==='day'&&last.date===o.date&&last!==EXEC){last[key]=Object.assign({},last[key]||{},{[o.id]:o.val});return}
       OUT.push({t:'day',date:o.date,vus:{},heures:{},tournees:{},[key]:{[o.id]:o.val}});return}
-    OUT.push(o)}); saveOut(); recompute(); render(); updatePending(); flushSoon(200);
+    OUT.push(o)}); recompute(); if(touch.length){OUT.push(...archSync(touch));recompute()} saveOut(); render(); updatePending(); flushSoon(200);
   return Promise.resolve(true);
 }
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout'}),ms))]);
@@ -2190,7 +2218,7 @@ window.addEventListener('offline',()=>{S.offline=true;updatePending()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&OUT.length)flushNow()});
 
 function fail(e){toast('Enregistrement impossible.')}
-function markVu(date,id){w([{t:'vu',date,id,val:true}])}
+const markVu=(date,id)=>setVu(id,true,date);
 function toggleVu(id){
   if(S.vus[id]&&S.date<today()){askConfirm('Décocher ce passage d\'une journée passée ('+fmtLong(S.date)+') ?',()=>setVu(id,false));return}
   setVu(id,S.vus[id]?false:true)}
@@ -2206,7 +2234,7 @@ function askConfirm(msg,yes,lbl){
   document.getElementById('cfm_yes').onclick=()=>{close();yes()};
   document.getElementById('cfm_no').focus();
 }
-function setVu(id,val){const v=visitesDu(S.date,'Toutes').find(x=>x.id===id),ops=[{t:'vu',date:S.date,id,val}];
+function setVu(id,val,d=S.date){const v=visitesDu(d,'Toutes').find(x=>x.id===id),ops=[{t:'vu',date:d,id,val}];
   if(v&&v.bil)ops.push({t:'update',path:'bilans/'+v.bil,data:{fait:val===true}}); /* bilan fait en même temps que le passage */
   w(ops)}
 function nextPid(){let m=0;Object.keys(S.patients).forEach(k=>{const n=/^P(\d+)$/.exec(k);if(n)m=Math.max(m,+n[1])});return 'P'+pad(m+1)}
@@ -2271,7 +2299,7 @@ async function saveBilan(){
     if(await w([{t:'update',path:'bilans/'+id,data}])){closeModal();const m='Bilan modifié : '+fullName(S.patients[pid])+' le '+fmtShort(date);moved?afterExc(date,pid,m):toast(m)}
     return}
   const fromWeek=!M.pid;
-  const obj={date,patientId:pid,detail:val('f_bdetail'),heure:val('f_bheure')||'',fait:false};
+  const obj={date,patientId:pid,detail:val('f_bdetail'),heure:val('f_bheure')||'',fait:false};obj.fait=((S.days||{})[date]||{})[pid+'@'+crOfH(obj.heure)]===true; /* passage déjà coché : le bilan l'est avec lui */
   if(await w([{t:'set',path:'bilans/'+uid(),data:obj}])){
     if(fromWeek){closeModal();afterExc(date,pid,'Bilan programmé : '+fullName(S.patients[pid])+' le '+fmtShort(date))}
     else{toast('Bilan programmé');openModal({pid,mode:'view'})}}

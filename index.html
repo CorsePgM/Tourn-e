@@ -206,7 +206,7 @@ textarea{resize:vertical;min-height:60px}
 .card.rempl{gap:8px}
 .card.trans{gap:8px}.transbtn{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:0;text-align:left;font-size:1rem;color:inherit;cursor:pointer}.transbtn .transprev{flex:1;min-width:0;color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.transbtn .chev{margin-left:auto;font-size:.7rem;color:var(--muted)}
 .transfoot{display:flex;align-items:center;justify-content:space-between;gap:8px}.transcopy{flex:none;white-space:nowrap}
-#f_trans{width:100%;box-sizing:border-box;font:inherit;font-size:.95rem;line-height:1.45;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);resize:vertical}
+#f_trans,#f_note{width:100%;box-sizing:border-box;font:inherit;font-size:.95rem;line-height:1.45;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);resize:vertical}
 .bhsel{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 6px;font-weight:700;font-variant-numeric:tabular-nums;font-size:.9rem;width:auto}
 .hdrrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bilbtn{border:0;border-radius:999px;padding:6px 12px;font-weight:800;font-size:.85rem;background:var(--bad);color:#fff}
@@ -418,7 +418,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
   nav.tabs button.navadmin{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:.95rem;padding:10px 14px;border:1px solid var(--line);border-radius:12px}
   nav.tabs button.navadmin.due{border:2px solid #D93025;color:#B3261E}
   .patdue{margin-bottom:8px}
-  .notevrac{height:calc(clamp(150px,calc(100dvh - 530px),280px) / 2 + 45px);overflow-y:auto} /* moitié de la hauteur de Transmission */
+  .transbig.notebig textarea{height:calc(clamp(150px,calc(100dvh - 530px),280px) / 2)} /* moitié de la hauteur de Transmission */
   .ghostrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
   .ghostbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-weight:700}
   .ghostbtn.on{background:#5B4B8A;border-color:#5B4B8A;color:#fff}
@@ -464,7 +464,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="01/01 23:07"</script>
+<script>window.__BUILD="01/01 23:18"</script>
 <script src="runtime.js?v=1798497324"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -1027,7 +1027,7 @@ function vJour(){
   const al=alertes(), nbBad=al.filter(a=>a.o.k==='bad').length;
   const linked=new Set(visitesDu(S.date,'Toutes').map(v=>v.bil).filter(Boolean)); /* bilans rattachés à un passage : affichés, mais cochés seulement avec le passage */
   const bil=Object.entries(S.bilans).filter(([,b])=>b.date===S.date).filter(([,b])=>S.tournee==='Toutes'||tourOf(b.patientId,S.date)===S.tournee).sort((a,b)=>String(a[1].heure||'99').localeCompare(String(b[1].heure||'99')));
-  const ex=exempleBanner(),ta=vTaches();
+  const ex=exempleBanner();
   const sum=`<div class="summary"><div><div class="count">${nbVu}<span> / ${all.length}</span></div><div class="lbl">passages faits${nbAbs?` · <b style="color:var(--warn)">${nbAbs} absent${nbAbs>1?'s':''}</b>`:''}${S.tournee!=='Toutes'?' · '+te(S.tournee):''}</div></div>
     ${al.length?`<button class="alertchip ${nbBad?'bad':''}" data-act="goalerts">⚠ ${al.length} ordonnance${al.length>1?'s':''}</button>`:'<span class="status ok">Ordonnances à jour</span>'}
     <div class="bar"><i style="width:${all.length?Math.round((nbVu+nbAbs)/all.length*100):0}%"></i></div></div>`;
@@ -1050,17 +1050,12 @@ function vJour(){
   const slots=CRENEAUX.map(slotH).join('');
   const imp=!S.canWrite?'':'<div class="exportcta"><button class="btn ghost addimp" data-act="addexc" data-d="${S.date}">＋ Ajouter un passage</button></div>';
   const hint=!(all.length&&S.canWrite)?'':'<div class="hint">Touchez la case pour « vu », restez appuyé pour « absent ».</div>';
-  let trans='',rempl='';
+  let rempl='',trans=blocTxt('trans'),ta=blocTxt('note');
   {const r=(S.dayR||{})[S.date]||{};
-   /* transmission du jour (texte libre), gardée avec la journée */
-   const tr=r.trans||'',cp=`<button class="linkbtn transcopy" data-act="copytrans">${ICON.copy} Copier</button>`;
-   trans=`<section class="card trans"><button class="transbtn" data-act="transtoggle" aria-expanded="${!!S.transOpen}">📝 <b>Transmission</b>${tr&&!S.transOpen?`<span class="transprev">${esc(tr.split('\n')[0].slice(0,60))}${tr.length>60||tr.includes('\n')?'…':''}</span>`:''}<span class="chev">${S.transOpen?'▲':'▼'}</span></button>
-     ${S.transOpen?`<textarea id="f_trans" data-date="${S.date}" rows="5" placeholder="Notez ici les transmissions du jour…" ${S.canWrite?'':'disabled'}>${esc(tr)}</textarea><div class="transfoot"><small class="gpshint">Enregistré automatiquement, pour le ${esc(fmtLong(S.date))}.</small>${cp}</div>`:''}</section>`;
-   if(BIG.matches) trans=`<section class="card trans transbig"><h2>📝 Transmission ${cp}</h2><textarea id="f_trans" data-date="${S.date}" rows="10" placeholder="Notez ici les transmissions du jour…" ${S.canWrite?'':'disabled'}>${esc(tr)}</textarea><small class="gpshint">Enregistré automatiquement, pour le ${esc(fmtLong(S.date))}.</small></section>`;
    rempl=`<section class="card rempl"><label class="checkrow"><input type="checkbox" id="f_remplon" ${r.on?'checked':''} ${S.canWrite?'':'disabled'}><span class="t"><b>Journée faite par un(e) remplaçant(e)</b></span></label>
      ${r.on?`<label class="field"><span>Prénom du/de la remplaçant(e)</span><input type="text" id="f_remplnom" value="${esc(r.prenom||'')}" placeholder="Ex. Julie" autocomplete="off" autocapitalize="words" ${S.canWrite?'':'disabled'}></label>`:''}</section>`;}
   /* blocs masqués dans les réglages : ils restent visibles s'ils contiennent déjà quelque chose ce jour-là */
-  {const r=(S.dayR||{})[S.date]||{};if(RG.off.trans&&!r.trans)trans='';if(RG.off.rempl&&!r.on)rempl=''}
+  {const r=(S.dayR||{})[S.date]||{};if(RG.off.trans&&!r.trans)trans='';if(RG.off.notes&&!r.note)ta='';if(RG.off.rempl&&!r.on)rempl=''}
   const reset=!(S.canWrite&&all.length)?'':`<div class="exportcta"><button class="btn ghost" data-act="resethours">Remettre les horaires ${pasLbl()}</button></div>`;
   const exp=exportCta(), copy=RG.off.plan?'':`<div class="exportcta tcbtnrow"><button class="btn ghost" data-act="copytour" data-part="matin">${ICON.copy} Planning tournée matin</button><button class="btn ghost" data-act="copytour" data-part="soir">${ICON.copy} Planning tournée soir</button></div>`;
   /* tablette en paysage : créneaux en colonnes, le reste dans une colonne à droite */
@@ -1250,19 +1245,20 @@ function visitCard({id,sid,excSids,s,p,fix,bil,num}){
       <div style="display:flex;gap:16px;flex-wrap:wrap">${S.canWrite?`<button class="linkbtn" data-act="quicknote" data-pid="${esc(s.patientId)}">📝 Note rapide</button>`:''}${docBtns(s.patientId)}${S.canWrite?`<button class="linkbtn" data-act="quickexc" data-pid="${esc(s.patientId)}" data-c="${esc(s.creneau||'Matin')}">＋ Soin exceptionnel aujourd'hui</button><button class="linkbtn" data-act="absform" data-pid="${esc(s.patientId)}">🏥 Absent / hospitalisé</button>`:''}<button class="linkbtn" data-act="openpatient" data-id="${esc(s.patientId)}">Voir la fiche complète</button>${(excSids||[]).length&&S.canWrite?`<button class="linkbtn" style="color:var(--bad)" data-act="delexc" data-id="${esc(excSids.join(','))}">${s.exceptionnel?'Retirer ce passage exceptionnel':'Retirer le soin exceptionnel ajouté'}</button>`:''}</div>
     </div>`:''}</article>`;
 }
-/* notes de la journée affichée, reprises dans une colonne de l'export */
-const notesDu=d=>Object.entries(S.taches).filter(([,x])=>x.date===d);
-/* les anciennes « notes en vrac » (sans date) ne servent plus : effacées au démarrage, ou après l'import d'une vieille sauvegarde */
-function vracDel(){const l=notesDu(undefined);if(S.canWrite&&window.backupData&&l.length)w(l.map(([k])=>({t:'del',path:'taches/'+k})))}
-function vTaches(){
-  const nd=notesDu(S.date);
-  if(RG.off.notes&&!nd.length)return '';
-  const li=([id,x])=>`<label class="checkrow ${x.fait?'done':''}"><input type="checkbox" data-act="tache" data-id="${id}" ${x.fait?'checked':''} ${S.canWrite?'':'disabled'}><span class="t">${esc(x.texte)}</span></label>`;
-  const t=nd.sort((a,b)=>(a[1].fait-b[1].fait)||String(a[1].cree).localeCompare(String(b[1].cree)));
-  const done=t.filter(([,x])=>x.fait).length;
-  return `<section class="card ${BIG.matches?'notevrac':''}"><h2>🗒 Note pour l'export ${done&&S.canWrite?`<button class="linkbtn" data-act="cleartaches">Effacer les cochées (${done})</button>`:''}</h2>
-    ${t.map(li).join('')||`<span style="color:var(--muted)">Aucune note pour cette journée.${BIG.matches?' Ajoutez-en avec le bouton +.':''}</span>`}
-    ${S.canWrite?`<form class="addrow" data-form="tache"><input type="text" id="newtache" placeholder="Note pour cette journée" aria-label="Nouvelle note pour l'export" autocomplete="off"><button class="btn">Ajouter</button></form>`:''}</section>`;
+/* textes libres du jour, gardés avec la journée : transmission, et note reprise sous le total à l'export */
+const BLOCS={trans:['📝','Transmission','Notez ici les transmissions du jour…','Transmission enregistrée','Transmission copiée'],note:['🗒','Note pour l\'export','Notez ici ce qui doit figurer à l\'export…','Note enregistrée','Note copiée']};
+function blocTxt(k){
+  const [ic,ti,ph]=BLOCS[k],tr=((S.dayR||{})[S.date]||{})[k]||'',open=S.blocOpen===k,cp=`<button class="linkbtn transcopy" data-act="copytrans">${ICON.copy} Copier</button>`;
+  const zone=n=>`<textarea id="f_${k}" class="bloctxt" data-k="${k}" data-date="${S.date}" rows="${n}" aria-label="${ti}" placeholder="${ph}" ${S.canWrite?'':'disabled'}>${esc(tr)}</textarea>`,info=`<small class="gpshint">Enregistré automatiquement, pour le ${esc(fmtLong(S.date))}.</small>`;
+  if(BIG.matches)return `<section class="card trans transbig ${k}big"><h2>${ic} ${ti} ${cp}</h2>${zone(10)}${info}</section>`;
+  return `<section class="card trans"><button class="transbtn" data-act="transtoggle" data-k="${k}" aria-expanded="${open}">${ic} <b>${ti}</b>${tr&&!open?`<span class="transprev">${esc(tr.split('\n')[0].slice(0,60))}${tr.length>60||tr.includes('\n')?'…':''}</span>`:''}<span class="chev">${open?'▲':'▼'}</span></button>
+     ${open?`${zone(5)}<div class="transfoot">${info}${cp}</div>`:''}</section>`;
+}
+/* anciennes notes à cocher : celles d'une journée passent dans sa note, celles « en vrac » (sans date) sont effacées. Attend que les journées soient lues */
+function notesMig(){
+  const l=Object.entries(S.taches);if(!S.canWrite||!window.backupData||!S.passOk||!l.length)return;
+  const by={};l.sort((a,b)=>String(a[1].cree).localeCompare(String(b[1].cree))).forEach(([,x])=>{if(x.date)(by[x.date]=by[x.date]||[]).push(x.texte)});
+  w(Object.entries(by).map(([d,t])=>{const r=(S.dayR||{})[d]||{};return {t:'rempl',date:d,val:{on:!!r.on,prenom:r.prenom||'',trans:r.trans||'',note:[r.note].concat(t).filter(Boolean).join('\n')}}}).concat(l.map(([k])=>({t:'del',path:'taches/'+k}))));
 }
 
 /* rotation : grande semaine (lun, mar, ven, sam, dim) / petite semaine (mer, jeu), en alternant plaine et montagne à chaque jour travaillé.
@@ -1775,7 +1771,7 @@ function drawModal(){
   else if(M.mode==='photosrc'){const [bp,bf]=M.dpid.split('#');title=DFOLD[bf][0]+' · '+fullName(S.patients[bp]||{});body=photoSrc(M.dpid)}
   else if(M.mode==='docs'){{const [bp,bf]=String(M.dpid).split('#');title=(DFOLD[bf]?DFOLD[bf][0]:'Documents')+' · '+fullName(S.patients[bp]||{})};body=`<div id="docgrid">Chargement…</div><div class="formbtns" style="justify-content:space-between;align-items:center"><button type="button" class="btn ghost" data-act="${M.pid?'backview':'close'}">${M.pid?'Retour à la fiche':'Fermer'}</button>${M.vid?'':docBtns(M.dpid,true)}</div>`;setTimeout(fillDocs)}
   else if(M.mode==='plus'){title='Ajouter';const it=(a,ic,l,x='')=>`<button type="button" class="btn ghost plusit" data-act="${a}" ${x}><span aria-hidden="true">${ic}</span>${l}</button>`;
-    body=`<div class="pluslist">${it('addexc','＋','Passage exceptionnel (fait ou à prévoir) · '+fmtShort(S.date),`data-d="${S.date}"`)}${RG.off.bil?'':it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusnote','📝','Note rapide sur un patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${RG.off.notes?'':it('plustache','🗒','Note pour l\'export · '+fmtShort(S.date))}${it('majapp','🔄','Mettre à jour l\'appli'+`<small class="majv">Version ${window.__BUILD||'?'}${!M.latest?' · vérification…':M.latest==='?'?' · vérification impossible (pas de réseau)':M.latest===window.__BUILD?' · à jour ✓':' · nouvelle version : '+esc(M.latest)}</small>`)}</div>`}
+    body=`<div class="pluslist">${it('addexc','＋','Passage exceptionnel (fait ou à prévoir) · '+fmtShort(S.date),`data-d="${S.date}"`)}${RG.off.bil?'':it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusnote','📝','Note rapide sur un patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${it('majapp','🔄','Mettre à jour l\'appli'+`<small class="majv">Version ${window.__BUILD||'?'}${!M.latest?' · vérification…':M.latest==='?'?' · vérification impossible (pas de réseau)':M.latest===window.__BUILD?' · à jour ✓':' · nouvelle version : '+esc(M.latest)}</small>`)}</div>`}
   else if(M.mode==='plusphoto'||M.mode==='plusnote'){const ph=M.mode==='plusphoto';title=ph?'Photo pour…':'Note pour…';const ps=patList();
     body=`<input type="search" id="plusq" class="patq" placeholder="🔍 Tapez le nom du patient" aria-label="Rechercher un patient" autocomplete="off" enterkeyhint="search"><div class="pluslist">${ps.map(([id,pp])=>`<button type="button" class="btn ghost plusit" data-act="${ph?'docs':'quicknote'}" data-pid="${id}">${esc(fullName(pp))}</button>`).join('')||'<span style="color:var(--muted)">Aucun patient.</span>'}</div>`}
   else if(M.mode==='archview'){if(!M.a)M.a=JSON.parse(JSON.stringify((S.archives||{})[M.d]||{}));const a=M.a,ed=S.canWrite;title='Journée du '+fmtLong(M.d)+' '+M.d.slice(0,4);
@@ -1820,7 +1816,6 @@ function drawModal(){
     <div class="formbtns"><button type="button" class="btn" data-act="close">Terminé</button></div>`}
   else if(M.mode==='typeform'){const cur=M.tid?(S.typesoins[M.tid]||{}).nom:'';title=M.tid?'Renommer le soin':'Nouveau soin';
     body=`<form class="f" data-form="typeform"><label class="field"><span>Nom du soin</span><input type="text" id="t_nom" value="${esc(cur||'')}" autocomplete="off" placeholder="Ex. Soins de trachéotomie"></label>${M.tid?'<small class="gpshint">Le nouveau nom remplace l\'ancien chez tous les patients qui ont ce soin.</small>':''}<div class="err" id="ferr" hidden></div><div class="formbtns"><button type="button" class="btn ghost" data-act="close">Annuler</button><button class="btn">${M.tid?'Renommer':'Ajouter'}</button></div></form>`}
-  else if(M.mode==='plustache'){title='Note pour l\'export · '+fmtShort(S.date);body=`<form class="addrow" data-form="tache"><input type="text" id="newtache2" placeholder="Note pour cette journée" aria-label="Nouvelle note" autocomplete="off"><button class="btn">Ajouter</button></form>`}
   else if(M.mode==='exc'){title=M.quick?'Soin exceptionnel':'Passage exceptionnel';body=formExc(M.date,M.draft||{})}
   else {if(!p){closeModal();return} title=fullName(p);body=viewPatient(M.pid,p)}
   document.getElementById('modal').innerHTML=`<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
@@ -2036,12 +2031,12 @@ function buildWorkbook(dates){
   const X=window.XLSX, wb=X.utils.book_new(), sheets=[], days=[...dates].sort().map(archDay);
   const big=d=>{const s=fmtLong(d)+' '+parse(d).getFullYear();return s[0].toUpperCase()+s.slice(1)};
   days.forEach(k=>{
-    /* notes du jour : une par ligne, à partir du haut du tableau */
-    const nt=notesDu(k.d).sort((a,b)=>String(a[1].cree).localeCompare(String(b[1].cree))).map(([,x])=>x.texte);
-    const rows=k.rows.map(r=>[...r,/^— /.test(r[0])?'':nt.shift()||'']).concat(nt.map(x=>['','','','','','',x]));
-    const ws=X.utils.aoa_to_sheet([[big(k.d)+(k.tour?' · Tournée '+k.tour.toUpperCase():'')],[k.rp?'REMPLAÇANT(E) : '+k.rp.toUpperCase():''],['Patient','Matin','Midi','Soir','Passages','Soins / Observations','Notes de la journée'],...rows,
-      ['TOTAL : '+k.patients+' patient'+(k.patients>1?'s':''),'','','',k.passages,k.bilans?k.bilans+' bilan'+(k.bilans>1?'s':''):'']]);
-    ws['!cols']=[26,8,8,8,9,44,40].map(w=>({wch:w}));
+    /* note du jour : sous le total, sur toute la largeur */
+    const nt=(((S.dayR||{})[k.d]||{}).note||'').split('\n').filter(x=>x.trim());
+    const ws=X.utils.aoa_to_sheet([[big(k.d)+(k.tour?' · Tournée '+k.tour.toUpperCase():'')],[k.rp?'REMPLAÇANT(E) : '+k.rp.toUpperCase():''],['Patient','Matin','Midi','Soir','Passages','Soins / Observations'],...k.rows,
+      ['TOTAL : '+k.patients+' patient'+(k.patients>1?'s':''),'','','',k.passages,k.bilans?k.bilans+' bilan'+(k.bilans>1?'s':''):''],
+      ...(nt.length?[[],['Notes de la journée'],...nt.map(x=>[x])]:[])]);
+    ws['!cols']=[26,8,8,8,9,44].map(w=>({wch:w}));
     sheets.push([ws,k.d+' '+parse(k.d).toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')]);
   });
   const T=f=>days.reduce((s,k)=>s+k[f],0);
@@ -2159,6 +2154,7 @@ function w(ops){
   ops.forEach(o=>{
     /* les coches et l'ordre d'une même journée sont regroupés en un seul envoi */
     if(o.t==='rempl'){if(!('rot' in o.val)){const cur=(S.dayR||{})[o.date]||{};if(cur.rot)o.val=Object.assign({},o.val,{rot:cur.rot,motif:cur.motif||''})} /* garder le jour changé à la main */
+      if(!('note' in o.val)){const n=((S.dayR||{})[o.date]||{}).note;if(n)o.val=Object.assign({},o.val,{note:n})}
       const last=OUT[OUT.length-1];
       if(last&&last.t==='day'&&last.date===o.date&&last!==EXEC){last.rempl=o.val;return}
       OUT.push({t:'day',date:o.date,vus:{},heures:{},tournees:{},rempl:o.val});return}
@@ -2239,8 +2235,8 @@ function toggleVu(id){
   if(S.vus[id]&&S.date<today()){askConfirm('Décocher ce passage d\'une journée passée ('+fmtLong(S.date)+') ?',()=>setVu(id,false));return}
   setVu(id,S.vus[id]?false:true)}
 /* petite fenêtre de confirmation */
-function saveTrans(v,quiet,d){d=d||S.date;const r=(S.dayR||{})[d]||{},t=String(v||'').replace(/\s+$/,'');if(t===(r.trans||''))return;
-  w([{t:'rempl',date:d,val:{on:!!r.on,prenom:r.prenom||'',trans:t}}]).then(ok=>{if(ok&&!quiet)toast('Transmission enregistrée')})}
+function saveBloc(el,quiet){if(!el)return;const k=el.dataset.k,d=el.dataset.date,r=(S.dayR||{})[d]||{},t=String(el.value||'').replace(/\s+$/,'');if(t===(r[k]||''))return;
+  w([{t:'rempl',date:d,val:Object.assign({on:!!r.on,prenom:r.prenom||'',trans:r.trans||''},{[k]:t})}]).then(ok=>{if(ok&&!quiet)toast(BLOCS[k][3])})}
 function askConfirm(msg,yes,lbl){
   let c=document.getElementById('cfm');if(!c){c=document.createElement('div');c.id='cfm';document.body.appendChild(c)}
   c.innerHTML=`<div class="overlay" style="z-index:45;align-items:center"><div class="sheet" style="border-radius:20px;max-width:420px;gap:12px" role="alertdialog" aria-modal="true">
@@ -2362,13 +2358,12 @@ document.addEventListener('click',e=>{
       if(S.tournee!=='Toutes'&&S.tournee!==to){S.open=null}
       w(tourOps(pid,S.date,to,c)).then(ok=>{if(ok)toast(fullName(S.patients[pid])+' : '+tn(to)+(c?' ('+c.toLowerCase()+')':' (toute la journée)')+' le '+fmtShort(S.date))});render();break;}
     case 'goalerts': S.tab='patients';store.set('tab','patients');render();window.scrollTo(0,0);break;
-    case 'cleartaches': w(notesDu(S.date).filter(([,t])=>t.fait).map(([k])=>({t:'del',path:'taches/'+k})));break;
     case 'reset': S.confirmReset=true;render();break;
     case 'resetno': S.confirmReset=false;render();break;
     case 'resetyes': resetAll();break;
     case 'newpatient': openModal({pid:null,mode:'editp'});break;
     case 'plus': openModal({pid:null,mode:'plus'});checkLatest();break;
-    case 'plusphoto': case 'plusnote': case 'plustache': openModal({pid:null,mode:a});break;
+    case 'plusphoto': case 'plusnote': openModal({pid:null,mode:a});break;
     case 'majapp': location.reload();break; // au chargement, sw.js est revérifié et la nouvelle version s'applique toute seule
     case 'openpatient': openModal({pid:el.dataset.id,mode:'view'});break;
     case 'close': closeModal();break;
@@ -2466,9 +2461,9 @@ document.addEventListener('click',e=>{
       try{navigator.clipboard.writeText(n).then(done,()=>toast('Numéro : '+n))}catch(_){toast('Numéro : '+n)}
       break;}
     case 'resethours': if(BIG.matches){openModal({pid:null,mode:'resetchoice'});break} askConfirm('Remettre tous les horaires en quarts d\'heure, dans l\'ordre actuel ? Les heures changées à la main seront effacées, pour tous les jours.',resetHours,'Remettre');break;
-    case 'copytrans': {const t=el.closest('.trans').querySelector('textarea').value.trim();if(t)copyText(t,'Transmission copiée');else toast('Rien à copier : la transmission est vide.');break;}
-    case 'transtoggle': {const t=document.getElementById('f_trans');if(t)saveTrans(t.value,true,t.dataset.date);S.transOpen=!S.transOpen;render();
-      if(S.transOpen)setTimeout(()=>{const x=document.getElementById('f_trans');if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}},60);break;}
+    case 'copytrans': {const x=el.closest('.trans').querySelector('textarea'),t=x.value.trim();if(t)copyText(t,BLOCS[x.dataset.k][4]);else toast('Rien à copier : c\'est vide.');break;}
+    case 'transtoggle': {const k=el.dataset.k;document.querySelectorAll('.bloctxt').forEach(t=>saveBloc(t,true));S.blocOpen=S.blocOpen===k?null:k;render();
+      if(S.blocOpen)setTimeout(()=>{const x=document.getElementById('f_'+k);if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}},60);break;}
     case 'sethour': (RG.tri==='ordre'?openRangPick:openHourPick)(el.dataset.id);break;
     case 'copytour': openTourCopy(addDays(S.date,1),null,el.dataset.part||'matin');break;
     case 'expall': case 'expnone': (M.days||[]).forEach(x=>M.checked[x.d]=a==='expall');drawModal();break;
@@ -2499,6 +2494,8 @@ document.addEventListener('click',e=>{
     case 'docdelyes': DOCS.del(M.vid).then(()=>{toast('Document supprimé');M.vid=null;M.dconf=false;drawModal()},()=>toast('Suppression impossible. Réessayez.'));break;
   }
 });
+/* à la sortie du champ, même si l'écran a été redessiné pendant la frappe ; léger délai : le bouton touché juste après fonctionne du premier coup */
+document.addEventListener('focusout',e=>{const el=e.target;if(el.classList&&el.classList.contains('bloctxt'))setTimeout(()=>saveBloc(el),350)});
 document.addEventListener('change',e=>{
   const el=e.target;
   if(el.id==='datepick'&&el.value){setDate(el.value);return}
@@ -2522,9 +2519,7 @@ document.addEventListener('change',e=>{
     const dr={date:val('f_xdate')||M.date,soins:auto?[]:cur,...(auto?{}:readX()),vu:!!(document.getElementById('f_xvu')||{}).checked};
     openModal({pid:null,mode:'editp',excDraft:dr});return}
   if(el.id==='f_xpat'&&M){prefillExc(el.value);return}
-  if(el.dataset.act==='tache'){const id=el.dataset.id;w([{t:'update',path:'taches/'+id,data:{fait:el.checked}}])}
   if(el.classList&&el.classList.contains('bhsel')){const id=el.dataset.bid;w([{t:'update',path:'bilans/'+id,data:{heure:el.value}}]).then(ok=>{if(ok)toast(el.value?'Bilan à '+el.value:'Heure du bilan retirée')});return}
-  if(el.id==='f_trans'){const v=el.value,dd=el.dataset.date;setTimeout(()=>saveTrans(v,false,dd),350);return} /* léger délai : le bouton touché juste après fonctionne du premier coup */
   if(el.id==='f_remplon'){const r=(S.dayR||{})[S.date]||{};w([{t:'rempl',date:S.date,val:{on:el.checked,prenom:r.prenom||'',trans:r.trans||''}}]).then(()=>{if(el.checked)setTimeout(()=>{const t=document.getElementById('f_remplnom');if(t)t.focus()},60)});return}
   if(el.id==='f_remplnom'){const r=(S.dayR||{})[S.date]||{};w([{t:'rempl',date:S.date,val:{on:true,prenom:el.value.trim(),trans:r.trans||''}}]).then(ok=>{if(ok&&el.value.trim())toast('Remplaçant(e) : '+el.value.trim())});return}
   if(el.dataset.act==='bilan'&&!el.checked&&S.date<today()){el.checked=true;const id=el.dataset.id;askConfirm('Décocher ce bilan d\'une journée passée ('+fmtLong(S.date)+') ?',()=>w([{t:'update',path:'bilans/'+id,data:{fait:false}}]));return}
@@ -2559,7 +2554,6 @@ document.addEventListener('submit',e=>{
     const pid=M.npid,pp=S.patients[pid]||{},d=parse(today()),stamp=pad(d.getDate())+'/'+pad(d.getMonth()+1);
     const rem=(pp.remarques?pp.remarques.trim()+' · ':'')+stamp+' : '+t;
     w([{t:'update',path:'patients/'+pid,data:{remarques:rem}}]).then(ok=>{if(ok){closeModal();toast('Note ajoutée aux remarques')}});return}
-  if(f==='tache'){const inp=e.target.querySelector('input'),t=inp.value.trim();if(!t)return;inp.value='';w([{t:'set',path:'taches/'+uid(),data:{texte:t,fait:false,date:S.date,cree:new Date().toISOString()}}]);if(M&&M.mode==='plustache'){closeModal();toast('Note ajoutée')}}
   if(f==='pincontact') pinContact();
   if(f==='pinrescue') pinRescue();
   if(f==='patient') savePatient();
@@ -2689,9 +2683,9 @@ function subDay(){
   const d=S.date;
   unsubDay=S.db.doc('passages/'+d).onSnapshot(snap=>{const dd=snap.exists?(snap.data()||{}):{};SV.days[d]=dd.vus||{};SV.dayH=SV.dayH||{};SV.dayH[d]=dd.heures||{};SV.dayT=SV.dayT||{};SV.dayT[d]=dd.tournees||{};SV.dayR=SV.dayR||{};SV.dayR[d]=dd.rempl||null;saveCache();if(d!==S.date)return;recompute();render()},()=>{});
 }
-function setDate(d){if(d===S.date){render();return}{const t=document.getElementById('f_trans');if(t)saveTrans(t.value,true,t.dataset.date)}S.date=d;subDay();render()}
+function setDate(d){if(d===S.date){render();return}document.querySelectorAll('.bloctxt').forEach(t=>saveBloc(t,true));S.date=d;subDay();render()}
 function subCol(name){
-  S.db.collection(name).onSnapshot(snap=>{if(snap.metadata&&snap.metadata.fromCache&&!snap.size&&Object.keys(SV[name]).length)return;const o={};snap.docs.forEach(d=>o[d.id]=d.data());SV[name]=o;saveCache();recompute();S.loaded.add(name);render();if(name==='taches')vracDel();if(M)refreshModal()},err=>{S.loaded.add(name);render()});
+  S.db.collection(name).onSnapshot(snap=>{if(snap.metadata&&snap.metadata.fromCache&&!snap.size&&Object.keys(SV[name]).length)return;const o={};snap.docs.forEach(d=>o[d.id]=d.data());SV[name]=o;saveCache();recompute();S.loaded.add(name);render();if(name==='taches')notesMig();if(M)refreshModal()},err=>{S.loaded.add(name);render()});
 }
 function refreshModal(){ if(M&&M.mode==='view') drawModal(); }
 
@@ -2703,7 +2697,7 @@ else{
     S.db=db;S.dbState='ok';
     ['patients','soins','bilans','taches','typesoins','archives'].forEach(subCol);
     /* toutes les journées (coches, ordre, tournée du jour) pour la vue semaine */
-    db.collection('passages').onSnapshot(snap=>{snap.docs.forEach(x=>{const dd=x.data()||{};SV.days[x.id]=dd.vus||{};SV.dayH=SV.dayH||{};SV.dayH[x.id]=dd.heures||{};SV.dayT=SV.dayT||{};SV.dayT[x.id]=dd.tournees||{};SV.dayR=SV.dayR||{};SV.dayR[x.id]=dd.rempl||null});saveCache();recompute();render()},()=>{});
+    db.collection('passages').onSnapshot(snap=>{snap.docs.forEach(x=>{const dd=x.data()||{};SV.days[x.id]=dd.vus||{};SV.dayH=SV.dayH||{};SV.dayH[x.id]=dd.heures||{};SV.dayT=SV.dayT||{};SV.dayT[x.id]=dd.tournees||{};SV.dayR=SV.dayR||{};SV.dayR[x.id]=dd.rempl||null});saveCache();recompute();render();S.passOk=true;notesMig()},()=>{});
     db.doc('config/app').onSnapshot(s=>{SV.config=s.exists?s.data():{};saveCache();recompute();render();rot0Init()},()=>{});
     subDay();render();flushSoon(0);
   }).catch(()=>{S.dbState='none';render()});

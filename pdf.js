@@ -35,7 +35,7 @@
     const pages = []; let ops = [], y = PH - M;
     const txt = (x, yy, s, bold, size) => ops.push(`BT /${bold?'F2':'F1'} ${size||FS} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td (${enc(s)}) Tj ET`);
     const newPage = () => { if(ops.length) pages.push(ops.join('\n')); ops = []; y = PH - M; };
-    tables.forEach(({title, subtitle, head, rows, widths}) => {
+    tables.forEach(({title, subtitle, head, rows, widths, notes}) => {
     const total = widths.reduce((a,b) => a+b, 0), cols = widths.map(w => w * avail / total);
     const drawRow = (cells, bold, shade) => {
       const lines = cells.map((c, i) => wrap(c, cols[i] - 2*PAD, FS, bold));
@@ -54,6 +54,13 @@
     y -= 4; drawRow(head, true, true);
     if(!rows.length){ txt(M + PAD, y - 16, 'Aucun passage coché ce jour-là.', false); y -= 20; }
     rows.forEach(r => { const k = /^(— |TOTAL)/.test(r[0]); drawRow(r, k, k); });
+    /* notes de la journée : sous le total, sur toute la largeur */
+    if(notes && notes.length){
+      const ls = notes.flatMap(n => wrap(n, avail - 2*PAD, FS, false));
+      if(y - 30 - LH < M) newPage(); else y -= 14;
+      txt(M + PAD, y - FS, 'Notes de la journée', true, 11); y -= 18;
+      ls.forEach(l => { if(y - LH < M){ newPage(); txt(M, y - 11, title + ' (suite)', true, 11); y -= 20; } txt(M + PAD, y - FS, l, false); y -= LH; });
+    }
     newPage();
     });
     // assemblage

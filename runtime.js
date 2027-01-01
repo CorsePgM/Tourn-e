@@ -112,9 +112,10 @@
           /* tout le texte s'affiche, les cellules longues passent à la ligne */
           const tables = wb.SheetNames.map(n => {
             const t = XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, defval:'', blankrows:true});
-            const head = (t[2]||[]).map(String), W = {'Patient':26,'Matin':8,'Midi':8,'Soir':8,'Passages':10,'Soins / Observations':40,'Notes de la journée':32,'Date':12,'Tournée':16,'Remplaçant(e)':18,'Patients':10,'dont exceptionnels':16,'Bilans':9};
+            const head = (t[2]||[]).map(String), W = {'Patient':26,'Matin':8,'Midi':8,'Soir':8,'Passages':10,'Soins / Observations':44,'Date':12,'Tournée':16,'Remplaçant(e)':18,'Patients':10,'dont exceptionnels':16,'Bilans':9};
+            const rows = t.slice(3).filter(r => r.some(c => String(c).trim())).map(r => r.map(String)), ni = rows.findIndex(r => r[0] === 'Notes de la journée');
             return {title: String((t[0]||[])[0]||n), subtitle: String((t[1]||[])[0]||''),
-              head, rows: t.slice(3).filter(r => r.some(c => String(c).trim())).map(r => r.map(String)),
+              head, rows: ni < 0 ? rows : rows.slice(0, ni), notes: ni < 0 ? [] : rows.slice(ni + 1).map(r => r[0]),
               widths: head.map(h => W[h] || 12)};
           });
           files = [new File([window.makeTablePdf(tables)], at.filename.replace(/\.xlsx$/, '.pdf'), {type:'application/pdf'})];

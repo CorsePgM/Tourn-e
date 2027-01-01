@@ -464,7 +464,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="01/01 22:46"</script>
+<script>window.__BUILD="01/01 22:56"</script>
 <script src="runtime.js?v=1798497324"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -620,7 +620,7 @@ function rgForm(){
     <section class="card"><h2>Classement des patients</h2>${f('Dans chaque moment de la journée',sel('rg_tri',RG.tri,[['heure','Par horaire (6h00, 6h15…)'],['ordre','Par ordre de passage (1, 2, 3…)']]))}<small class="gpshint">Par ordre de passage : le numéro remplace l'heure. Faites glisser un patient, ou touchez son numéro, pour changer sa place. Les heures sont gardées si vous revenez au classement par horaire.</small></section>
     <section class="card"><h2>Horaires</h2><div class="grid2">${h('Matin','Début du matin',RG.h.Matin)}${h('Midi','Début du midi',RG.h.Midi)}${h('Soir','Début du soir',RG.h.Soir)}${h('fin','Dernier passage du soir',RG.fin)}</div>
       ${f('Temps prévu entre deux patients',sel('rg_pas',RG.pas,RGN.pas.map(n=>[n,minTxt(n)])))}<small class="gpshint">Les heures calculées par l'appli suivent tout de suite. Celles que vous avez fixées à la main et les journées archivées ne bougent pas. Un patient plus long ou plus court ? Réglez sa durée dans sa fiche.</small></section>
-    <section class="card"><h2>Ce qui s'affiche</h2>${ck('trans','Transmission')}${ck('rempl','Journée faite par un(e) remplaçant(e)')}${ck('bil','Bilans sanguins')}${ck('notes','Notes en vrac')}${ck('plan','Boutons « Planning tournée »')}
+    <section class="card"><h2>Ce qui s'affiche</h2>${ck('trans','Transmission')}${ck('rempl','Journée faite par un(e) remplaçant(e)')}${ck('bil','Bilans sanguins')}${ck('notes','Notes pour l\'export')}${ck('plan','Boutons « Planning tournée »')}
       <small class="gpshint">Décocher masque, sans rien effacer. Un bloc masqué réapparaît si la journée contient déjà quelque chose dedans.</small></section>
     <section class="card"><h2>Rappels et sécurité</h2>${f('Prévenir avant la fin d\'une ordonnance',sel('rg_ordo',RG.ordo,RGN.ordo.map(n=>[n,j(n)+' avant'])))}
       ${f('Rappel d\'envoi de la sauvegarde par mail',sel('rg_envoi',RG.envoi,RGN.envoi.map(n=>[n,n===1?'Tous les jours':'Tous les '+j(n)])))}
@@ -1250,13 +1250,18 @@ function visitCard({id,sid,excSids,s,p,fix,bil,num}){
       <div style="display:flex;gap:16px;flex-wrap:wrap">${S.canWrite?`<button class="linkbtn" data-act="quicknote" data-pid="${esc(s.patientId)}">📝 Note rapide</button>`:''}${docBtns(s.patientId)}${S.canWrite?`<button class="linkbtn" data-act="quickexc" data-pid="${esc(s.patientId)}" data-c="${esc(s.creneau||'Matin')}">＋ Soin exceptionnel aujourd'hui</button><button class="linkbtn" data-act="absform" data-pid="${esc(s.patientId)}">🏥 Absent / hospitalisé</button>`:''}<button class="linkbtn" data-act="openpatient" data-id="${esc(s.patientId)}">Voir la fiche complète</button>${(excSids||[]).length&&S.canWrite?`<button class="linkbtn" style="color:var(--bad)" data-act="delexc" data-id="${esc(excSids.join(','))}">${s.exceptionnel?'Retirer ce passage exceptionnel':'Retirer le soin exceptionnel ajouté'}</button>`:''}</div>
     </div>`:''}</article>`;
 }
+/* notes de la journée affichée, reprises dans une colonne de l'export ; celles d'avant (« en vrac ») n'ont pas de date : visibles jusqu'à ce qu'on les efface, jamais exportées */
+const notesDu=d=>Object.entries(S.taches).filter(([,x])=>x.date===d);
 function vTaches(){
-  if(RG.off.notes&&!Object.keys(S.taches).length)return '';
-  const t=Object.entries(S.taches).sort((a,b)=>(a[1].fait-b[1].fait)||String(a[1].cree).localeCompare(String(b[1].cree)));
+  const nd=notesDu(S.date),old=notesDu(undefined);
+  if(RG.off.notes&&!nd.length&&!old.length)return '';
+  const li=([id,x])=>`<label class="checkrow ${x.fait?'done':''}"><input type="checkbox" data-act="tache" data-id="${id}" ${x.fait?'checked':''} ${S.canWrite?'':'disabled'}><span class="t">${esc(x.texte)}</span></label>`;
+  const t=nd.concat(old).sort((a,b)=>(a[1].fait-b[1].fait)||String(a[1].cree).localeCompare(String(b[1].cree)));
   const done=t.filter(([,x])=>x.fait).length;
-  return `<section class="card ${BIG.matches?'notevrac':''}"><h2>${BIG.matches?'🗒 Note en vrac':'À faire / courses'} ${done&&S.canWrite?`<button class="linkbtn" data-act="cleartaches">Effacer les cochées (${done})</button>`:''}</h2>
-    ${t.length?t.map(([id,x])=>`<label class="checkrow ${x.fait?'done':''}"><input type="checkbox" data-act="tache" data-id="${id}" ${x.fait?'checked':''} ${S.canWrite?'':'disabled'}><span class="t">${esc(x.texte)}</span></label>`).join(''):(BIG.matches?'<span style="color:var(--muted)">Aucune note. Ajoutez-en avec le bouton +.</span>':'<span style="color:var(--muted)">Rien à faire pour l\'instant.</span>')}
-    ${S.canWrite?`<form class="addrow" data-form="tache"><input type="text" id="newtache" placeholder="Ex. commander des compresses" aria-label="Nouvelle tâche ou course" autocomplete="off"><button class="btn">Ajouter</button></form>`:''}</section>`;
+  return `<section class="card ${BIG.matches?'notevrac':''}"><h2>🗒 Note pour l'export ${done&&S.canWrite?`<button class="linkbtn" data-act="cleartaches">Effacer les cochées (${done})</button>`:''}</h2>
+    ${t.filter(([,x])=>x.date).map(li).join('')||`<span style="color:var(--muted)">Aucune note pour cette journée.${BIG.matches?' Ajoutez-en avec le bouton +.':''}</span>`}
+    ${old.length?`<small class="gpshint">Anciennes notes en vrac (pas dans l'export) :</small>${t.filter(([,x])=>!x.date).map(li).join('')}`:''}
+    ${S.canWrite?`<form class="addrow" data-form="tache"><input type="text" id="newtache" placeholder="Note pour cette journée" aria-label="Nouvelle note pour l'export" autocomplete="off"><button class="btn">Ajouter</button></form>`:''}</section>`;
 }
 
 /* rotation : grande semaine (lun, mar, ven, sam, dim) / petite semaine (mer, jeu), en alternant plaine et montagne à chaque jour travaillé.
@@ -1639,7 +1644,7 @@ function vAdmin(){
     ${patDue()?`<div class="banner warn patdue"><b>${bkpDue()}</b><span>Touchez « Envoyer la sauvegarde », puis choisissez Gmail.</span></div>`:''}
     <div class="formbtns" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn ${patDue()?'':'ghost'}" data-act="bkp">📧 Envoyer la sauvegarde</button><button class="btn ghost" data-act="patexp" data-m="save">⬇ Exporter le fichier</button>
     <label class="btn ghost" style="cursor:pointer">⬆ Importer un fichier<input type="file" id="pwa_import" accept="application/json,.json,text/plain,.txt" hidden></label></div>
-    <small class="gpshint">Sauvegarde complète : le fichier, compressé, contient tout ce qu'il y a dans l'appli. Fiches patients, soins et ordonnances, bilans, photos, journées archivées, coches, transmissions, remplacements, jours changés, rotation et notes en vrac. Sur une nouvelle tablette : installez l'appli puis « Importer un fichier ».${patLast()?' Dernière sauvegarde : '+fmtShort(patLast())+'.':''}</small><div class="plist admpl">${ps.map(([id,p])=>`<div class="prow" role="button" tabindex="0" style="cursor:pointer" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span><span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap">${dboxes(id)}<span data-dbox="${esc(id)}"></span></span></div>`).join('')}</div></section>`;
+    <small class="gpshint">Sauvegarde complète : le fichier, compressé, contient tout ce qu'il y a dans l'appli. Fiches patients, soins et ordonnances, bilans, photos, journées archivées, coches, transmissions, remplacements, jours changés, rotation et notes pour l'export. Sur une nouvelle tablette : installez l'appli puis « Importer un fichier ».${patLast()?' Dernière sauvegarde : '+fmtShort(patLast())+'.':''}</small><div class="plist admpl">${ps.map(([id,p])=>`<div class="prow" role="button" tabindex="0" style="cursor:pointer" data-act="openpatient" data-id="${esc(id)}"><i class="dot ${tclass(p.tournee)}" style="width:10px;height:10px"></i><span class="i"><b>${esc(fullName(p))}</b><small>${esc(p.commune||'')}</small></span><span style="display:inline-flex;gap:16px;align-items:center;white-space:nowrap">${dboxes(id)}<span data-dbox="${esc(id)}"></span></span></div>`).join('')}</div></section>`;
 }
 function vPatients(){return vPatients0()+(window.pwaTools&&!BIG.matches?PIN.get()?'<section class="card"><h2>Sauvegarde</h2><span>Elle est dans l\'onglet Admin : tournez la tablette à l\'horizontale.</span></section>':pwaTools():'')} /* tablette : la sauvegarde est dans Admin */
 const PTRI=[['nom','Nom'],['actif','Actifs'],['absent','Absents'],['inactif','Inactifs']];
@@ -1769,7 +1774,7 @@ function drawModal(){
   else if(M.mode==='photosrc'){const [bp,bf]=M.dpid.split('#');title=DFOLD[bf][0]+' · '+fullName(S.patients[bp]||{});body=photoSrc(M.dpid)}
   else if(M.mode==='docs'){{const [bp,bf]=String(M.dpid).split('#');title=(DFOLD[bf]?DFOLD[bf][0]:'Documents')+' · '+fullName(S.patients[bp]||{})};body=`<div id="docgrid">Chargement…</div><div class="formbtns" style="justify-content:space-between;align-items:center"><button type="button" class="btn ghost" data-act="${M.pid?'backview':'close'}">${M.pid?'Retour à la fiche':'Fermer'}</button>${M.vid?'':docBtns(M.dpid,true)}</div>`;setTimeout(fillDocs)}
   else if(M.mode==='plus'){title='Ajouter';const it=(a,ic,l,x='')=>`<button type="button" class="btn ghost plusit" data-act="${a}" ${x}><span aria-hidden="true">${ic}</span>${l}</button>`;
-    body=`<div class="pluslist">${it('addexc','＋','Passage exceptionnel (fait ou à prévoir) · '+fmtShort(S.date),`data-d="${S.date}"`)}${RG.off.bil?'':it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusnote','📝','Note rapide sur un patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${RG.off.notes?'':it('plustache','🗒','Note en vrac')}${it('majapp','🔄','Mettre à jour l\'appli'+`<small class="majv">Version ${window.__BUILD||'?'}${!M.latest?' · vérification…':M.latest==='?'?' · vérification impossible (pas de réseau)':M.latest===window.__BUILD?' · à jour ✓':' · nouvelle version : '+esc(M.latest)}</small>`)}</div>`}
+    body=`<div class="pluslist">${it('addexc','＋','Passage exceptionnel (fait ou à prévoir) · '+fmtShort(S.date),`data-d="${S.date}"`)}${RG.off.bil?'':it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusnote','📝','Note rapide sur un patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${RG.off.notes?'':it('plustache','🗒','Note pour l\'export · '+fmtShort(S.date))}${it('majapp','🔄','Mettre à jour l\'appli'+`<small class="majv">Version ${window.__BUILD||'?'}${!M.latest?' · vérification…':M.latest==='?'?' · vérification impossible (pas de réseau)':M.latest===window.__BUILD?' · à jour ✓':' · nouvelle version : '+esc(M.latest)}</small>`)}</div>`}
   else if(M.mode==='plusphoto'||M.mode==='plusnote'){const ph=M.mode==='plusphoto';title=ph?'Photo pour…':'Note pour…';const ps=patList();
     body=`<input type="search" id="plusq" class="patq" placeholder="🔍 Tapez le nom du patient" aria-label="Rechercher un patient" autocomplete="off" enterkeyhint="search"><div class="pluslist">${ps.map(([id,pp])=>`<button type="button" class="btn ghost plusit" data-act="${ph?'docs':'quicknote'}" data-pid="${id}">${esc(fullName(pp))}</button>`).join('')||'<span style="color:var(--muted)">Aucun patient.</span>'}</div>`}
   else if(M.mode==='archview'){if(!M.a)M.a=JSON.parse(JSON.stringify((S.archives||{})[M.d]||{}));const a=M.a,ed=S.canWrite;title='Journée du '+fmtLong(M.d)+' '+M.d.slice(0,4);
@@ -1814,7 +1819,7 @@ function drawModal(){
     <div class="formbtns"><button type="button" class="btn" data-act="close">Terminé</button></div>`}
   else if(M.mode==='typeform'){const cur=M.tid?(S.typesoins[M.tid]||{}).nom:'';title=M.tid?'Renommer le soin':'Nouveau soin';
     body=`<form class="f" data-form="typeform"><label class="field"><span>Nom du soin</span><input type="text" id="t_nom" value="${esc(cur||'')}" autocomplete="off" placeholder="Ex. Soins de trachéotomie"></label>${M.tid?'<small class="gpshint">Le nouveau nom remplace l\'ancien chez tous les patients qui ont ce soin.</small>':''}<div class="err" id="ferr" hidden></div><div class="formbtns"><button type="button" class="btn ghost" data-act="close">Annuler</button><button class="btn">${M.tid?'Renommer':'Ajouter'}</button></div></form>`}
-  else if(M.mode==='plustache'){title='Note en vrac';body=`<form class="addrow" data-form="tache"><input type="text" id="newtache2" placeholder="Ex. commander des compresses, rappeler le Dr…" aria-label="Nouvelle note" autocomplete="off"><button class="btn">Ajouter</button></form>`}
+  else if(M.mode==='plustache'){title='Note pour l\'export · '+fmtShort(S.date);body=`<form class="addrow" data-form="tache"><input type="text" id="newtache2" placeholder="Note pour cette journée" aria-label="Nouvelle note" autocomplete="off"><button class="btn">Ajouter</button></form>`}
   else if(M.mode==='exc'){title=M.quick?'Soin exceptionnel':'Passage exceptionnel';body=formExc(M.date,M.draft||{})}
   else {if(!p){closeModal();return} title=fullName(p);body=viewPatient(M.pid,p)}
   document.getElementById('modal').innerHTML=`<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
@@ -2023,9 +2028,12 @@ function buildWorkbook(dates){
   const X=window.XLSX, wb=X.utils.book_new(), sheets=[], days=[...dates].sort().map(archDay);
   const big=d=>{const s=fmtLong(d)+' '+parse(d).getFullYear();return s[0].toUpperCase()+s.slice(1)};
   days.forEach(k=>{
-    const ws=X.utils.aoa_to_sheet([[big(k.d)+(k.tour?' · Tournée '+k.tour.toUpperCase():'')],[k.rp?'REMPLAÇANT(E) : '+k.rp.toUpperCase():''],['Patient','Matin','Midi','Soir','Passages','Soins / Observations'],...k.rows,
+    /* notes du jour : une par ligne, à partir du haut du tableau */
+    const nt=notesDu(k.d).sort((a,b)=>String(a[1].cree).localeCompare(String(b[1].cree))).map(([,x])=>x.texte);
+    const rows=k.rows.map(r=>[...r,/^— /.test(r[0])?'':nt.shift()||'']).concat(nt.map(x=>['','','','','','',x]));
+    const ws=X.utils.aoa_to_sheet([[big(k.d)+(k.tour?' · Tournée '+k.tour.toUpperCase():'')],[k.rp?'REMPLAÇANT(E) : '+k.rp.toUpperCase():''],['Patient','Matin','Midi','Soir','Passages','Soins / Observations','Notes de la journée'],...rows,
       ['TOTAL : '+k.patients+' patient'+(k.patients>1?'s':''),'','','',k.passages,k.bilans?k.bilans+' bilan'+(k.bilans>1?'s':''):'']]);
-    ws['!cols']=[26,8,8,8,9,44].map(w=>({wch:w}));
+    ws['!cols']=[26,8,8,8,9,44,40].map(w=>({wch:w}));
     sheets.push([ws,k.d+' '+parse(k.d).toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')]);
   });
   const T=f=>days.reduce((s,k)=>s+k[f],0);
@@ -2346,7 +2354,7 @@ document.addEventListener('click',e=>{
       if(S.tournee!=='Toutes'&&S.tournee!==to){S.open=null}
       w(tourOps(pid,S.date,to,c)).then(ok=>{if(ok)toast(fullName(S.patients[pid])+' : '+tn(to)+(c?' ('+c.toLowerCase()+')':' (toute la journée)')+' le '+fmtShort(S.date))});render();break;}
     case 'goalerts': S.tab='patients';store.set('tab','patients');render();window.scrollTo(0,0);break;
-    case 'cleartaches': w(Object.entries(S.taches).filter(([,t])=>t.fait).map(([k])=>({t:'del',path:'taches/'+k})));break;
+    case 'cleartaches': w(notesDu(S.date).concat(notesDu(undefined)).filter(([,t])=>t.fait).map(([k])=>({t:'del',path:'taches/'+k})));break;
     case 'reset': S.confirmReset=true;render();break;
     case 'resetno': S.confirmReset=false;render();break;
     case 'resetyes': resetAll();break;
@@ -2543,7 +2551,7 @@ document.addEventListener('submit',e=>{
     const pid=M.npid,pp=S.patients[pid]||{},d=parse(today()),stamp=pad(d.getDate())+'/'+pad(d.getMonth()+1);
     const rem=(pp.remarques?pp.remarques.trim()+' · ':'')+stamp+' : '+t;
     w([{t:'update',path:'patients/'+pid,data:{remarques:rem}}]).then(ok=>{if(ok){closeModal();toast('Note ajoutée aux remarques')}});return}
-  if(f==='tache'){const inp=e.target.querySelector('input'),t=inp.value.trim();if(!t)return;inp.value='';w([{t:'set',path:'taches/'+uid(),data:{texte:t,fait:false,cree:new Date().toISOString()}}]);if(M&&M.mode==='plustache'){closeModal();toast('Note ajoutée')}}
+  if(f==='tache'){const inp=e.target.querySelector('input'),t=inp.value.trim();if(!t)return;inp.value='';w([{t:'set',path:'taches/'+uid(),data:{texte:t,fait:false,date:S.date,cree:new Date().toISOString()}}]);if(M&&M.mode==='plustache'){closeModal();toast('Note ajoutée')}}
   if(f==='pincontact') pinContact();
   if(f==='pinrescue') pinRescue();
   if(f==='patient') savePatient();

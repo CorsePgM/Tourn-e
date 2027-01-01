@@ -464,7 +464,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="01/01 17:24"</script>
+<script>window.__BUILD="01/01 17:42"</script>
 <script src="runtime.js?v=1798497324"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -1963,10 +1963,11 @@ function archDay(d){
   const byName=new Map([...P.values()].map(r=>[r.name,r]));
   let nbBil=0;
   (a.bilans||[]).filter(b=>b.fait).forEach(b=>{nbBil++;const t='+ Bilan sanguin'+(b.analyses?' ('+b.analyses+')':'');let r=byName.get(b.patient);
-    if(!r){/* bilan chez un patient sans passage ce jour : c'est un passage à part entière */
-      const c=crOfH(b.heure);r=row('bil:'+b.patient,b.patient||'','',true);r.n[c]++;r.ne++;byName.set(b.patient,r)}
+    if(!r){r=row('bil:'+b.patient,b.patient||'','',true);byName.set(b.patient,r)}
+    /* un bilan se fait toujours le matin : sans passage vu ce matin-là, c'est un passage à part entière */
+    if(!r.n.Matin){r.n.Matin++;r.ne++}
     r.obs.push(t)});
-  const rs=[...P.values()],tours=[...new Set(rs.map(r=>r.tour).filter(Boolean))];
+  const rs=[...P.values()],rt=rotDay(d),tours=rt?[rt]:[...new Set(rs.map(r=>r.tour).filter(Boolean))]; /* tournée de la rotation ; jour de repos travaillé : celles des patients vus */
   const nb=r=>CR.reduce((s,c)=>s+r.n[c],0),cell=k=>k?'X'+(k>1?' x'+k:''):'';
   const line=r=>[r.name,cell(r.n.Matin),cell(r.n.Midi),cell(r.n.Soir),nb(r),r.obs.join(' · ')];
   const hab=rs.filter(r=>!r.exc),exc=rs.filter(r=>r.exc);

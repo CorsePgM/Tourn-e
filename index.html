@@ -464,7 +464,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="01/01 17:42"</script>
+<script>window.__BUILD="01/01 17:48"</script>
 <script src="runtime.js?v=1798497324"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -1664,7 +1664,22 @@ window.DOCS_REPLACE=ds=>DOCS.tx('readwrite',s=>{const r=s.clear();ds.forEach(d=>
 const DFOLD={cv:['Carte vitale','💳 Carte vitale','📷 Photo CV','💳 CV','📷 CV'],mut:['Mutuelle','🛡️ Mutuelle','📷 Photo mut.','🛡️ Mut.','📷 Mut.']};
 /* remplit chaque <span data-dbox="P01#cv"> : bouton du dossier s'il y a une photo, sinon bouton pour la prendre */
 function fillDBoxes(){document.querySelectorAll('[data-dbox]').forEach(box=>{const k=box.dataset.dbox,f=DFOLD[k.split('#')[1]],c=box.hasAttribute('data-short')?2:0;
-  DOCS.count(k).then(n=>{box.innerHTML=!f?`<button class="linkbtn" data-act="docs" data-pid="${esc(k)}">📁 Doc <i class="dot" style="width:10px;height:10px;vertical-align:middle;background:var(--${n?'ok':'bad'})"></i></button>`:n?`<button class="linkbtn" data-act="docs" data-pid="${esc(k)}">${f[1+c]}</button>`:S.canWrite?`<label class="linkbtn" style="cursor:pointer">${f[2+c]}<input type="file" accept="image/*" capture="environment" data-photo="${esc(k)}" hidden></label>`:''},()=>{})})}
+  DOCS.count(k).then(n=>{box.innerHTML=!f?`<button class="linkbtn" data-act="docs" data-pid="${esc(k)}">📁 Doc <i class="dot" style="width:10px;height:10px;vertical-align:middle;background:var(--${n?'ok':'bad'})"></i></button>`:n?`<button class="linkbtn" data-act="docs" data-pid="${esc(k)}">${f[1+c]}</button>`:S.canWrite?`<button class="linkbtn" data-act="photosrc" data-pid="${esc(k)}">${f[2+c]}</button>`:''},()=>{})})}
+/* d'où vient la photo de la carte : « image/* » seul ouvre la galerie d'Android, avec le PDF en plus il ouvre les documents */
+const photoSrc=k=>`<div class="pluslist">${[['📷','Appareil photo','accept="image/*" capture="environment"'],['🖼️','Galerie','accept="image/*" multiple'],['📄','Documents','accept="application/pdf,image/*" multiple']].map(([ic,l,x])=>`<label class="btn ghost plusit" style="cursor:pointer"><span aria-hidden="true">${ic}</span>${l}<input type="file" ${x} data-photo="${esc(k)}" hidden></label>`).join('')}</div>
+  <div class="formbtns"><button type="button" class="btn ghost" data-act="${M.pid?'backview':'close'}">Annuler</button></div>`;
+/* PDF → une image par page : il s'affiche, se range et se sauvegarde alors comme une photo. Lecteur chargé au premier PDF, puis gardé hors réseau (sw.js) */
+let PDFJS=null;
+const pdfLib=()=>PDFJS||(PDFJS=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='./pdfjs/pdf.min.js';s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='./pdfjs/pdf.worker.min.js';ok(pdfjsLib)};s.onerror=()=>{PDFJS=null;s.remove();ko({msg:'Lecteur PDF pas encore chargé : réessayez avec du réseau.'})};document.head.appendChild(s)}));
+async function pdfImgs(f){
+  const lib=await pdfLib(),task=lib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}),out=[]; /* isEvalSupported:false : un PDF piégé ne peut pas exécuter de code */
+  try{const pdf=await task.promise;
+    for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),c=document.createElement('canvas'),v=pg.getViewport({scale:1600/Math.max(...pg.view.slice(2).map((x,j)=>x-pg.view[j]))});
+      c.width=v.width;c.height=v.height;await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
+      out.push(await new Promise((ok,ko)=>c.toBlob(b=>b?ok(b):ko({}),'image/jpeg',.9)))}
+  }catch(e){throw {msg:e&&e.name==='PasswordException'?'Ce PDF est protégé par un mot de passe.':'Ce PDF n\'a pas pu être lu.'}}finally{task.destroy()}
+  return out}
+const fileImgs=async f=>{if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){toast('Lecture du PDF…');return pdfImgs(f)}if(f.type&&!f.type.startsWith('image/'))throw {msg:'Choisissez une image ou un PDF.'};return [f]};
 const dboxes=(id,sh)=>`<span data-dbox="${esc(id)}#cv"${sh?' data-short':''}></span><span data-dbox="${esc(id)}#mut"${sh?' data-short':''}></span>`;
 /* rubrique « Cartes vitales et mutuelles » (onglet Patients du téléphone) */
 const cvMutCard=ps=>ps.length?`<section class="card"><h2>Cartes vitales et mutuelles</h2><div>${ps.map(([id,p])=>`<div style="display:flex;align-items:center;gap:${BIG.matches?16:10}px;padding:8px 0;border-top:1px solid var(--line)"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fullName(p))}</b>${dboxes(id,!BIG.matches)}</div>`).join('')}</div></section>`:'';
@@ -1726,6 +1741,7 @@ function drawModal(){
     <small class="gpshint">La note est ajoutée à la fin des remarques du patient, avec la date du jour.</small>
     <div class="err" id="ferr" hidden></div>
     <div class="formbtns"><button type="button" class="btn ghost" data-act="close">Annuler</button><button class="btn">Ajouter la note</button></div></form>`}
+  else if(M.mode==='photosrc'){const [bp,bf]=M.dpid.split('#');title=DFOLD[bf][0]+' · '+fullName(S.patients[bp]||{});body=photoSrc(M.dpid)}
   else if(M.mode==='docs'){{const [bp,bf]=String(M.dpid).split('#');title=(DFOLD[bf]?DFOLD[bf][0]:'Documents')+' · '+fullName(S.patients[bp]||{})};body=`<div id="docgrid">Chargement…</div><div class="formbtns" style="justify-content:space-between;align-items:center"><button type="button" class="btn ghost" data-act="${M.pid?'backview':'close'}">${M.pid?'Retour à la fiche':'Fermer'}</button>${M.vid?'':docBtns(M.dpid,true)}</div>`;setTimeout(fillDocs)}
   else if(M.mode==='plus'){title='Ajouter';const it=(a,ic,l,x='')=>`<button type="button" class="btn ghost plusit" data-act="${a}" ${x}><span aria-hidden="true">${ic}</span>${l}</button>`;
     body=`<div class="pluslist">${it('addexc','＋','Passage exceptionnel (fait ou à prévoir) · '+fmtShort(S.date),`data-d="${S.date}"`)}${RG.off.bil?'':it('newbilan','🩸','Programmer un bilan')}${it('newpatient','👤','Nouveau patient')}${it('plusnote','📝','Note rapide sur un patient')}${it('plusphoto','📷','Photo dans un dossier patient')}${RG.off.notes?'':it('plustache','🗒','Note en vrac')}${it('majapp','🔄','Mettre à jour l\'appli'+`<small class="majv">Version ${window.__BUILD||'?'}${!M.latest?' · vérification…':M.latest==='?'?' · vérification impossible (pas de réseau)':M.latest===window.__BUILD?' · à jour ✓':' · nouvelle version : '+esc(M.latest)}</small>`)}</div>`}
@@ -1779,7 +1795,7 @@ function drawModal(){
   document.getElementById('modal').innerHTML=`<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="head"><h2>${esc(title)}</h2><button class="iconbtn" data-act="close" aria-label="Fermer">${ICON.close}</button></div>${body}</div></div>`;
   const f=document.querySelector(M.mode==='exc'?'#modal [data-act=pickpat]':'#modal input, #modal select');
-  if(M.mode!=='view'&&M.mode!=='export'&&M.mode!=='docs'&&!['remplcal','rotcal','rotcfg','rotedit','absence','reglages','pts'].includes(M.mode)&&M.mode!=='archview'&&!(M.mode==='editp'&&BIG.matches)&&f) f.focus(); /* calendrier : pas de clavier tant qu'on ne touche pas la case du prénom */ else document.querySelector('#modal [data-act=close]').focus();
+  if(M.mode!=='view'&&M.mode!=='export'&&M.mode!=='docs'&&!['remplcal','rotcal','rotcfg','rotedit','absence','reglages','pts','photosrc'].includes(M.mode)&&M.mode!=='archview'&&!(M.mode==='editp'&&BIG.matches)&&f) f.focus(); /* calendrier : pas de clavier tant qu'on ne touche pas la case du prénom */ else document.querySelector('#modal [data-act=close]').focus();
 }
 function viewPatient(id,p){
   const ex=Object.entries(S.soins).filter(([,s])=>s.patientId===id&&s.exceptionnel).sort((a,b)=>String(b[1].date).localeCompare(a[1].date));
@@ -2423,6 +2439,7 @@ document.addEventListener('click',e=>{
     case 'delno': M.confirm=false;drawModal();break;
     case 'delyes': delPatient();break;
     case 'docs': openModal({pid:M&&M.mode==='view'?M.pid:null,mode:'docs',dpid:el.dataset.pid});break;
+    case 'photosrc': openModal({pid:M&&M.mode==='view'?M.pid:null,mode:'photosrc',dpid:el.dataset.pid});break;
     case 'docview': if(performance.now()-DLPdone<800)break;M.vid=el.dataset.id;M.dconf=false;drawModal();break;
     case 'docback': M.vid=null;drawModal();break;
     case 'docmenuno': M.menu=null;fillDocs();break;
@@ -2444,8 +2461,9 @@ document.addEventListener('change',e=>{
   if(el.id==='rr_au'){M.r.au=el.value;rotDraw();return}
   if(el.id==='rr_du'){if(el.value){if(M.isNew&&!M.touched)M.r=Object.assign(rotNew(el.value),{au:M.r.au});else M.r.du=el.value}rotDraw();return}
   if(el.dataset.photo&&el.files&&el.files[0]){const pid=el.dataset.photo,fs=[...el.files];el.value='';
-    Promise.all(fs.map(f=>DOCS.add({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),pid,date:new Date().toISOString(),blob:f})))
-      .then(()=>{toast(fs.length>1?fs.length+' documents rangés dans le dossier du patient':(pid.endsWith('#cv')?'Carte vitale enregistrée':pid.endsWith('#mut')?'Mutuelle enregistrée':'Document rangé dans le dossier du patient'));if(M&&M.mode==='docs'&&M.dpid===pid){M.vid=null;drawModal()}else fillDocDot(pid)},()=>toast('Photo non enregistrée. Réessayez.'));return}
+    /* tout est lu avant d'enregistrer ; 1 ms d'écart : les pages restent dans l'ordre (les plus récents d'abord) */
+    Promise.all(fs.map(fileImgs)).then(l=>{const bl=l.flat(),t0=Date.now();return Promise.all(bl.map((b,i)=>DOCS.add({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),pid,date:new Date(t0-i).toISOString(),blob:b}))).then(()=>bl.length)})
+      .then(n=>{toast(n>1?n+' documents rangés dans le dossier du patient':(pid.endsWith('#cv')?'Carte vitale enregistrée':pid.endsWith('#mut')?'Mutuelle enregistrée':'Document rangé dans le dossier du patient'));if(M&&M.mode==='docs'&&M.dpid===pid){M.vid=null;drawModal()}else if(M&&M.mode==='photosrc'&&M.dpid===pid){if(M.pid)openModal({pid:M.pid,mode:'view'});else closeModal()}else fillDocDot(pid)},e=>toast(e&&e.msg||'Photo non enregistrée. Réessayez.'));return}
   if(el.id==='f_cad'){const sem=el.value==='sem';document.getElementById('f_joursbox').hidden=!sem;document.getElementById('f_depbox').hidden=sem;return}
   if(el.id==='f_xcreneau'){const box=document.getElementById('f_xheures');if(box){const hs={};CRENEAUX.forEach(c=>{const i=document.getElementById('f_xh_'+c);if(i)hs[c]=i.value});box.innerHTML=xheuresFields(el.value.split('+'),hs)}if(M&&M.pre)prefillExc(val('f_xpat'),el.value.split('+'));return}
   if(el.id&&el.id.startsWith('f_jcon_')){const b=document.getElementById('f_jcd_'+el.id.slice(7));if(b)b.hidden=!el.checked;return}

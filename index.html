@@ -464,7 +464,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent
 <div id="toast" class="toast" hidden></div>
 <div id="pending" class="pending" hidden role="status"></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>window.__BUILD="31/12 15:04"</script>
+<script>window.__BUILD="01/01 17:24"</script>
 <script src="runtime.js?v=1798497324"></script>
 <script src="pdf.js?v=26122312"></script>
 <script>
@@ -1937,7 +1937,7 @@ function afterExc(date,pid,msg){
   setTimeout(()=>{S.flash=null;render()},2500);
 }
 /* ---------- envoi par mail / fichier Excel ---------- */
-function exportCta(){return (S.tab==='admin'||!PIN.get())&&S.dbState==='ok'&&Object.keys(S.patients).length?`<div class="exportcta"><button class="btn ghost" data-act="openexport">${ICON.mail} Envoyer des journées par mail</button></div>`:''}
+function exportCta(){return (S.tab==='admin'||!PIN.get())&&S.dbState==='ok'&&Object.keys(S.patients).length?`<div class="exportcta"><button class="btn ghost" data-act="openexport">${ICON.mail} Envoyer des journées</button></div>`:''}
 /* l'envoi par mail ne propose que les journées archivées (Admin), aucune cochée d'avance ; le fichier reprend l'archive telle qu'elle est (modifications comprises) */
 function openExport(){
   const days=Object.values(S.archives||{}).filter(a=>a&&a.date).sort((a,b)=>b.date.localeCompare(a.date)).map(a=>({d:a.date,tot:(a.nb||{}).total||0,nVu:(a.passages||[]).filter(x=>x.statut==='vu').length,nAbs:(a.passages||[]).filter(x=>x.statut==='absent').length}));
@@ -1950,7 +1950,7 @@ function formExport(){
     <div class="card" style="gap:6px"><h2>Journées à envoyer <span><button class="linkbtn" data-act="expall">Tout</button> · <button class="linkbtn" data-act="expnone">Aucun</button></span></h2>${list}</div>
     <small style="color:var(--muted)">Un onglet par jour, avec uniquement les passages cochés « vu », les bilans faits et, s'il y a lieu, le/la remplaçant(e).</small>
     ${m.msg?`<div class="${m.msg.ok?'okmsg':'err'}">${esc(m.msg.t)}</div>`:''}
-    <div class="formbtns"><button class="btn ghost" data-act="expdl" ${m.busy?'disabled':''}>Télécharger le fichier</button><button class="btn" data-act="expsend" ${m.busy?'disabled':''}>${m.busy?'Envoi en cours…':'Envoyer par mail'}</button></div></div>`;
+    <div class="formbtns"><button class="btn ghost" data-act="expdl" ${m.busy?'disabled':''}>Télécharger le fichier</button><button class="btn" data-act="expsend" ${m.busy?'disabled':''}>${m.busy?'Envoi en cours…':'Envoyer'}</button></div></div>`;
 }
 function selectedDays(){return (M.days||[]).filter(x=>M.checked[x.d]).map(x=>x.d).sort()}
 /* une journée archivée → une ligne par patient vu (Matin / Midi / Soir cochés, nombre de passages, soins en plus),
@@ -2029,7 +2029,7 @@ async function sendExport(){
     if(c==='declined'){M.busy=false;drawModal();return}
     M.msg={t: c==='needs_reauth'?'Gmail doit être reconnecté : dans claude.ai, Paramètres → Connecteurs → Gmail.'
       : c==='server_not_connected'||c==='selection_required'?'Gmail n\'est pas connecté à votre compte Claude. Ajoutez-le dans claude.ai, Paramètres → Connecteurs, ou utilisez « Télécharger le fichier ».'
-      : c==='not_in_manifest'||c==='approval_required'||c==='consent_required'?'L\'envoi a besoin de votre autorisation. Touchez à nouveau « Envoyer par mail » et acceptez l\'accès à Gmail.'
+      : c==='not_in_manifest'||c==='approval_required'||c==='consent_required'?'L\'envoi a besoin de votre autorisation. Touchez à nouveau « Envoyer » et acceptez l\'accès à Gmail.'
       : c==='tool_error'?'Gmail a refusé l\'envoi : '+(e.message||'erreur inconnue')
       : 'Résultat incertain : vérifiez dans vos messages envoyés de Gmail avant de renvoyer.'};
   }
